@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="description" content="Try ZXI and ZX Photo in your browser. Compare your image against the decoded file and inspect the pixels.">
+  <title>ZX Studio</title>
+  <link rel="icon" href="./zx-codec-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand" href="./" aria-label="ZX Studio home">
+        <img src="./zx-codec-mark.svg" width="30" height="30" alt="">
+        <span>ZX <span class="brand-light">/ CODEC</span></span>
+      </a>
+      <span id="engine" class="engine" aria-live="polite">Starting WebAssembly…</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="title-row" aria-labelledby="title">
+      <div>
+        <h1 id="title">ZX Studio<span>.</span></h1>
+        <p>Encode an image. See exactly what comes back.</p>
+      </div>
+      <button class="primary" id="pick" type="button"><span aria-hidden="true">↥</span> Open image</button>
+      <input id="file" type="file" accept=".png,.jpg,.jpeg,.zxi,.zxil,.zxf,.zxraw,.zx,image/png,image/jpeg" hidden>
+    </section>
+    <div class="drop-placeholder" id="dropMask" hidden>Drop to open in ZX Studio</div>
+    <div class="workspace">
+      <section class="viewer panel" aria-label="Image viewer">
+        <div class="view-bar">
+          <div class="asset">
+            <strong id="fileName">Loading sample…</strong>
+            <span id="fileDetail">ZXI · ZXIL · ZXF · ZX-RAW · ZX-Photo</span>
+          </div>
+          <div class="view-tools">
+            <button type="button" class="tool" id="compare" aria-pressed="true" disabled>Compare</button>
+            <button type="button" class="tool" id="loupe" aria-pressed="false" disabled>4× loupe</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="view" aria-label="Image comparison viewport"></canvas>
+          <div class="stage-empty" id="placeholder">Drop an image here</div>
+          <div class="comparison" id="comparison" hidden>
+            <span class="side-label input-label" id="leftLabel">Input</span>
+            <span class="side-label output-label" id="rightLabel">Decoded</span>
+            <div class="split-line" id="splitLine"><span aria-hidden="true">↔</span></div>
+            <input type="range" min="0" max="1000" value="500" id="split" aria-label="Comparison divider">
+          </div>
+        </div>
+        <div class="viewer-foot">
+          <span id="viewHint">Drag a file anywhere onto the studio.</span>
+          <span id="rangeRead" class="mono" hidden></span>
+          <span id="cursor" class="mono">Fit</span>
+        </div>
+        <section id="lens" class="lens" hidden aria-label="Four-times pixel magnifier">
+          <div><span id="lensAName">Input</span><canvas id="lensA" width="144" height="88"></canvas></div>
+          <div><span id="lensBName">Decoded</span><canvas id="lensB" width="144" height="88"></canvas></div>
+          <output id="lensCoords" class="mono">x 0 · y 0</output>
+        </section>
+      </section>
+      <aside aria-label="Codec controls" class="controls">
+        <section class="panel encode-panel">
+          <h2>Encode as</h2>
+          <div class="mode-choice" role="group" aria-label="Output format">
+            <button type="button" class="mode" data-mode="lossless" aria-pressed="true">
+              <span>ZXI</span><small>Lossless · RGB(A) 8/16-bit</small>
+            </button>
+            <button type="button" class="mode" data-mode="photo" aria-pressed="false">
+              <span>ZX Photo</span><small>High quality · RGB8</small>
+            </button>
+          </div>
+          <p id="modeNote" class="mode-note" hidden></p>
+          <button type="button" class="save" id="download" disabled>Download output <span aria-hidden="true">↓</span></button>
+        </section>
+        <section class="panel results" aria-label="Measured results">
+          <h2>Results</h2>
+          <div class="hero-stat"><output id="fileSize">—</output><span id="fileRatio">File size</span></div>
+          <dl class="stats">
+            <div><dt>Input file</dt><dd><output id="sourceSize">—</output></dd></div>
+            <div><dt>Encode</dt><dd><output id="encodeMs">—</output></dd></div>
+            <div><dt>Decode</dt><dd><output id="decodeMs">—</output></dd></div>
+            <div><dt>Pixel difference</dt><dd><output id="pixelDiff">—</output></dd></div>
+          </dl>
+        </section>
+        <section class="panel hdr-panel" id="hdrPanel" hidden>
+          <h2>HDR preview</h2>
+          <label for="aov">AOV</label>
+          <select id="aov"></select>
+          <div class="exposure-head"><label for="exposure">Exposure</label><output for="exposure" id="evValue">0.0 EV</output></div>
+          <input id="exposure" type="range" min="-6" max="6" step="0.1" value="0">
+        </section>
+        <section class="panel layers-panel" id="layerPanel" hidden>
+          <div class="layer-heading"><h2>Layers</h2><button type="button" class="tool" id="preview">Preview</button></div>
+          <div id="tileTools" hidden><button type="button" class="tool" id="tileZoom" aria-pressed="false">1:1 region</button></div>
+          <div class="layer-list" id="layers"></div>
+        </section>
+      </aside>
+    </div>
+    <footer class="footer">
+      <p id="status" role="status" aria-live="polite">Loading the local codec…</p>
+      <div class="sample-links" aria-label="Example images">
+        <button type="button" class="sample" data-sample="layer-study.zxil">Try layers</button>
+        <button type="button" class="sample" data-sample="sample-rgb.png" title="Synthetic RGB fixture by ZX-Codec">Try RGB image</button>
+        <a class="sample" href="./THIRD_PARTY_NOTICES.txt">Third-party notices</a>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+/zxi/lossless/w102/build/
+/check-output/
+*.dll
+*.exe
+*.zip

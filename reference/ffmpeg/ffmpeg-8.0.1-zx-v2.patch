@@ -1,0 +1,1639 @@
+--- a/configure
++++ b/configure
+@@ -241,6 +241,8 @@
+   --enable-libiec61883     enable iec61883 via libiec61883 [no]
+   --enable-libilbc         enable iLBC de/encoding via libilbc [no]
+   --enable-libjack         enable JACK audio sound server [no]
++  --enable-libzxstill      enable ZX HDR and Photo native SDK codecs [no]
++  --enable-libzxv1         enable ZXV1 via the ZX Core 2.3 video SDK [no]
+   --enable-libjxl          enable JPEG XL de/encoding via libjxl [no]
+   --enable-libklvanc       enable Kernel Labs VANC processing [no]
+   --enable-libkvazaar      enable HEVC encoding via libkvazaar [no]
+@@ -1946,6 +1948,8 @@
+     libiec61883
+     libilbc
+     libjack
++    libzxstill
++    libzxv1
+     libjxl
+     libklvanc
+     libkvazaar
+@@ -3616,6 +3620,14 @@
+ libilbc_encoder_deps="libilbc"
+ libjxl_anim_decoder_deps="libjxl libjxl_threads"
+ libjxl_anim_encoder_deps="libjxl libjxl_threads"
++libzxf_decoder_deps="libzxstill"
++libzxf_encoder_deps="libzxstill"
++libzxphoto_decoder_deps="libzxstill"
++libzxphoto_encoder_deps="libzxstill"
++libzxv1_decoder_deps="libzxv1"
++libzxv1_encoder_deps="libzxv1"
++zxv1_demuxer_deps="libzxv1"
++zxv1_muxer_deps="libzxv1"
+ libjxl_decoder_deps="libjxl libjxl_threads"
+ libjxl_encoder_deps="libjxl libjxl_threads"
+ libkvazaar_encoder_deps="libkvazaar"
+@@ -7065,6 +7077,8 @@
+                                    check_lib libgsm "${gsm_hdr}" gsm_create -lgsm && break;
+                                done || die "ERROR: libgsm not found"; }
+ enabled libilbc           && require libilbc ilbc.h WebRtcIlbcfix_InitDecode -lilbc $pthreads_extralibs
++enabled libzxstill && require libzxstill zx_ffhdr.h zx_ffhdr_decode -lzx_ffhdr -lzx_ffphoto
++enabled libzxv1           && require libzxv1 zxv1_ffmpeg_sdk.h zxv1_ffmpeg_sdk_version -lzxv1_capi
+ enabled libjxl            && require_pkg_config libjxl "libjxl >= 0.7.0" jxl/decode.h JxlDecoderVersion &&
+                              require_pkg_config libjxl_threads "libjxl_threads >= 0.7.0" jxl/thread_parallel_runner.h JxlThreadParallelRunner
+ enabled libklvanc         && require libklvanc libklvanc/vanc.h klvanc_context_create -lklvanc
+--- a/libavcodec/codec_id.h
++++ b/libavcodec/codec_id.h
+@@ -332,6 +332,10 @@
+     AV_CODEC_ID_APV,
+     AV_CODEC_ID_PRORES_RAW,
+ 
++    AV_CODEC_ID_ZXV1,
++
++    AV_CODEC_ID_ZXF,
++    AV_CODEC_ID_ZXPHOTO,
+     /* various PCM "codecs" */
+     AV_CODEC_ID_FIRST_AUDIO = 0x10000,     ///< A dummy id pointing at the start of audio codecs
+     AV_CODEC_ID_PCM_S16LE = 0x10000,
+--- a/libavcodec/codec_desc.c
++++ b/libavcodec/codec_desc.c
+@@ -2001,6 +2001,18 @@
+         .profiles  = NULL_IF_CONFIG_SMALL(ff_prores_raw_profiles),
+     },
+ 
++    {
++        .id        = AV_CODEC_ID_ZXV1,
++        .type      = AVMEDIA_TYPE_VIDEO,
++        .name      = "zxv1",
++        .long_name = NULL_IF_CONFIG_SMALL("ZXV1 all-intra video"),
++        .props     = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSLESS | AV_CODEC_PROP_LOSSY,
++    },
++
++    { .id = AV_CODEC_ID_ZXF, .type = AVMEDIA_TYPE_VIDEO, .name = "zxf",
++      .long_name = NULL_IF_CONFIG_SMALL("ZX HDR image"), .props = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSLESS },
++    { .id = AV_CODEC_ID_ZXPHOTO, .type = AVMEDIA_TYPE_VIDEO, .name = "zxphoto",
++      .long_name = NULL_IF_CONFIG_SMALL("ZX Photo"), .props = AV_CODEC_PROP_INTRA_ONLY | AV_CODEC_PROP_LOSSY },
+     /* various PCM "codecs" */
+     {
+         .id        = AV_CODEC_ID_PCM_S16LE,
+--- a/libavcodec/allcodecs.c
++++ b/libavcodec/allcodecs.c
+@@ -785,6 +785,12 @@
+ extern const FFCodec ff_libilbc_decoder;
+ extern const FFCodec ff_libjxl_anim_decoder;
+ extern const FFCodec ff_libjxl_anim_encoder;
++extern const FFCodec ff_libzxv1_decoder;
++extern const FFCodec ff_libzxv1_encoder;
++extern const FFCodec ff_libzxf_decoder;
++extern const FFCodec ff_libzxf_encoder;
++extern const FFCodec ff_libzxphoto_decoder;
++extern const FFCodec ff_libzxphoto_encoder;
+ extern const FFCodec ff_libjxl_decoder;
+ extern const FFCodec ff_libjxl_encoder;
+ extern const FFCodec ff_liblc3_encoder;
+--- a/libavformat/allformats.c
++++ b/libavformat/allformats.c
+@@ -533,6 +533,12 @@
+ extern const FFInputFormat  ff_xvag_demuxer;
+ extern const FFInputFormat  ff_xwma_demuxer;
+ extern const FFInputFormat  ff_yop_demuxer;
++extern const FFInputFormat  ff_zxv1_demuxer;
++extern const FFOutputFormat ff_zxv1_muxer;
++extern const FFInputFormat ff_zxf_demuxer;
++extern const FFOutputFormat ff_zxf_muxer;
++extern const FFInputFormat ff_zxphoto_demuxer;
++extern const FFOutputFormat ff_zxphoto_muxer;
+ extern const FFInputFormat  ff_yuv4mpegpipe_demuxer;
+ extern const FFOutputFormat ff_yuv4mpegpipe_muxer;
+ /* image demuxers */
+--- a/libavcodec/Makefile
++++ b/libavcodec/Makefile
+@@ -1161,6 +1161,12 @@
+ OBJS-$(CONFIG_LIBGSM_MS_ENCODER)          += libgsmenc.o
+ OBJS-$(CONFIG_LIBILBC_DECODER)            += libilbc.o
+ OBJS-$(CONFIG_LIBILBC_ENCODER)            += libilbc.o
++OBJS-$(CONFIG_LIBZXV1_DECODER)            += libzxv1dec.o
++OBJS-$(CONFIG_LIBZXV1_ENCODER)            += libzxv1enc.o
++OBJS-$(CONFIG_LIBZXF_DECODER) += libzxstill.o
++OBJS-$(CONFIG_LIBZXF_ENCODER) += libzxstill.o
++OBJS-$(CONFIG_LIBZXPHOTO_DECODER) += libzxstill.o
++OBJS-$(CONFIG_LIBZXPHOTO_ENCODER) += libzxstill.o
+ OBJS-$(CONFIG_LIBJXL_DECODER)             += libjxldec.o libjxl.o
+ OBJS-$(CONFIG_LIBJXL_ENCODER)             += libjxlenc.o libjxl.o
+ OBJS-$(CONFIG_LIBKVAZAAR_ENCODER)         += libkvazaar.o
+--- a/libavformat/Makefile
++++ b/libavformat/Makefile
+@@ -659,6 +659,12 @@
+ OBJS-$(CONFIG_XVAG_DEMUXER)              += xvag.o
+ OBJS-$(CONFIG_XWMA_DEMUXER)              += xwma.o
+ OBJS-$(CONFIG_YOP_DEMUXER)               += yop.o
++OBJS-$(CONFIG_ZXV1_DEMUXER)               += zxv1dec.o
++OBJS-$(CONFIG_ZXV1_MUXER)                 += zxv1enc.o
++OBJS-$(CONFIG_ZXF_DEMUXER) += zxstill.o
++OBJS-$(CONFIG_ZXF_MUXER) += zxstill.o
++OBJS-$(CONFIG_ZXPHOTO_DEMUXER) += zxstill.o
++OBJS-$(CONFIG_ZXPHOTO_MUXER) += zxstill.o
+ OBJS-$(CONFIG_YUV4MPEGPIPE_DEMUXER)      += yuv4mpegdec.o
+ OBJS-$(CONFIG_YUV4MPEGPIPE_MUXER)        += yuv4mpegenc.o
+ 
+--- /dev/null
++++ b/libavcodec/libzxv1enc.c
+@@ -0,0 +1,99 @@
++/* ZXV1 lossless all-intra video encoder through libzxv1 ABI 1. */
++
++#include "codec_internal.h"
++#include "encode.h"
++#include "zxv1.h"
++
++typedef struct LibZXV1Encoder {
++    zxv1_video video;
++    uint8_t *raw;
++    size_t raw_size;
++} LibZXV1Encoder;
++
++static av_cold int libzxv1_encode_init(AVCodecContext *avctx)
++{
++    LibZXV1Encoder *s = avctx->priv_data;
++    int ret;
++
++    if ((ret = ff_zxv1_check_sdk(avctx)) < 0)
++        return ret;
++    ret = ff_zxv1_video(&s->video, avctx->width, avctx->height, avctx->time_base,
++                        avctx->pix_fmt, avctx->color_range, avctx->color_primaries,
++                        avctx->color_trc, avctx->colorspace, avctx->chroma_sample_location, NULL, 0);
++    if (ret < 0)
++        return ret;
++    ret = ff_zxv1_error(avctx, zxv1_frame_size(&s->video, &s->raw_size));
++    if (ret < 0)
++        return ret;
++    s->raw = av_malloc(s->raw_size);
++    avctx->extradata = av_mallocz(ZXV1_EXTRA_BYTES + AV_INPUT_BUFFER_PADDING_SIZE);
++    if (!s->raw || !avctx->extradata)
++        return AVERROR(ENOMEM);
++    avctx->extradata_size = ZXV1_EXTRA_BYTES;
++    ff_zxv1_store_tags(avctx->extradata, &s->video);
++    return 0;
++}
++
++static int libzxv1_encode(AVCodecContext *avctx, AVPacket *pkt, const AVFrame *frame, int *got)
++{
++    LibZXV1Encoder *s = avctx->priv_data;
++    zxv1_packet encoded = { 0 };
++    ZXV1Rows rows;
++    int ret;
++
++    if (frame->width != avctx->width || frame->height != avctx->height || frame->format != avctx->pix_fmt)
++        return AVERROR(EINVAL);
++    ret = ff_zxv1_rows(&rows, frame, s->raw_size);
++    if (ret < 0)
++        return ret;
++    ret = ff_zxv1_error(avctx, zxv1_encode_rows(&s->video, &rows, s->raw, s->raw_size, &encoded));
++    if (ret < 0)
++        return ret;
++    ret = encoded.size > INT_MAX ? AVERROR(EINVAL) : ff_get_encode_buffer(avctx, pkt, encoded.size, 0);
++    if (ret >= 0) {
++        memcpy(pkt->data, encoded.data, encoded.size);
++        pkt->pts = pkt->dts = frame->pts;
++        pkt->duration = frame->duration;
++        pkt->flags |= AV_PKT_FLAG_KEY;
++        *got = 1;
++    }
++    zxv1_packet_free(&encoded);
++    return ret;
++}
++
++static av_cold int libzxv1_encode_close(AVCodecContext *avctx)
++{
++    LibZXV1Encoder *s = avctx->priv_data;
++    av_freep(&s->raw);
++    return 0;
++}
++
++static const enum AVPixelFormat libzxv1_pix_fmts[] = {
++    AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV420P10LE, AV_PIX_FMT_YUV420P12LE, AV_PIX_FMT_YUV420P16LE,
++    AV_PIX_FMT_YUV422P, AV_PIX_FMT_YUV422P10LE, AV_PIX_FMT_YUV422P12LE, AV_PIX_FMT_YUV422P16LE,
++    AV_PIX_FMT_YUV444P, AV_PIX_FMT_YUV444P10LE, AV_PIX_FMT_YUV444P12LE, AV_PIX_FMT_YUV444P16LE,
++    AV_PIX_FMT_YUVA420P, AV_PIX_FMT_YUVA420P10LE, AV_PIX_FMT_YUVA420P16LE,
++    AV_PIX_FMT_YUVA422P, AV_PIX_FMT_YUVA422P10LE, AV_PIX_FMT_YUVA422P12LE, AV_PIX_FMT_YUVA422P16LE,
++    AV_PIX_FMT_YUVA444P, AV_PIX_FMT_YUVA444P10LE, AV_PIX_FMT_YUVA444P12LE, AV_PIX_FMT_YUVA444P16LE,
++    AV_PIX_FMT_GBRP, AV_PIX_FMT_GBRP10LE, AV_PIX_FMT_GBRP12LE, AV_PIX_FMT_GBRP16LE,
++    AV_PIX_FMT_GBRAP, AV_PIX_FMT_GBRAP10LE, AV_PIX_FMT_GBRAP12LE, AV_PIX_FMT_GBRAP16LE,
++    AV_PIX_FMT_NONE,
++};
++
++const FFCodec ff_libzxv1_encoder = {
++    .p.name           = "libzxv1",
++    CODEC_LONG_NAME("ZXV1 lossless all-intra video (libzxv1)"),
++    .p.type           = AVMEDIA_TYPE_VIDEO,
++    .p.id             = AV_CODEC_ID_ZXV1,
++    .p.wrapper_name   = "libzxv1",
++#ifdef CODEC_PIXFMTS_ARRAY
++    CODEC_PIXFMTS_ARRAY(libzxv1_pix_fmts),
++#else
++    .p.pix_fmts       = libzxv1_pix_fmts,
++#endif
++    .priv_data_size   = sizeof(LibZXV1Encoder),
++    .init             = libzxv1_encode_init,
++    FF_CODEC_ENCODE_CB(libzxv1_encode),
++    .close            = libzxv1_encode_close,
++    .caps_internal    = FF_CODEC_CAP_INIT_CLEANUP,
++};
+--- /dev/null
++++ b/libavcodec/libzxv1dec.c
+@@ -0,0 +1,85 @@
++/* ZXV1 all-intra video decoder through libzxv1 ABI 1. */
++
++#include "codec_internal.h"
++#include "decode.h"
++#include "zxv1.h"
++
++typedef struct LibZXV1Decoder {
++    zxv1_video video;
++    uint8_t *raw;
++    size_t raw_size;
++} LibZXV1Decoder;
++
++static av_cold int libzxv1_decode_init(AVCodecContext *avctx)
++{
++    LibZXV1Decoder *s = avctx->priv_data;
++    AVRational tb = avctx->pkt_timebase;
++    int ret;
++
++    if ((ret = ff_zxv1_check_sdk(avctx)) < 0)
++        return ret;
++    if (tb.num <= 0 || tb.den <= 0)
++        tb = (AVRational){ 1, 1 };
++    ret = ff_zxv1_video(&s->video, avctx->width, avctx->height, tb,
++                        avctx->pix_fmt, avctx->color_range, avctx->color_primaries,
++                        avctx->color_trc, avctx->colorspace, avctx->chroma_sample_location,
++                        avctx->extradata, avctx->extradata_size);
++    if (ret < 0)
++        return ret;
++    avctx->pix_fmt = av_get_pix_fmt(s->video.pix_fmt);
++    if (avctx->pix_fmt == AV_PIX_FMT_NONE)
++        return AVERROR_INVALIDDATA;
++    ret = ff_zxv1_error(avctx, zxv1_frame_size(&s->video, &s->raw_size));
++    if (ret < 0)
++        return ret;
++    s->raw = av_malloc(s->raw_size);
++    return s->raw ? 0 : AVERROR(ENOMEM);
++}
++
++static int libzxv1_decode(AVCodecContext *avctx, AVFrame *frame, int *got, AVPacket *pkt)
++{
++    LibZXV1Decoder *s = avctx->priv_data;
++    ZXV1Rows rows;
++    int ret;
++
++    frame->format = avctx->pix_fmt;
++    frame->width = avctx->width;
++    frame->height = avctx->height;
++    ret = ff_get_buffer(avctx, frame, 0);
++    if (ret < 0)
++        return ret;
++    ret = ff_zxv1_rows(&rows, frame, s->raw_size);
++    if (ret < 0)
++        return ret;
++    ret = ff_zxv1_error(avctx, zxv1_decode_rows(&s->video, pkt->data, pkt->size, s->raw,
++                                               s->raw_size, &rows, av_clip(avctx->thread_count, 1, 4)));
++    if (ret < 0)
++        return ret;
++    frame->pict_type = AV_PICTURE_TYPE_I;
++    frame->flags |= AV_FRAME_FLAG_KEY;
++    frame->pts = pkt->pts;
++    frame->duration = pkt->duration;
++    *got = 1;
++    return pkt->size;
++}
++
++static av_cold int libzxv1_decode_close(AVCodecContext *avctx)
++{
++    LibZXV1Decoder *s = avctx->priv_data;
++    av_freep(&s->raw);
++    return 0;
++}
++
++const FFCodec ff_libzxv1_decoder = {
++    .p.name           = "libzxv1",
++    CODEC_LONG_NAME("ZXV1 all-intra video (libzxv1)"),
++    .p.type           = AVMEDIA_TYPE_VIDEO,
++    .p.id             = AV_CODEC_ID_ZXV1,
++    .p.wrapper_name   = "libzxv1",
++    .p.capabilities   = AV_CODEC_CAP_DR1 | AV_CODEC_CAP_OTHER_THREADS,
++    .priv_data_size   = sizeof(LibZXV1Decoder),
++    .init             = libzxv1_decode_init,
++    FF_CODEC_DECODE_CB(libzxv1_decode),
++    .close            = libzxv1_decode_close,
++    .caps_internal    = FF_CODEC_CAP_INIT_CLEANUP,
++};
+--- /dev/null
++++ b/libavcodec/zxv1.h
+@@ -0,0 +1,147 @@
++/* Shared ZXV1 codec description and ZX Core video SDK helpers. */
++#ifndef AVCODEC_ZXV1_H
++#define AVCODEC_ZXV1_H
++
++#include <limits.h>
++
++#include "libavutil/avstring.h"
++#include "libavutil/error.h"
++#include "libavutil/imgutils.h"
++#include "libavutil/mem.h"
++#include "libavutil/pixdesc.h"
++#include "avcodec.h"
++#include "zxv1_rows.h"
++#include <zxv1_ffmpeg_sdk.h>
++
++#define ZXV1_TAG_BYTES 24
++#define ZXV1_TAG_COUNT 7
++#define ZXV1_EXTRA_BYTES (ZXV1_TAG_BYTES * ZXV1_TAG_COUNT)
++
++static inline int ff_zxv1_check_sdk(void *ctx)
++{
++    if (zxv1_abi_version() == ZXV1_ABI_VERSION &&
++        zxv1_ffmpeg_sdk_version() == ZXV1_FFMPEG_SDK_VERSION)
++        return 0;
++    av_log(ctx, AV_LOG_ERROR, "Incompatible ZX Core video SDK\n");
++    return AVERROR_EXTERNAL;
++}
++
++static inline int ff_zxv1_error(void *ctx, zxv1_status status)
++{
++    if (!status)
++        return 0;
++    av_log(ctx, AV_LOG_ERROR, "libzxv1: %s\n", zxv1_last_error());
++    switch (status) {
++    case ZXV1_BAD_DATA:         return AVERROR_INVALIDDATA;
++    case ZXV1_OUT_OF_MEMORY:    return AVERROR(ENOMEM);
++    case ZXV1_IO_ERROR:         return AVERROR(EIO);
++    case ZXV1_INVALID_ARGUMENT: return AVERROR(EINVAL);
++    default:                    return AVERROR_EXTERNAL;
++    }
++}
++
++static inline int ff_zxv1_token(const uint8_t *p, int pcm_layout)
++{
++    int i;
++    for (i = 0; i < ZXV1_TAG_BYTES && p[i]; i++) {
++        unsigned c = p[i];
++        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
++              (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' ||
++              (pcm_layout && (c == '+' || c == '(' || c == ')'))))
++            return 0;
++    }
++    if (!i || i == ZXV1_TAG_BYTES)
++        return 0;
++    for (; i < ZXV1_TAG_BYTES; i++)
++        if (p[i])
++            return 0;
++    return 1;
++}
++
++static inline void ff_zxv1_store_tags(uint8_t *dst, const zxv1_video *v)
++{
++    const char *tags[] = { v->pix_fmt, v->color_range, v->color_primaries, v->color_transfer,
++                           v->color_space, v->chroma_location, v->alpha_mode };
++    for (int i = 0; i < ZXV1_TAG_COUNT; i++)
++        memcpy(dst + i * ZXV1_TAG_BYTES, tags[i], ZXV1_TAG_BYTES);
++}
++
++static inline int ff_zxv1_load_tags(zxv1_video *v, const uint8_t *src)
++{
++    char *tags[] = { v->pix_fmt, v->color_range, v->color_primaries, v->color_transfer,
++                     v->color_space, v->chroma_location, v->alpha_mode };
++    for (int i = 0; i < ZXV1_TAG_COUNT; i++) {
++        if (!ff_zxv1_token(src + i * ZXV1_TAG_BYTES, 0))
++            return AVERROR_INVALIDDATA;
++        memcpy(tags[i], src + i * ZXV1_TAG_BYTES, ZXV1_TAG_BYTES);
++    }
++    return 0;
++}
++
++static inline void ff_zxv1_set_tag(char *dst, const char *src)
++{
++    av_strlcpy(dst, src ? src : "unknown", ZXV1_TAG_BYTES);
++}
++
++static inline int ff_zxv1_video(zxv1_video *v, int width, int height, AVRational time_base,
++                               enum AVPixelFormat fmt, enum AVColorRange range,
++                               enum AVColorPrimaries primaries, enum AVColorTransferCharacteristic trc,
++                               enum AVColorSpace space, enum AVChromaLocation chroma,
++                               const uint8_t *extra, int extra_size)
++{
++    const AVPixFmtDescriptor *desc;
++    if (width <= 0 || height <= 0 || time_base.num <= 0 || time_base.den <= 0)
++        return AVERROR(EINVAL);
++    memset(v, 0, sizeof(*v));
++    v->width = width;
++    v->height = height;
++    v->time_num = time_base.num;
++    v->time_den = time_base.den;
++    if (extra_size) {
++        if (extra_size != ZXV1_EXTRA_BYTES || ff_zxv1_load_tags(v, extra) < 0 ||
++            (fmt != AV_PIX_FMT_NONE && av_get_pix_fmt(v->pix_fmt) != fmt))
++            return AVERROR_INVALIDDATA;
++        return 0;
++    }
++    desc = av_pix_fmt_desc_get(fmt);
++    if (!desc)
++        return AVERROR(EINVAL);
++    ff_zxv1_set_tag(v->pix_fmt, av_get_pix_fmt_name(fmt));
++    ff_zxv1_set_tag(v->color_range, av_color_range_name(range));
++    ff_zxv1_set_tag(v->color_primaries, av_color_primaries_name(primaries));
++    ff_zxv1_set_tag(v->color_transfer, av_color_transfer_name(trc));
++    ff_zxv1_set_tag(v->color_space, av_color_space_name(space));
++    ff_zxv1_set_tag(v->chroma_location, av_chroma_location_name(chroma));
++    ff_zxv1_set_tag(v->alpha_mode, desc->flags & AV_PIX_FMT_FLAG_ALPHA ? "straight" : "none");
++    return 0;
++}
++
++static inline int ff_zxv1_rows(ZXV1Rows *rows, const AVFrame *frame, size_t expected)
++{
++    int line[4];
++    ptrdiff_t tight[4];
++    size_t size[4];
++    size_t total = 0;
++    int ret = av_image_fill_linesizes(line, frame->format, frame->width);
++    if (ret < 0)
++        return ret;
++    for (int i = 0; i < 4; i++)
++        tight[i] = line[i];
++    ret = av_image_fill_plane_sizes(size, frame->format, frame->height, tight);
++    if (ret < 0)
++        return ret;
++    memset(rows, 0, sizeof(*rows));
++    for (int i = 0; i < 4 && line[i]; i++) {
++        ptrdiff_t stride = frame->linesize[i];
++        if (!frame->data[i] || (stride < line[i] && stride > -line[i]))
++            return AVERROR_INVALIDDATA;
++        rows->data[i] = frame->data[i];
++        rows->stride[i] = stride;
++        rows->width[i] = line[i];
++        rows->height[i] = size[i] / line[i];
++        total += size[i];
++    }
++    return total == expected ? 0 : AVERROR_INVALIDDATA;
++}
++
++#endif
+--- /dev/null
++++ b/libavcodec/zxv1_rows.h
+@@ -0,0 +1,50 @@
++/* Bridge between padded planar frames and the packed ZX Core video ABI. */
++#ifndef AVCODEC_ZXV1_ROWS_H
++#define AVCODEC_ZXV1_ROWS_H
++
++#include <stddef.h>
++#include <stdint.h>
++#include <string.h>
++#include <zxv1_capi.h>
++
++typedef struct ZXV1Rows {
++    uint8_t *data[4];
++    ptrdiff_t stride[4];
++    size_t width[4];    /* bytes per row */
++    size_t height[4];
++} ZXV1Rows;
++
++static inline void zxv1_rows_copy(const ZXV1Rows *rows, uint8_t *raw, int unpack)
++{
++    for (int p = 0; p < 4 && rows->width[p]; p++) {
++        uint8_t *line = rows->data[p];
++        for (size_t y = 0; y < rows->height[p]; y++) {
++            if (unpack)
++                memcpy(line, raw, rows->width[p]);
++            else
++                memcpy(raw, line, rows->width[p]);
++            if (y + 1 < rows->height[p])
++                line += rows->stride[p];
++            raw += rows->width[p];
++        }
++    }
++}
++
++static inline zxv1_status zxv1_encode_rows(const zxv1_video *video, const ZXV1Rows *src,
++                                           uint8_t *raw, size_t size, zxv1_packet *pkt)
++{
++    zxv1_rows_copy(src, raw, 0);
++    return zxv1_encode_frame(video, raw, size, pkt);
++}
++
++static inline zxv1_status zxv1_decode_rows(const zxv1_video *video, const uint8_t *pkt, size_t size,
++                                           uint8_t *raw, size_t raw_size, const ZXV1Rows *dst,
++                                           unsigned workers)
++{
++    zxv1_status result = zxv1_decode_frame(video, pkt, size, raw, raw_size, workers);
++    if (!result)
++        zxv1_rows_copy(dst, raw, 1);
++    return result;
++}
++
++#endif
+--- /dev/null
++++ b/libavformat/zxv1enc.c
+@@ -0,0 +1,407 @@
++/* ZXV1 Intermediate v1 muxer. Spool compressed packets until the index is known. */
++
++#include "config.h"
++#include <stdlib.h>
++#ifdef _WIN32
++#include <fcntl.h>
++#include <windows.h>
++#endif
++#if HAVE_IO_H
++#include <io.h>
++#endif
++#if HAVE_UNISTD_H
++#include <unistd.h>
++#endif
++
++#include "libavutil/channel_layout.h"
++#include "libavutil/dict.h"
++#include "libavutil/file_open.h"
++#include "libavutil/random_seed.h"
++#include "mux.h"
++#include "os_support.h"
++#include "zxv1_container.h"
++
++typedef struct ZXV1Spool {
++    int fd_plus_one;
++    char *path;
++    int64_t bytes;
++} ZXV1Spool;
++
++typedef struct ZXV1PcmOutput {
++    ZXV1Spool spool;
++    uint32_t rate, channels, bits, block;
++    int stream_index;
++    int64_t start, samples;
++    char layout[ZXV1_TAG_BYTES];
++} ZXV1PcmOutput;
++
++typedef struct ZXV1Muxer {
++    ZXV1Spool video_spool;
++    ZXV1IndexEntry *index;
++    size_t count, index_capacity;
++    size_t frame_bytes;
++    int video_stream;
++    int tracks;
++    zxv1_video video;
++    zxv1_timecode tc;
++    char reel[ZXV1_MAX_REEL + 1];
++    ZXV1PcmOutput pcm[ZXV1_PCM_TRACKS];
++} ZXV1Muxer;
++
++static int spool_open(AVFormatContext *s, ZXV1Spool *spool)
++{
++    int fd;
++#ifdef _WIN32
++    wchar_t path[MAX_PATH + 64];
++    DWORD length = GetTempPathW(MAX_PATH, path);
++    unsigned seed = av_get_random_seed();
++    if (!length || length >= MAX_PATH)
++        return AVERROR(EIO);
++    for (unsigned attempt = 0;; attempt++) {
++        HANDLE file;
++        swprintf(path + length, FF_ARRAY_ELEMS(path) - length, L"zxv1-%08lx-%08x-%02x.tmp",
++                 GetCurrentProcessId(), seed, attempt);
++        file = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_NEW,
++                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
++        if (file != INVALID_HANDLE_VALUE) {
++            fd = _open_osfhandle((intptr_t)file, _O_RDWR | _O_BINARY);
++            if (fd < 0) {
++                int ret = AVERROR(errno);
++                CloseHandle(file);
++                return ret;
++            }
++            break;
++        }
++        if (GetLastError() != ERROR_FILE_EXISTS || attempt == 15) {
++            av_log(s, AV_LOG_ERROR, "Cannot create ZXV1 spool (Windows error %lu)\n", GetLastError());
++            return AVERROR(EIO);
++        }
++    }
++#else
++    fd = avpriv_tempfile("zxv1", &spool->path, 0, s);
++    if (fd < 0)
++        return fd;
++    if (unlink(spool->path) >= 0)
++        av_freep(&spool->path);
++#endif
++    spool->fd_plus_one = fd + 1;
++    return 0;
++}
++
++static int spool_write(AVFormatContext *s, ZXV1Spool *spool, const uint8_t *data, int size)
++{
++    if (size <= 0 || size > INT64_MAX - spool->bytes)
++        return AVERROR(EINVAL);
++    if (!spool->fd_plus_one) {
++        int ret = spool_open(s, spool);
++        if (ret < 0)
++            return ret;
++    }
++    for (int remaining = size; remaining;) {
++        int n = write(spool->fd_plus_one - 1, data, remaining);
++        if (n < 0 && errno == EINTR)
++            continue;
++        if (n <= 0)
++            return n < 0 ? AVERROR(errno) : AVERROR(EIO);
++        remaining -= n;
++        data += n;
++    }
++    spool->bytes += size;
++    return 0;
++}
++
++static int spool_copy(AVIOContext *pb, const ZXV1Spool *spool, uint8_t *buf, int len)
++{
++    int64_t remaining = spool->bytes;
++    int fd = spool->fd_plus_one - 1;
++    if (fd < 0 || lseek(fd, 0, SEEK_SET) < 0)
++        return AVERROR(EIO);
++    while (remaining) {
++        int n = read(fd, buf, FFMIN(remaining, len));
++        if (n < 0 && errno == EINTR)
++            continue;
++        if (n <= 0)
++            return n < 0 ? AVERROR(errno) : AVERROR(EIO);
++        avio_write(pb, buf, n);
++        if (pb->error)
++            return pb->error;
++        remaining -= n;
++    }
++    return 0;
++}
++
++static void spool_close(ZXV1Spool *spool)
++{
++    if (spool->fd_plus_one) {
++        close(spool->fd_plus_one - 1);
++        spool->fd_plus_one = 0;
++    }
++    if (spool->path) {
++        unlink(spool->path);
++        av_freep(&spool->path);
++    }
++}
++
++static int metadata_u32(const AVDictionary *dict, const char *key, uint32_t *out)
++{
++    const AVDictionaryEntry *entry = av_dict_get(dict, key, NULL, 0);
++    char *end;
++    unsigned long value;
++    if (!entry) {
++        *out = 0;
++        return 0;
++    }
++    if (entry->value[0] < '0' || entry->value[0] > '9')
++        return AVERROR(EINVAL);
++    errno = 0;
++    value = strtoul(entry->value, &end, 10);
++    if (errno || *end || value > UINT32_MAX)
++        return AVERROR(EINVAL);
++    *out = value;
++    return 0;
++}
++
++static int zxv1_write_header(AVFormatContext *s)
++{
++    ZXV1Muxer *m = s->priv_data;
++    const AVDictionaryEntry *reel;
++    int ret;
++
++    if ((ret = ff_zxv1_check_sdk(s)) < 0)
++        return ret;
++    m->video_stream = -1;
++    for (unsigned i = 0; i < s->nb_streams; i++) {
++        AVStream *st = s->streams[i];
++        AVCodecParameters *p = st->codecpar;
++        if (p->codec_type == AVMEDIA_TYPE_VIDEO && p->codec_id == AV_CODEC_ID_ZXV1 &&
++            m->video_stream < 0) {
++            m->video_stream = i;
++            ret = ff_zxv1_video(&m->video, p->width, p->height, st->time_base, p->format,
++                                p->color_range, p->color_primaries, p->color_trc, p->color_space,
++                                p->chroma_location, p->extradata, p->extradata_size);
++            if (ret < 0)
++                return ret;
++            if ((ret = ff_zxv1_error(s, zxv1_frame_size(&m->video, &m->frame_bytes))) < 0)
++                return ret;
++            avpriv_set_pts_info(st, 64, m->video.time_num, m->video.time_den);
++        } else if (p->codec_type == AVMEDIA_TYPE_AUDIO &&
++                   (p->codec_id == AV_CODEC_ID_PCM_S16LE || p->codec_id == AV_CODEC_ID_PCM_S24LE) &&
++                   m->tracks < ZXV1_PCM_TRACKS) {
++            const AVDictionaryEntry *layout = av_dict_get(st->metadata, "zxv1_pcm_layout", NULL, 0);
++            ZXV1PcmOutput *a = &m->pcm[m->tracks++];
++            a->stream_index = i;
++            a->bits = p->codec_id == AV_CODEC_ID_PCM_S16LE ? 16 : 24;
++            a->rate = p->sample_rate;
++            a->channels = p->ch_layout.nb_channels;
++            if (!ff_zxv1_pcm_valid(a->rate, a->channels, a->bits))
++                return AVERROR(EINVAL);
++            a->block = a->channels * (a->bits / 8);
++            if (layout && strlen(layout->value) < sizeof(a->layout))
++                av_strlcpy(a->layout, layout->value, sizeof(a->layout));
++            else
++                av_channel_layout_describe(&p->ch_layout, a->layout, sizeof(a->layout));
++            if (!ff_zxv1_token((const uint8_t *)a->layout, 1)) {
++                memset(a->layout, 0, sizeof(a->layout));
++                snprintf(a->layout, sizeof(a->layout), "%uc", a->channels);
++            }
++            avpriv_set_pts_info(st, 64, 1, a->rate);
++        } else {
++            av_log(s, AV_LOG_ERROR, "ZXV1 accepts one ZXV1 video and up to 32 PCM16/24 tracks\n");
++            return AVERROR(EINVAL);
++        }
++    }
++    if (m->video_stream < 0)
++        return AVERROR(EINVAL);
++    reel = av_dict_get(s->metadata, "reel_name", NULL, 0);
++    if (reel) {
++        if (!ff_zxv1_reel_valid(reel->value, strlen(reel->value)))
++            return AVERROR(EINVAL);
++        av_strlcpy(m->reel, reel->value, sizeof(m->reel));
++    }
++    if ((ret = metadata_u32(s->metadata, "zxv1_tc_rate_num", &m->tc.rate_num)) < 0 ||
++        (ret = metadata_u32(s->metadata, "zxv1_tc_rate_den", &m->tc.rate_den)) < 0 ||
++        (ret = metadata_u32(s->metadata, "zxv1_tc_start_frame", &m->tc.start_frame)) < 0 ||
++        (ret = metadata_u32(s->metadata, "zxv1_tc_drop", &m->tc.drop_frame)) < 0)
++        return ret;
++    if (!ff_zxv1_tc_valid(&m->tc))
++        return AVERROR(EINVAL);
++    return 0;
++}
++
++static int zxv1_write_packet(AVFormatContext *s, AVPacket *pkt)
++{
++    ZXV1Muxer *m = s->priv_data;
++    int ret;
++    if (pkt->stream_index == m->video_stream) {
++        if (pkt->size < 4 || (size_t)pkt->size > m->frame_bytes + ZXV1_PACKET_OVERHEAD ||
++            ((memcmp(pkt->data, "ZIF", 3) || pkt->data[3] < '1' || pkt->data[3] > '3') &&
++             memcmp(pkt->data, "ZVL1", 4) && memcmp(pkt->data, "ZVL2", 4)) ||
++            pkt->pts == AV_NOPTS_VALUE || pkt->duration < 0 || pkt->pts > INT64_MAX - pkt->duration ||
++            (m->count && m->index[m->count - 1].pts > pkt->pts))
++            return AVERROR_INVALIDDATA;
++        if (m->count == m->index_capacity) {
++            size_t size = m->index_capacity ? m->index_capacity * 2 : 256;
++            ZXV1IndexEntry *index;
++            if (size <= m->index_capacity)
++                return AVERROR(ENOMEM);
++            index = av_realloc_array(m->index, size, sizeof(*index));
++            if (!index)
++                return AVERROR(ENOMEM);
++            m->index = index;
++            m->index_capacity = size;
++        }
++        m->index[m->count] = (ZXV1IndexEntry){ m->video_spool.bytes, pkt->pts, pkt->duration, pkt->size };
++        if ((ret = spool_write(s, &m->video_spool, pkt->data, pkt->size)) < 0)
++            return ret;
++        m->count++;
++        return 0;
++    }
++    for (int i = 0; i < m->tracks; i++) {
++        ZXV1PcmOutput *a = &m->pcm[i];
++        int64_t samples;
++        if (pkt->stream_index != a->stream_index)
++            continue;
++        if (pkt->size <= 0 || pkt->size % a->block)
++            return AVERROR_INVALIDDATA;
++        samples = pkt->size / a->block;
++        if (!a->samples)
++            a->start = pkt->pts == AV_NOPTS_VALUE ? 0 : pkt->pts;
++        if (pkt->pts != AV_NOPTS_VALUE && pkt->pts != a->start + a->samples) {
++            av_log(s, AV_LOG_ERROR, "ZXV1 PCM stream %d requires contiguous sample timestamps\n", a->stream_index);
++            return AVERROR_INVALIDDATA;
++        }
++        if (samples > INT64_MAX - a->samples || a->start > INT64_MAX - a->samples - samples)
++            return AVERROR(EOVERFLOW);
++        if ((ret = spool_write(s, &a->spool, pkt->data, pkt->size)) < 0)
++            return ret;
++        a->samples += samples;
++        return 0;
++    }
++    return AVERROR(EINVAL);
++}
++
++static int zxv1_write_trailer(AVFormatContext *s)
++{
++    ZXV1Muxer *m = s->priv_data;
++    AVIOContext *pb = s->pb;
++    uint8_t header[ZXV1_HEADER] = { 0 }, entry[ZXV1_ENTRY];
++    uint8_t tail[ZXV1_TAIL_HEADER] = { 0 }, tracks[ZXV1_PCM_TRACKS][ZXV1_PCM_ENTRY] = { { 0 } };
++    int reel_size = (int)strlen(m->reel);
++    unsigned track_count = 0;
++    int64_t payload, video_end, tail_bytes;
++    const int copy_len = 1 << 20;
++    uint8_t *buf;
++    int ret;
++
++    if (!m->count || m->count > (INT64_MAX - ZXV1_HEADER) / ZXV1_ENTRY)
++        return AVERROR(EINVAL);
++    payload = ZXV1_HEADER + m->count * ZXV1_ENTRY;
++    if (m->video_spool.bytes > INT64_MAX - payload)
++        return AVERROR(EOVERFLOW);
++    video_end = payload + m->video_spool.bytes;
++    for (int i = 0; i < m->tracks; i++)
++        track_count += m->pcm[i].samples != 0;
++    tail_bytes = ZXV1_TAIL_HEADER + track_count * ZXV1_PCM_ENTRY + reel_size;
++    for (int i = 0, n = 0; i < m->tracks; i++) {
++        const ZXV1PcmOutput *a = &m->pcm[i];
++        uint8_t *dst;
++        if (!a->samples)
++            continue;
++        dst = tracks[n++];
++        AV_WL64(dst, tail_bytes);
++        AV_WL64(dst + 8, a->samples);
++        AV_WL64(dst + 16, a->start);
++        AV_WL32(dst + 24, a->rate);
++        AV_WL32(dst + 28, a->channels);
++        AV_WL32(dst + 32, a->bits);
++        memcpy(dst + 40, a->layout, ZXV1_TAG_BYTES);
++        if (a->spool.bytes > INT64_MAX - tail_bytes)
++            return AVERROR(EOVERFLOW);
++        tail_bytes += a->spool.bytes;
++    }
++    memcpy(header, ZXV1_MAGIC, 8);
++    AV_WL32(header + 8, ZXV1_HEADER);
++    AV_WL32(header + 12, ZXV1_ENTRY);
++    AV_WL32(header + 16, m->video.width);
++    AV_WL32(header + 20, m->video.height);
++    AV_WL32(header + 24, m->video.time_num);
++    AV_WL32(header + 28, m->video.time_den);
++    AV_WL64(header + 32, m->count);
++    AV_WL64(header + 40, m->frame_bytes);
++    AV_WL64(header + 48, payload);
++    ff_zxv1_store_tags(header + ZXV1_TAG_OFFSET, &m->video);
++    if (track_count || reel_size || m->tc.rate_num) {
++        if (tail_bytes > INT64_MAX - video_end)
++            return AVERROR(EOVERFLOW);
++        memcpy(header + ZXV1_MASTER_OFFSET, ZXV1_MASTER_MAGIC, 8);
++        AV_WL64(header + ZXV1_MASTER_OFFSET + 8, video_end);
++        AV_WL64(header + ZXV1_MASTER_OFFSET + 16, tail_bytes);
++        memcpy(tail, ZXV1_TAIL_MAGIC, 8);
++        AV_WL32(tail + 8, ZXV1_TAIL_HEADER);
++        AV_WL32(tail + 12, m->tc.drop_frame);
++        AV_WL32(tail + 16, track_count);
++        AV_WL32(tail + 20, reel_size);
++        AV_WL32(tail + 24, m->tc.rate_num);
++        AV_WL32(tail + 28, m->tc.rate_den);
++        AV_WL32(tail + 32, m->tc.start_frame);
++    } else {
++        tail_bytes = 0;
++    }
++    buf = av_malloc(copy_len);
++    if (!buf)
++        return AVERROR(ENOMEM);
++    avio_write(pb, header, sizeof(header));
++    for (size_t i = 0; i < m->count; i++) {
++        const ZXV1IndexEntry *idx = &m->index[i];
++        AV_WL64(entry, payload + idx->offset);
++        AV_WL64(entry + 8, idx->size);
++        AV_WL64(entry + 16, idx->pts);
++        AV_WL64(entry + 24, idx->duration);
++        avio_write(pb, entry, sizeof(entry));
++        if (pb->error)
++            break;
++    }
++    ret = pb->error ? pb->error : spool_copy(pb, &m->video_spool, buf, copy_len);
++    if (ret >= 0 && tail_bytes) {
++        avio_write(pb, tail, sizeof(tail));
++        avio_write(pb, tracks[0], track_count * ZXV1_PCM_ENTRY);
++        if (reel_size)
++            avio_write(pb, (const uint8_t *)m->reel, reel_size);
++        ret = pb->error;
++        for (int i = 0; ret >= 0 && i < m->tracks; i++)
++            if (m->pcm[i].samples)
++                ret = spool_copy(pb, &m->pcm[i].spool, buf, copy_len);
++    }
++    av_free(buf);
++    return ret;
++}
++
++static void zxv1_deinit(AVFormatContext *s)
++{
++    ZXV1Muxer *m = s->priv_data;
++    spool_close(&m->video_spool);
++    for (int i = 0; i < m->tracks; i++)
++        spool_close(&m->pcm[i].spool);
++    av_freep(&m->index);
++}
++
++static int zxv1_query_codec(enum AVCodecID id, int compliance)
++{
++    (void)compliance;
++    return id == AV_CODEC_ID_ZXV1 || id == AV_CODEC_ID_PCM_S16LE || id == AV_CODEC_ID_PCM_S24LE;
++}
++
++const FFOutputFormat ff_zxv1_muxer = {
++    .p.name         = "zxv1",
++    .p.long_name    = NULL_IF_CONFIG_SMALL("ZXV1 intermediate"),
++    .p.extensions   = "zxv1",
++    .p.video_codec  = AV_CODEC_ID_ZXV1,
++    .p.audio_codec  = AV_CODEC_ID_PCM_S24LE,
++    .p.flags        = AVFMT_TS_NEGATIVE | AVFMT_TS_NONSTRICT,
++    .priv_data_size = sizeof(ZXV1Muxer),
++    .write_header   = zxv1_write_header,
++    .write_packet   = zxv1_write_packet,
++    .write_trailer  = zxv1_write_trailer,
++    .deinit         = zxv1_deinit,
++    .query_codec    = zxv1_query_codec,
++};
+--- /dev/null
++++ b/libavformat/zxv1dec.c
+@@ -0,0 +1,351 @@
++/* ZXV1 Intermediate v1 demuxer. Video packets remain native ZIF payloads. */
++
++#include "libavcodec/avcodec.h"
++#include "libavutil/channel_layout.h"
++#include "libavutil/dict.h"
++#include "libavutil/mathematics.h"
++
++#include "demux.h"
++#include "zxv1_container.h"
++
++typedef struct ZXV1PcmInput {
++    int64_t offset;
++    int64_t samples;
++    int64_t start;
++    int64_t next;
++    int block;
++} ZXV1PcmInput;
++
++typedef struct ZXV1Demuxer {
++    ZXV1IndexEntry *index;
++    int64_t count;
++    int64_t next;
++    unsigned tracks;
++    ZXV1PcmInput pcm[ZXV1_PCM_TRACKS];
++} ZXV1Demuxer;
++
++static int zxv1_probe(const AVProbeData *p)
++{
++    if (p->buf_size < 16 || memcmp(p->buf, ZXV1_MAGIC, 8))
++        return 0;
++    return AV_RL32(p->buf + 8) == ZXV1_HEADER && AV_RL32(p->buf + 12) == ZXV1_ENTRY ?
++           AVPROBE_SCORE_MAX : 0;
++}
++
++static int read_master(AVFormatContext *s, int64_t base, int64_t length)
++{
++    ZXV1Demuxer *d = s->priv_data;
++    uint8_t header[ZXV1_TAIL_HEADER], entries[ZXV1_PCM_TRACKS][ZXV1_PCM_ENTRY];
++    char reel[ZXV1_MAX_REEL + 1];
++    zxv1_timecode tc;
++    unsigned count, reel_size;
++    int64_t payload;
++    int ret;
++
++    if ((ret = ff_zxv1_at(s->pb, base)) < 0 || (ret = ff_zxv1_read(s->pb, header, sizeof(header))) < 0)
++        return ret;
++    count = AV_RL32(header + 16);
++    reel_size = AV_RL32(header + 20);
++    tc = (zxv1_timecode){ AV_RL32(header + 24), AV_RL32(header + 28),
++                          AV_RL32(header + 32), AV_RL32(header + 12) };
++    if (memcmp(header, ZXV1_TAIL_MAGIC, 8) || AV_RL32(header + 8) != ZXV1_TAIL_HEADER ||
++        !ff_zxv1_zero(header + 36, 28) || count > ZXV1_PCM_TRACKS || reel_size > ZXV1_MAX_REEL ||
++        !(count || reel_size || tc.rate_num) || !ff_zxv1_tc_valid(&tc))
++        return AVERROR_INVALIDDATA;
++    payload = ZXV1_TAIL_HEADER + count * ZXV1_PCM_ENTRY + reel_size;
++    if (payload > length)
++        return AVERROR_INVALIDDATA;
++    if (count && (ret = ff_zxv1_read(s->pb, entries[0], count * ZXV1_PCM_ENTRY)) < 0)
++        return ret;
++    if (reel_size) {
++        if ((ret = ff_zxv1_read(s->pb, (uint8_t *)reel, reel_size)) < 0)
++            return ret;
++        if (!ff_zxv1_reel_valid(reel, reel_size))
++            return AVERROR_INVALIDDATA;
++        reel[reel_size] = '\0';
++        if ((ret = av_dict_set(&s->metadata, "reel_name", reel, 0)) < 0)
++            return ret;
++    }
++    if (tc.rate_num &&
++        ((ret = av_dict_set_int(&s->metadata, "zxv1_tc_rate_num", tc.rate_num, 0)) < 0 ||
++         (ret = av_dict_set_int(&s->metadata, "zxv1_tc_rate_den", tc.rate_den, 0)) < 0 ||
++         (ret = av_dict_set_int(&s->metadata, "zxv1_tc_start_frame", tc.start_frame, 0)) < 0 ||
++         (ret = av_dict_set_int(&s->metadata, "zxv1_tc_drop", tc.drop_frame, 0)) < 0))
++        return ret;
++    for (unsigned i = 0; i < count; i++) {
++        const uint8_t *entry = entries[i];
++        uint64_t offset = AV_RL64(entry);
++        uint64_t samples = AV_RL64(entry + 8);
++        int64_t start = AV_RL64(entry + 16);
++        unsigned rate = AV_RL32(entry + 24);
++        unsigned channels = AV_RL32(entry + 28);
++        unsigned bits = AV_RL32(entry + 32);
++        int block;
++        AVStream *st;
++        AVCodecParameters *p;
++        if (!ff_zxv1_pcm_valid(rate, channels, bits) || !ff_zxv1_token(entry + 40, 1) ||
++            !ff_zxv1_zero(entry + 36, 4))
++            return AVERROR_INVALIDDATA;
++        block = channels * (bits / 8);
++        if (offset != (uint64_t)payload || !samples || samples > (uint64_t)((length - payload) / block) ||
++            start == AV_NOPTS_VALUE || start > INT64_MAX - (int64_t)samples)
++            return AVERROR_INVALIDDATA;
++        st = avformat_new_stream(s, NULL);
++        if (!st)
++            return AVERROR(ENOMEM);
++        p = st->codecpar;
++        p->codec_type = AVMEDIA_TYPE_AUDIO;
++        p->codec_id = bits == 16 ? AV_CODEC_ID_PCM_S16LE : AV_CODEC_ID_PCM_S24LE;
++        p->sample_rate = rate;
++        p->bits_per_coded_sample = bits;
++        p->bits_per_raw_sample = bits;
++        p->block_align = block;
++        p->bit_rate = (int64_t)rate * block * 8;
++        ret = av_channel_layout_from_string(&p->ch_layout, (const char *)entry + 40);
++        if (ret < 0 || p->ch_layout.nb_channels != (int)channels) {
++            av_channel_layout_uninit(&p->ch_layout);
++            av_channel_layout_default(&p->ch_layout, channels);
++        }
++        ret = av_dict_set(&st->metadata, "zxv1_pcm_layout", (const char *)entry + 40, 0);
++        if (ret < 0)
++            return ret;
++        avpriv_set_pts_info(st, 64, 1, rate);
++        st->start_time = start;
++        st->duration = samples;
++        d->pcm[i] = (ZXV1PcmInput){ base + payload, samples, start, 0, block };
++        payload += (int64_t)samples * block;
++    }
++    d->tracks = count;
++    return payload == length ? 0 : AVERROR_INVALIDDATA;
++}
++
++static int zxv1_read_header(AVFormatContext *s)
++{
++    ZXV1Demuxer *d = s->priv_data;
++    uint8_t header[ZXV1_HEADER];
++    uint8_t entry[ZXV1_ENTRY];
++    zxv1_video video = { 0 };
++    AVIOContext *pb = s->pb;
++    int64_t bytes, video_end, expected, end = INT64_MIN;
++    uint64_t num;
++    size_t frame_bytes;
++    AVStream *st;
++    AVCodecParameters *p;
++    const AVPixFmtDescriptor *desc;
++    enum AVPixelFormat pix_fmt;
++    int ret;
++
++    if ((ret = ff_zxv1_check_sdk(s)) < 0)
++        return ret;
++    if (!(pb->seekable & AVIO_SEEKABLE_NORMAL)) {
++        av_log(s, AV_LOG_ERROR, "ZXV1 input requires seekable AVIO\n");
++        return AVERROR(ENOSYS);
++    }
++    bytes = avio_size(pb);
++    if (bytes < ZXV1_HEADER)
++        return bytes < 0 ? (int)bytes : AVERROR_INVALIDDATA;
++    if ((ret = ff_zxv1_read(pb, header, sizeof(header))) < 0)
++        return ret;
++    if (memcmp(header, ZXV1_MAGIC, 8) || AV_RL32(header + 8) != ZXV1_HEADER ||
++        AV_RL32(header + 12) != ZXV1_ENTRY)
++        return AVERROR_INVALIDDATA;
++    video_end = bytes;
++    if (!ff_zxv1_zero(header + ZXV1_MASTER_OFFSET, 32)) {
++        const uint8_t *m = header + ZXV1_MASTER_OFFSET;
++        const uint64_t offset = AV_RL64(m + 8), length = AV_RL64(m + 16);
++        if (memcmp(m, ZXV1_MASTER_MAGIC, 8) || !ff_zxv1_zero(m + 24, 8) ||
++            offset > (uint64_t)bytes || length != (uint64_t)bytes - offset || length < ZXV1_TAIL_HEADER)
++            return AVERROR_INVALIDDATA;
++        video_end = offset;
++    }
++    num = AV_RL64(header + 32);
++    if (video_end <= ZXV1_HEADER || !num || num > (uint64_t)((video_end - ZXV1_HEADER) / ZXV1_ENTRY) ||
++        num > SIZE_MAX / sizeof(*d->index))
++        return AVERROR_INVALIDDATA;
++    expected = ZXV1_HEADER + num * ZXV1_ENTRY;
++    if ((uint64_t)expected != AV_RL64(header + 48) || expected >= video_end)
++        return AVERROR_INVALIDDATA;
++    video.width = AV_RL32(header + 16);
++    video.height = AV_RL32(header + 20);
++    video.time_num = AV_RL32(header + 24);
++    video.time_den = AV_RL32(header + 28);
++    if (video.time_num > INT_MAX || video.time_den > INT_MAX)
++        return AVERROR_INVALIDDATA;
++    if ((ret = ff_zxv1_load_tags(&video, header + ZXV1_TAG_OFFSET)) < 0)
++        return ret;
++    if ((ret = ff_zxv1_error(s, zxv1_frame_size(&video, &frame_bytes))) < 0)
++        return ret;
++    if (frame_bytes != AV_RL64(header + 40))
++        return AVERROR_INVALIDDATA;
++    pix_fmt = av_get_pix_fmt(video.pix_fmt);
++    desc = av_pix_fmt_desc_get(pix_fmt);
++    if (!desc) {
++        av_log(s, AV_LOG_ERROR, "Unsupported FFmpeg pixel layout: %s\n", video.pix_fmt);
++        return AVERROR(ENOSYS);
++    }
++    st = avformat_new_stream(s, NULL);
++    if (!st)
++        return AVERROR(ENOMEM);
++    p = st->codecpar;
++    p->codec_type = AVMEDIA_TYPE_VIDEO;
++    p->codec_id = AV_CODEC_ID_ZXV1;
++    p->width = video.width;
++    p->height = video.height;
++    p->format = pix_fmt;
++    p->bits_per_raw_sample = desc->comp[0].depth;
++    ret = av_color_range_from_name(video.color_range);
++    p->color_range = ret < 0 ? AVCOL_RANGE_UNSPECIFIED : ret;
++    ret = av_color_primaries_from_name(video.color_primaries);
++    p->color_primaries = ret < 0 ? AVCOL_PRI_UNSPECIFIED : ret;
++    ret = av_color_transfer_from_name(video.color_transfer);
++    p->color_trc = ret < 0 ? AVCOL_TRC_UNSPECIFIED : ret;
++    ret = av_color_space_from_name(video.color_space);
++    p->color_space = ret < 0 ? AVCOL_SPC_UNSPECIFIED : ret;
++    ret = av_chroma_location_from_name(video.chroma_location);
++    p->chroma_location = ret < 0 ? AVCHROMA_LOC_UNSPECIFIED : ret;
++    p->extradata = av_mallocz(ZXV1_EXTRA_BYTES + AV_INPUT_BUFFER_PADDING_SIZE);
++    if (!p->extradata)
++        return AVERROR(ENOMEM);
++    p->extradata_size = ZXV1_EXTRA_BYTES;
++    ff_zxv1_store_tags(p->extradata, &video);
++    if ((ret = av_dict_set(&st->metadata, "zxv1_alpha_mode", video.alpha_mode, 0)) < 0)
++        return ret;
++    avpriv_set_pts_info(st, 64, video.time_num, video.time_den);
++    st->nb_frames = num;
++    d->index = av_malloc_array(num, sizeof(*d->index));
++    if (!d->index)
++        return AVERROR(ENOMEM);
++    d->count = num;
++    for (int64_t i = 0; i < d->count; i++) {
++        uint64_t size;
++        int64_t pts, duration;
++        if ((ret = ff_zxv1_read(pb, entry, sizeof(entry))) < 0)
++            return ret;
++        size = AV_RL64(entry + 8);
++        pts = AV_RL64(entry + 16);
++        duration = AV_RL64(entry + 24);
++        if ((uint64_t)expected != AV_RL64(entry) || !size || size > (uint64_t)(video_end - expected) ||
++            size > frame_bytes + ZXV1_PACKET_OVERHEAD || pts == AV_NOPTS_VALUE ||
++            duration < 0 || pts > INT64_MAX - duration || (i && pts < d->index[i - 1].pts))
++            return AVERROR_INVALIDDATA;
++        d->index[i] = (ZXV1IndexEntry){ expected, pts, duration, (int)size };
++        expected += size;
++        end = FFMAX(end, pts + duration);
++    }
++    if (expected != video_end)
++        return AVERROR_INVALIDDATA;
++    st->start_time = d->index[0].pts;
++    if ((uint64_t)end - (uint64_t)st->start_time > INT64_MAX)
++        return AVERROR_INVALIDDATA;
++    st->duration = end - st->start_time;
++    if (st->duration) {
++        AVRational frames_per_tick;
++        av_reduce(&frames_per_tick.num, &frames_per_tick.den, d->count, st->duration, INT_MAX);
++        st->avg_frame_rate = av_div_q(frames_per_tick, st->time_base);
++    }
++    return video_end < bytes ? read_master(s, video_end, bytes - video_end) : 0;
++}
++
++static int zxv1_read_packet(AVFormatContext *s, AVPacket *pkt)
++{
++    ZXV1Demuxer *d = s->priv_data;
++    int stream = -1, size, ret;
++    int64_t pts = 0, off, duration;
++    if (d->next < d->count) {
++        stream = 0;
++        pts = d->index[d->next].pts;
++    }
++    for (unsigned i = 0; i < d->tracks; i++) {
++        ZXV1PcmInput *a = &d->pcm[i];
++        if (a->next < a->samples &&
++            (stream < 0 || av_compare_ts(a->start + a->next, s->streams[i + 1]->time_base,
++                                        pts, s->streams[stream]->time_base) < 0)) {
++            stream = i + 1;
++            pts = a->start + a->next;
++        }
++    }
++    if (stream < 0)
++        return AVERROR_EOF;
++    if (!stream) {
++        const ZXV1IndexEntry *v = &d->index[d->next];
++        size = v->size;
++        off = v->offset;
++        duration = v->duration;
++    } else {
++        const ZXV1PcmInput *a = &d->pcm[stream - 1];
++        duration = FFMIN(a->samples - a->next, 1024);
++        size = duration * a->block;
++        off = a->offset + a->next * a->block;
++    }
++    if ((ret = ff_zxv1_at(s->pb, off)) < 0)
++        return ret;
++    ret = av_get_packet(s->pb, pkt, size);
++    if (ret < 0)
++        return ret;
++    if (ret != size) {
++        av_packet_unref(pkt);
++        return AVERROR_INVALIDDATA;
++    }
++    pkt->stream_index = stream;
++    pkt->pos = off;
++    pkt->pts = pkt->dts = pts;
++    pkt->duration = duration;
++    pkt->flags |= AV_PKT_FLAG_KEY;
++    if (stream)
++        d->pcm[stream - 1].next += duration;
++    else
++        d->next++;
++    return 0;
++}
++
++static int zxv1_read_seek(AVFormatContext *s, int stream, int64_t ts, int flags)
++{
++    ZXV1Demuxer *d = s->priv_data;
++    int64_t lo = 0, hi = d->count, frame;
++    const int backward = flags & AVSEEK_FLAG_BACKWARD;
++    AVRational tb = s->streams[stream]->time_base;
++    if (flags & (AVSEEK_FLAG_BYTE | AVSEEK_FLAG_FRAME))
++        return AVERROR(ENOSYS);
++    while (lo < hi) {
++        int64_t mid = lo + (hi - lo) / 2;
++        int cmp = av_compare_ts(d->index[mid].pts, s->streams[0]->time_base, ts, tb);
++        if (cmp < 0 || (backward && !cmp))
++            lo = mid + 1;
++        else
++            hi = mid;
++    }
++    frame = av_clip64(lo - !!backward, 0, d->count - 1);
++    d->next = frame;
++    if (!stream || backward) {
++        ts = d->index[frame].pts;
++        tb = s->streams[0]->time_base;
++    }
++    for (unsigned i = 0; i < d->tracks; i++) {
++        ZXV1PcmInput *a = &d->pcm[i];
++        int64_t sample = av_rescale_q_rnd(ts, tb, s->streams[i + 1]->time_base, AV_ROUND_UP);
++        a->next = sample <= a->start ? 0 : FFMIN((uint64_t)sample - (uint64_t)a->start,
++                                                (uint64_t)a->samples);
++    }
++    return 0;
++}
++
++static int zxv1_read_close(AVFormatContext *s)
++{
++    ZXV1Demuxer *d = s->priv_data;
++    av_freep(&d->index);
++    return 0;
++}
++
++const FFInputFormat ff_zxv1_demuxer = {
++    .p.name         = "zxv1",
++    .p.long_name    = NULL_IF_CONFIG_SMALL("ZXV1 intermediate"),
++    .p.extensions   = "zxv1",
++    .p.flags        = AVFMT_NO_BYTE_SEEK | AVFMT_NOBINSEARCH | AVFMT_NOGENSEARCH | AVFMT_SEEK_TO_PTS,
++    .priv_data_size = sizeof(ZXV1Demuxer),
++    .flags_internal = FF_INFMT_FLAG_INIT_CLEANUP,
++    .read_probe     = zxv1_probe,
++    .read_header    = zxv1_read_header,
++    .read_packet    = zxv1_read_packet,
++    .read_seek      = zxv1_read_seek,
++    .read_close     = zxv1_read_close,
++};
+--- /dev/null
++++ b/libavformat/zxv1_container.h
+@@ -0,0 +1,91 @@
++/* ZXV1 Intermediate v1 AVIO layout, shared with the ZX Core video SDK. */
++#ifndef AVFORMAT_ZXV1_CONTAINER_H
++#define AVFORMAT_ZXV1_CONTAINER_H
++
++#include "libavutil/intreadwrite.h"
++#include "libavutil/mathematics.h"
++#include "libavcodec/zxv1.h"
++#include "avformat.h"
++#include "internal.h"
++
++#define ZXV1_MAGIC "ZXV1INT\0"
++#define ZXV1_MASTER_MAGIC "ZXV1MX1\0"
++#define ZXV1_TAIL_MAGIC "ZXV1MSTR"
++#define ZXV1_HEADER 256
++#define ZXV1_ENTRY 32
++#define ZXV1_TAG_OFFSET 56
++#define ZXV1_MASTER_OFFSET 224
++#define ZXV1_TAIL_HEADER 64
++#define ZXV1_PCM_ENTRY 64
++#define ZXV1_PCM_TRACKS 32
++#define ZXV1_MAX_REEL 255
++#define ZXV1_PACKET_OVERHEAD 65536
++
++typedef struct ZXV1IndexEntry {
++    int64_t offset;
++    int64_t pts;
++    int64_t duration;
++    int size;
++} ZXV1IndexEntry;
++
++static inline int ff_zxv1_zero(const uint8_t *buf, size_t size)
++{
++    for (size_t i = 0; i < size; i++)
++        if (buf[i])
++            return 0;
++    return 1;
++}
++
++static inline int ff_zxv1_read(AVIOContext *pb, uint8_t *buf, int size)
++{
++    int got = avio_read(pb, buf, size);
++    return got == size ? 0 : got < 0 ? got : AVERROR_INVALIDDATA;
++}
++
++static inline int ff_zxv1_at(AVIOContext *pb, int64_t pos)
++{
++    int64_t got = avio_seek(pb, pos, SEEK_SET);
++    return got == pos ? 0 : got < 0 ? (int)got : AVERROR(EIO);
++}
++
++static inline int ff_zxv1_pcm_valid(unsigned rate, unsigned channels, unsigned bits)
++{
++    return (rate == 48000 || rate == 96000) && channels && channels <= 64 && (bits == 16 || bits == 24);
++}
++
++static inline int ff_zxv1_tc_valid(const zxv1_timecode *tc)
++{
++    unsigned rate, drop;
++    int divisor;
++    if (!tc->rate_num)
++        return !tc->rate_den && !tc->start_frame && !tc->drop_frame;
++    if (!tc->rate_den || tc->rate_num > INT_MAX || tc->rate_den > INT_MAX || tc->drop_frame > 1)
++        return 0;
++    divisor = av_gcd(tc->rate_num, tc->rate_den);
++    rate = tc->rate_num / divisor;
++    if (tc->rate_den / divisor != 1) {
++        if (tc->rate_den / divisor != 1001 || rate % 1000)
++            return 0;
++        rate /= 1000;
++    }
++    if (rate > 99 || (tc->drop_frame && (tc->rate_den / divisor != 1001 || (rate != 30 && rate != 60))))
++        return 0;
++    drop = tc->drop_frame ? rate / 15 : 0;
++    return tc->start_frame < rate * 86400 - drop * 1296;
++}
++
++static inline int ff_zxv1_reel_valid(const char *reel, size_t len)
++{
++    const uint8_t *p = (const uint8_t *)reel;
++    const uint8_t *end = p + len;
++    if (len > ZXV1_MAX_REEL)
++        return 0;
++    while (p < end) {
++        int32_t code;
++        if (av_utf8_decode(&code, &p, end, 0) < 0 || code < 0x20 || code == 0x7f)
++            return 0;
++    }
++    return 1;
++}
++
++#endif
+--- /dev/null
++++ b/libavcodec/libzxstill.c
+@@ -0,0 +1,153 @@
++#include "codec_internal.h"
++#include "decode.h"
++#include "encode.h"
++#include "internal.h"
++#include "libavutil/opt.h"
++#include "libavutil/mem.h"
++#include "zx_ffhdr.h"
++#include "zx_ffphoto.h"
++
++static int hdr_decode(AVCodecContext *ctx, AVFrame *frame, int *got, AVPacket *pkt)
++{
++    zx_hdr_frame image = {0};
++    int ret = zx_ffhdr_decode(pkt->data, pkt->size, ctx->max_pixels, &image);
++    if (ret < 0) return ret == -2 ? AVERROR(ENOMEM) : AVERROR_INVALIDDATA;
++    ctx->pix_fmt = image.bytes_per_sample == 2 ?
++        (image.channels == 4 ? AV_PIX_FMT_GBRAPF16LE : AV_PIX_FMT_GBRPF16LE) :
++        (image.channels == 4 ? AV_PIX_FMT_GBRAPF32LE : AV_PIX_FMT_GBRPF32LE);
++    ret = ff_set_dimensions(ctx, image.width, image.height);
++    if (ret >= 0) ret = ff_get_buffer(ctx, frame, 0);
++    if (ret >= 0) {
++        size_t line = (size_t)image.width * image.bytes_per_sample;
++        for (int i = 0; i < image.channels; ++i)
++            for (int y = 0; y < image.height; ++y)
++                memcpy(frame->data[i] + (ptrdiff_t)y * frame->linesize[i], image.planes[i] + y * line, line);
++        frame->flags |= AV_FRAME_FLAG_KEY;
++        *got = 1;
++    }
++    zx_ffhdr_release(&image);
++    return ret < 0 ? ret : pkt->size;
++}
++
++static int hdr_encode(AVCodecContext *ctx, AVPacket *pkt, const AVFrame *frame, int *got)
++{
++    zx_hdr_packet image = {0};
++    int channels = frame->format == AV_PIX_FMT_GBRAPF16LE || frame->format == AV_PIX_FMT_GBRAPF32LE ? 4 : 3;
++    int unit = frame->format == AV_PIX_FMT_GBRPF16LE || frame->format == AV_PIX_FMT_GBRAPF16LE ? 2 : 4;
++    int ret = zx_ffhdr_encode(frame->width, frame->height, channels, unit, frame->data, frame->linesize, &image);
++    if (ret < 0) return ret == -2 ? AVERROR(ENOMEM) : AVERROR_INVALIDDATA;
++    ret = ff_alloc_packet(ctx, pkt, image.size);
++    if (ret >= 0) {
++        memcpy(pkt->data, image.data, image.size);
++        pkt->flags |= AV_PKT_FLAG_KEY;
++        *got = 1;
++    }
++    zx_ffhdr_packet_release(&image);
++    return ret;
++}
++
++static int photo_decode(AVCodecContext *ctx, AVFrame *frame, int *got, AVPacket *pkt)
++{
++    ZXFFPhotoFrame image = {0};
++    int ret = zx_ffphoto_decode(pkt->data, pkt->size, ctx->max_pixels, &image);
++    if (ret < 0) return ret == ZX_FFPHOTO_NOMEM ? AVERROR(ENOMEM) : AVERROR_INVALIDDATA;
++    ctx->pix_fmt = image.channels == 4 ? AV_PIX_FMT_RGBA64LE : AV_PIX_FMT_RGB48LE;
++    ctx->color_primaries = AVCOL_PRI_UNSPECIFIED;
++    ctx->color_trc = AVCOL_TRC_UNSPECIFIED;
++    ctx->colorspace = AVCOL_SPC_RGB;
++    ctx->color_range = AVCOL_RANGE_JPEG;
++    if (image.has_cicp) {
++        ctx->color_primaries = image.cicp[0];
++        ctx->color_trc = image.cicp[1];
++        ctx->colorspace = image.cicp[2];
++        ctx->color_range = image.cicp[3] ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
++    }
++    ret = ff_set_dimensions(ctx, image.width, image.height);
++    if (ret >= 0) ret = ff_get_buffer(ctx, frame, 0);
++    if (ret >= 0 && image.icc_size) {
++        AVFrameSideData *side = av_frame_new_side_data(frame, AV_FRAME_DATA_ICC_PROFILE, image.icc_size);
++        if (side) memcpy(side->data, image.icc, image.icc_size);
++        else ret = AVERROR(ENOMEM);
++    }
++    if (ret >= 0) {
++        size_t line = (size_t)image.width * image.channels * 2;
++        for (unsigned y = 0; y < image.height; ++y)
++            memcpy(frame->data[0] + (ptrdiff_t)y * frame->linesize[0], (const uint8_t *)image.pixels + y * line, line);
++        frame->flags |= AV_FRAME_FLAG_KEY;
++        *got = 1;
++    }
++    zx_ffphoto_release(&image);
++    return ret < 0 ? ret : pkt->size;
++}
++const FFCodec ff_libzxf_decoder = {
++    .p.name="libzxf", CODEC_LONG_NAME("ZX HDR"), .p.type=AVMEDIA_TYPE_VIDEO, .p.id=AV_CODEC_ID_ZXF,
++    .p.capabilities=AV_CODEC_CAP_DR1, FF_CODEC_DECODE_CB(hdr_decode),
++};
++const FFCodec ff_libzxf_encoder = {
++    .p.name="libzxf", CODEC_LONG_NAME("ZX HDR"), .p.type=AVMEDIA_TYPE_VIDEO, .p.id=AV_CODEC_ID_ZXF,
++    CODEC_PIXFMTS(AV_PIX_FMT_GBRPF16LE, AV_PIX_FMT_GBRAPF16LE, AV_PIX_FMT_GBRPF32LE, AV_PIX_FMT_GBRAPF32LE),
++    FF_CODEC_ENCODE_CB(hdr_encode),
++};
++const FFCodec ff_libzxphoto_decoder = {
++    .p.name="libzxphoto", CODEC_LONG_NAME("ZX Photo"), .p.type=AVMEDIA_TYPE_VIDEO, .p.id=AV_CODEC_ID_ZXPHOTO,
++    .p.capabilities=AV_CODEC_CAP_DR1, FF_CODEC_DECODE_CB(photo_decode),
++};
++
++
++typedef struct PhotoOptions {
++    const AVClass *class;
++    int quality;
++} PhotoOptions;
++static const AVOption photo_options[] = {
++    {"quality", "ZX Photo quality", offsetof(PhotoOptions, quality), AV_OPT_TYPE_INT, {.i64=80},
++      1,100,AV_OPT_FLAG_VIDEO_PARAM | AV_OPT_FLAG_ENCODING_PARAM},
++    {NULL}
++};
++static const AVClass photo_class = {
++    .class_name="ZX Photo encoder", .item_name=av_default_item_name, .option=photo_options,
++    .version=LIBAVUTIL_VERSION_INT,
++};
++static int photo_encode(AVCodecContext *ctx, AVPacket *pkt, const AVFrame *frame, int *got)
++{
++    const PhotoOptions *options = ctx->priv_data;
++    ZXFFPhotoFrame image = {0};
++    ZXFFPhotoPacket encoded = {0};
++    const AVFrameSideData *icc = av_frame_get_side_data(frame, AV_FRAME_DATA_ICC_PROFILE);
++    size_t row, words;
++    uint16_t *pixels;
++    int ret;
++    image.width = frame->width;
++    image.height = frame->height;
++    image.channels = frame->format == AV_PIX_FMT_RGBA64LE ? 4 : 3;
++    image.storage_bits = 16;
++    if (!image.width || !image.height || (uint64_t)image.width*image.height > (1u<<29)/image.channels)
++        return AVERROR(EINVAL);
++    row = (size_t)image.width * image.channels;
++    words = row * image.height;
++    pixels = av_malloc_array(words, sizeof(*pixels));
++    if (!pixels) return AVERROR(ENOMEM);
++    for (unsigned y = 0; y < image.height; ++y)
++        memcpy(pixels + y * row, frame->data[0] + (ptrdiff_t)y * frame->linesize[0], row * 2);
++    image.pixels = pixels;
++    if (icc) { image.icc=icc->data; image.icc_size=icc->size; }
++    if (frame->color_primaries != AVCOL_PRI_UNSPECIFIED || frame->color_trc != AVCOL_TRC_UNSPECIFIED) {
++        image.has_cicp=1;
++        image.cicp[0]=frame->color_primaries;
++        image.cicp[1]=frame->color_trc;
++        image.cicp[2]=frame->colorspace;
++        image.cicp[3]=frame->color_range != AVCOL_RANGE_MPEG;
++    }
++    ret = zx_ffphoto_encode(&image, words, options->quality, 0, &encoded);
++    av_free(pixels);
++    if (ret<0) return ret == ZX_FFPHOTO_NOMEM ? AVERROR(ENOMEM) : AVERROR_INVALIDDATA;
++    ret = encoded.size > INT_MAX ? AVERROR(ERANGE) : ff_alloc_packet(ctx,pkt,encoded.size);
++    if (ret>=0) { memcpy(pkt->data,encoded.data,encoded.size); pkt->flags|=AV_PKT_FLAG_KEY; *got=1; }
++    zx_ffphoto_packet_release(&encoded);
++    return ret;
++}
++const FFCodec ff_libzxphoto_encoder = {
++    .p.name="libzxphoto", CODEC_LONG_NAME("ZX Photo"), .p.type=AVMEDIA_TYPE_VIDEO, .p.id=AV_CODEC_ID_ZXPHOTO,
++    .p.priv_class=&photo_class, .priv_data_size=sizeof(PhotoOptions),
++    CODEC_PIXFMTS(AV_PIX_FMT_RGB48LE, AV_PIX_FMT_RGBA64LE),
++    FF_CODEC_ENCODE_CB(photo_encode),
++};
+--- /dev/null
++++ b/libavformat/zxstill.c
+@@ -0,0 +1,91 @@
++/* One complete native ZX still image per packet. Stream copy keeps the full
++ * file, including non-display channels and document metadata. */
++#include "libavcodec/avcodec.h"
++#include "libavutil/intreadwrite.h"
++#include "demux.h"
++#include "mux.h"
++
++typedef struct ZXStill { int done; } ZXStill;
++
++static int hdr_probe(const AVProbeData *p)
++{
++    if (p->buf_size < 16)
++        return 0;
++    return (!memcmp(p->buf, "ZXF1", 4) || !memcmp(p->buf, "ZXF2", 4)) ?
++           AVPROBE_SCORE_MAX : 0;
++}
++static int photo_probe(const AVProbeData *p)
++{
++    if (p->buf_size < 18)
++        return 0;
++    return ((!memcmp(p->buf, "ZXP1", 4) && (p->buf[4] == 1 || p->buf[4] == 2)) ||
++            (!memcmp(p->buf, "ZXH", 3) && p->buf[3] >= '1' && p->buf[3] <= '4' &&
++             p->buf[4] == p->buf[3] - '0')) ? AVPROBE_SCORE_MAX : 0;
++}
++static int header(AVFormatContext *s)
++{
++    AVStream *st = avformat_new_stream(s, NULL);
++    if (!st) return AVERROR(ENOMEM);
++    st->codecpar->codec_type = AVMEDIA_TYPE_VIDEO;
++    st->codecpar->codec_id = !strcmp(s->iformat->name, "zxf") ? AV_CODEC_ID_ZXF : AV_CODEC_ID_ZXPHOTO;
++    st->time_base = (AVRational){1,1};
++    st->duration = st->nb_frames = 1;
++    return 0;
++}
++static int read_image(AVFormatContext *s, AVPacket *pkt)
++{
++    ZXStill *state = s->priv_data;
++    int ret;
++    int64_t length = (s->pb->seekable & AVIO_SEEKABLE_NORMAL) ? avio_size(s->pb) : -1;
++    if (state->done) return AVERROR_EOF;
++    state->done = 1;
++    if (length >= 0) {
++        if (!length || length > INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE) return AVERROR_INVALIDDATA;
++        ret = av_get_packet(s->pb, pkt, (int)length);
++        if (ret != length) return ret < 0 ? ret : AVERROR_INVALIDDATA;
++    } else for (;;) {
++        const int chunk = 1 << 20;
++        if (pkt->size > INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE - chunk)
++            return AVERROR(ERANGE);
++        ret = av_append_packet(s->pb, pkt, chunk);
++        if (s->pb->error < 0 && s->pb->error != AVERROR_EOF)
++            return s->pb->error;
++        if (ret == AVERROR_EOF || ret == 0 || (ret > 0 && ret < chunk))
++            break;
++        if (ret < 0) return ret;
++    }
++    if (!pkt->size) return AVERROR_INVALIDDATA;
++    pkt->flags &= ~AV_PKT_FLAG_CORRUPT; /* av_append_packet marks a short final read. */
++    pkt->flags |= AV_PKT_FLAG_KEY;
++    pkt->pts = pkt->dts = 0;
++    pkt->duration = 1;
++    pkt->stream_index = 0;
++    return 0;
++}
++static int output_header(AVFormatContext *s)
++{
++    enum AVCodecID id = !strcmp(s->oformat->name,"zxf") ? AV_CODEC_ID_ZXF : AV_CODEC_ID_ZXPHOTO;
++    return s->nb_streams == 1 && s->streams[0]->codecpar->codec_id == id ? 0 : AVERROR(EINVAL);
++}
++static int output_trailer(AVFormatContext *s)
++{
++    return ((ZXStill*)s->priv_data)->done ? 0 : AVERROR_INVALIDDATA;
++}
++static int write_image(AVFormatContext *s, AVPacket *pkt)
++{
++    ZXStill *state = s->priv_data;
++    if (state->done || pkt->stream_index || !pkt->size) return AVERROR(EINVAL);
++    state->done = 1;
++    avio_write(s->pb, pkt->data, pkt->size);
++    return s->pb->error;
++}
++#define INPUT(n, ext, probe) const FFInputFormat ff_##n##_demuxer = { \
++    .p.name = #n, .p.long_name = NULL_IF_CONFIG_SMALL("ZX still image"), .p.extensions = ext, \
++    .priv_data_size = sizeof(ZXStill), .read_probe = probe, .read_header = header, .read_packet = read_image }
++#define OUTPUT(n, ext, id) const FFOutputFormat ff_##n##_muxer = { \
++    .p.name = #n, .p.long_name = NULL_IF_CONFIG_SMALL("ZX still image"), .p.extensions = ext, \
++    .p.video_codec = id, .p.flags = AVFMT_NOTIMESTAMPS, .priv_data_size = sizeof(ZXStill), .write_header = output_header, .write_packet = write_image, .write_trailer = output_trailer }
++INPUT(zxf, "zxf", hdr_probe);
++INPUT(zxphoto, "zxp,zx", photo_probe);
++OUTPUT(zxf, "zxf", AV_CODEC_ID_ZXF);
++OUTPUT(zxphoto, "zxp,zx", AV_CODEC_ID_ZXPHOTO);

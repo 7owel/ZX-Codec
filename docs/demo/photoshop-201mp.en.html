@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Photoshop 201 MP Save &amp; Reopen · ZX Real-Host Benchmark</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0d1117;
+      --frame: #131e2b;
+      --panel: #0e1722;
+      --line: #2b3b4e;
+      --white: #f4f6f0;
+      --muted: #a7b9cd;
+      --lime: #cdeb8b;
+      --cyan: #7fd4f5;
+      --amber: #e2b46a;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; background: var(--canvas); }
+    body {
+      font: 15px/1.6 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-synthesis: none;
+      color: var(--white);
+    }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    a { color: var(--cyan); text-underline-offset: .24em; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+    .canvas { max-width: 1160px; margin: 0 auto; padding: 20px 24px; }
+    .frame {
+      background: var(--frame); border: 1px solid var(--line); border-radius: 16px;
+      padding: clamp(16px, 2.1vw, 26px);
+    }
+    .header {
+      display: flex; align-items: flex-start; gap: 13px;
+      border-bottom: 1px solid #223142; padding-bottom: 17px;
+    }
+    .header svg { flex: 0 0 auto; margin-top: 4px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(22px, 3vw, 34px); line-height: 1.25; letter-spacing: -.02em; }
+    .subtitle { margin-top: 7px; font-size: 13px; color: var(--muted); }
+    .lead { margin-top: 13px; font-size: clamp(15px, 1.7vw, 19px); }
+    .lead strong { color: var(--lime); font-variant-numeric: tabular-nums; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px 16px; padding: 15px 0;
+    }
+    .views { display: inline-flex; gap: 4px; padding: 3px; background: #0b121b; border-radius: 9px; }
+    .views button, .replay {
+      min-height: 40px; padding: 5px 12px; border: 1px solid transparent;
+      border-radius: 7px; background: transparent; color: var(--muted);
+      font-weight: 650; font-size: 13px; cursor: pointer;
+    }
+    .views button[aria-pressed="true"] { background: #223447; color: var(--white); }
+    .views button:hover, .replay:hover { color: var(--white); background: #253345; }
+    .motion-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+    .replay { border-color: #425938; color: var(--lime); }
+    .animation-note { font-size: 12px; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .panel {
+      min-width: 0; background: var(--panel); border: 1px solid #1e2c3d;
+      border-radius: 12px; padding: 15px 17px 17px;
+    }
+    .panel-title { font-size: 20px; font-weight: 750; }
+    .panel-sub { font-size: 12px; color: var(--muted); margin: 0 0 13px; }
+    .bar-list { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+    .bar-head { display: flex; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
+    .bar-name { font-weight: 650; color: var(--muted); font-size: 13px; }
+    .bar-name.zx { color: var(--white); font-weight: 750; }
+    .bar-val {
+      flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums;
+      font-weight: 700; white-space: nowrap; font-size: 13px;
+    }
+    .bar-val.lime { color: var(--lime); }
+    .bar-val.cyan { color: var(--cyan); }
+    .bar-val.amber { color: var(--amber); }
+    .track { height: 10px; border: 1px solid #253547; background: #0b121b; border-radius: 6px; }
+    .fill { width: var(--width); height: 100%; border-radius: 5px; transform-origin: left; }
+    .fill.lime { background: linear-gradient(90deg, #8fd15c, var(--lime)); }
+    .fill.cyan { background: linear-gradient(90deg, #3c8fb5, var(--cyan)); }
+    .fill.slate { background: #72869c; }
+    .fill.slate-dim { background: #536b85; }
+    .fill.amber { background: #c28c46; }
+    .comparison {
+      display: flex; flex-wrap: wrap; gap: 7px 22px; padding-top: 15px;
+      color: var(--muted); font-size: 13px;
+    }
+    .comparison strong { color: var(--white); font-weight: 750; }
+    .footer {
+      display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap;
+      border-top: 1px solid #283848; margin-top: 16px; padding-top: 10px;
+      font-size: 12px; color: var(--muted);
+    }
+    @media (max-width: 680px) {
+      .canvas { padding: 10px; }
+      .grid2 { grid-template-columns: 1fr; gap: 10px; }
+      .header { gap: 10px; }
+      .header svg { width: 32px; height: 32px; }
+      .panel { padding: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-controls { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <article class="frame" aria-labelledby="title">
+      <header class="header">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" width="38" height="38" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="103" height="103" rx="17" fill="#131E2B" stroke="#354556" stroke-width="2"/>
+          <path fill="#F4F6F0" d="M17 29h33L27 66h27l25-37h11L59 75H11l23-37H17z"/>
+          <path fill="#CDEB8B" d="M58 29h10l25 46H82z"/>
+        </svg>
+        <div>
+          <h1 id="title">Photoshop 2026 · 201.3 MP Lossless Save & Reopen</h1>
+          <p class="subtitle">12288 × 16384 · RGB 8-bit · Photoshop 27.4.0 · ZXI.8bi 0.5.1 · <a href="photoshop-201mp.html">简体中文</a></p>
+          <p class="lead">On the same photograph, ZXI Fast saves in <strong>1.35 s</strong> vs 13.12 s for PNG.</p>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="views" role="group" aria-label="Metric view">
+          <button type="button" aria-pressed="true" aria-controls="timings" id="show-timings">Save &amp; Reopen</button>
+          <button type="button" aria-pressed="false" aria-controls="sizes" id="show-sizes">File Size</button>
+        </div>
+        <div class="motion-controls" id="motion-controls">
+          <button type="button" class="replay" id="replay">Replay Timing Race</button>
+          <span class="animation-note">Bars animate proportionally within each panel</span>
+        </div>
+      </div>
+      <div class="grid2" id="timings">
+        <section class="panel" aria-labelledby="save-title">
+          <h2 class="panel-title" id="save-title">Save</h2>
+          <p class="panel-sub">Saving the same flat 201.3 MP photo from Photoshop</p>
+          <ul class="bar-list" id="save-bars"></ul>
+        </section>
+        <section class="panel" aria-labelledby="reopen-title">
+          <h2 class="panel-title" id="reopen-title">Reopen</h2>
+          <p class="panel-sub">Reopening the saved file inside Photoshop</p>
+          <ul class="bar-list" id="reopen-bars"></ul>
+        </section>
+      </div>
+      <section class="panel" id="sizes" aria-labelledby="size-title" hidden>
+        <h2 class="panel-title" id="size-title">File Size</h2>
+        <p class="panel-sub">Complete saved file with embedded ICC profile</p>
+        <ul class="bar-list" id="size-bars"></ul>
+      </section>
+      <div class="comparison">
+        <p><strong>ZXI Compact reopens in 773.6 ms</strong> at 101.50 MB.</p>
+        <p><strong>Uncompressed TIFF reopens in 645.1 ms</strong> at 604.01 MB.</p>
+      </div>
+      <footer class="footer">
+        <p>Flat lossless RGB8 photo with ICC preserved. Windows 11 x64 real-host Photoshop run.</p>
+        <a href="https://github.com/7owel/ZX-Codec">Back to ZX-Codec</a>
+      </footer>
+    </article>
+  </main>
+  <script>
+    const formats = {
+      fast:    { name: "ZXI Fast",               tone: "lime",      save: 1350,  reopen: 924.1, size: 101.52 },
+      compact: { name: "ZXI Compact",            tone: "cyan",      save: 3280,  reopen: 773.6, size: 101.50 },
+      png:     { name: "PNG (Level 6)",          tone: "slate",     save: 13120, reopen: 1660,  size: 180.11 },
+      zip:     { name: "TIFF ZIP",               tone: "amber",     save: 40860, reopen: 1470,  size: 179.40 },
+      tiff:    { name: "Uncompressed TIFF",      tone: "slate-dim", save: 239.0, reopen: 645.1, size: 604.01 },
+    };
+    const plots = [
+      { list: "save-bars",   metric: "save",   rows: ["tiff", "fast", "compact", "png", "zip"] },
+      { list: "reopen-bars", metric: "reopen", rows: ["tiff", "compact", "fast", "zip", "png"] },
+      { list: "size-bars",   metric: "size",   rows: ["compact", "fast", "zip", "png", "tiff"] },
+    ];
+    function displayValue(value, metric) {
+      if (metric === "size") return `${value.toFixed(2)} MB`;
+      if (value >= 1000) return `${(value / 1000).toFixed(2)} s`;
+      return `${value.toFixed(1)} ms`;
+    }
+    for (const { list, metric, rows } of plots) {
+      const maximum = Math.max(...rows.map(key => formats[key][metric]));
+      document.getElementById(list).innerHTML = rows.map(key => {
+        const format = formats[key];
+        const value = format[metric];
+        const fraction = value / maximum;
+        const zx = key === "fast" || key === "compact" ? "zx" : "";
+        return `<li class="bar-row">
+          <div class="bar-head">
+            <span class="bar-name ${zx}">${format.name}</span>
+            <span class="bar-val ${format.tone}">${displayValue(value, metric)}</span>
+          </div>
+          <div class="track" aria-hidden="true">
+            <div class="fill ${format.tone}" style="--width:${fraction * 100}%" data-fraction="${fraction}"></div>
+          </div>
+        </li>`;
+      }).join("");
+    }
+    const timings = document.getElementById("timings");
+    const sizes = document.getElementById("sizes");
+    const showTimings = document.getElementById("show-timings");
+    const showSizes = document.getElementById("show-sizes");
+    const controls = document.getElementById("motion-controls");
+    const replay = document.getElementById("replay");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const playbackLength = 3600;
+    let animations = [];
+    function stopPlayback() {
+      for (const animation of animations) animation.cancel();
+      animations = [];
+    }
+    function setView(showTimingView) {
+      stopPlayback();
+      timings.hidden = !showTimingView;
+      sizes.hidden = showTimingView;
+      controls.hidden = !showTimingView;
+      showTimings.setAttribute("aria-pressed", String(showTimingView));
+      showSizes.setAttribute("aria-pressed", String(!showTimingView));
+    }
+    showTimings.addEventListener("click", () => setView(true));
+    showSizes.addEventListener("click", () => setView(false));
+    reducedMotion.addEventListener("change", stopPlayback);
+    replay.addEventListener("click", () => {
+      stopPlayback();
+      if (reducedMotion.matches) return;
+      const startTime = document.timeline.currentTime;
+      animations = Array.from(timings.querySelectorAll(".fill"), fill => {
+        const duration = playbackLength * Number(fill.dataset.fraction);
+        const animation = fill.animate(
+          [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+          { duration, easing: "linear" },
+        );
+        if (Number.isFinite(startTime)) animation.startTime = startTime;
+        return animation;
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite the version or commit you used. For a benchmark, also link the relevant result and describe the comparison settings."
+title: "ZX-Codec"
+type: software
+authors:
+  - name: "7owel"
+repository-code: "https://github.com/7owel/ZX-Codec"
+url: "https://github.com/7owel/ZX-Codec"
