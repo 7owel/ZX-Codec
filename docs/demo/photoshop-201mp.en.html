@@ -21,7 +21,7 @@
     [hidden] { display: none !important; }
     html, body { margin: 0; background: var(--canvas); }
     body {
-      font: 15px/1.6 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font: 15px/1.6 "Noto Sans SC", "Source Han Sans SC", sans-serif;
       font-synthesis: none;
       color: var(--white);
     }
@@ -117,8 +117,8 @@
         </svg>
         <div>
           <h1 id="title">Photoshop 2026 · 201.3 MP Lossless Save & Reopen</h1>
-          <p class="subtitle">12288 × 16384 · RGB 8-bit · Photoshop 27.4.0 · ZXI.8bi 0.5.1 · <a href="photoshop-201mp.html">简体中文</a></p>
-          <p class="lead">On the same photograph, ZXI Fast saves in <strong>1.35 s</strong> vs 13.12 s for PNG.</p>
+          <p class="subtitle">12288 × 16384 · RGB 8-bit Display P3 · Photoshop 27.4.0 · ZXI.8bi 0.5.2 (v0.7.0) · <a href="photoshop-201mp.html">Simplified Chinese</a></p>
+          <p class="lead">On the same photograph, ZXI Fast saves in <strong>1.41 s</strong> and ZXI Compact in <strong>1.59 s</strong> vs 13.91 s for PNG.</p>
         </div>
       </header>
       <div class="toolbar">
@@ -149,27 +149,25 @@
         <ul class="bar-list" id="size-bars"></ul>
       </section>
       <div class="comparison">
-        <p><strong>ZXI Compact reopens in 773.6 ms</strong> at 101.50 MB.</p>
-        <p><strong>Uncompressed TIFF reopens in 645.1 ms</strong> at 604.01 MB.</p>
+        <p><strong>ZXI Compact reopens in 846.0 ms</strong> at 101.53 MB.</p>
       </div>
       <footer class="footer">
-        <p>Flat lossless RGB8 photo with ICC preserved. Windows 11 x64 real-host Photoshop run.</p>
+        <p>Flat lossless RGB8 photo with ICC preserved. Windows 11 x64 real-host Photoshop run. <a href="https://github.com/7owel/ZX-Codec/blob/v0.7.0/docs/BENCHMARKS.md">v0.7.0 results</a></p>
         <a href="https://github.com/7owel/ZX-Codec">Back to ZX-Codec</a>
       </footer>
     </article>
   </main>
   <script>
     const formats = {
-      fast:    { name: "ZXI Fast",               tone: "lime",      save: 1350,  reopen: 924.1, size: 101.52 },
-      compact: { name: "ZXI Compact",            tone: "cyan",      save: 3280,  reopen: 773.6, size: 101.50 },
-      png:     { name: "PNG (Level 6)",          tone: "slate",     save: 13120, reopen: 1660,  size: 180.11 },
-      zip:     { name: "TIFF ZIP",               tone: "amber",     save: 40860, reopen: 1470,  size: 179.40 },
-      tiff:    { name: "Uncompressed TIFF",      tone: "slate-dim", save: 239.0, reopen: 645.1, size: 604.01 },
+      fast:    { name: "ZXI Fast (0.5.2)",       tone: "lime",      save: 1409,  reopen: 876.0, size: 101.55 },
+      compact: { name: "ZXI Compact (0.5.2)",    tone: "cyan",      save: 1592,  reopen: 846.0, size: 101.53 },
+      png:     { name: "Built-in PNG",           tone: "slate",     save: 13907, reopen: 1700,  size: 179.44 },
+      zip:     { name: "Built-in TIFF ZIP",      tone: "amber",     save: 41264, reopen: 1871,  size: 190.12 },
     };
     const plots = [
-      { list: "save-bars",   metric: "save",   rows: ["tiff", "fast", "compact", "png", "zip"] },
-      { list: "reopen-bars", metric: "reopen", rows: ["tiff", "compact", "fast", "zip", "png"] },
-      { list: "size-bars",   metric: "size",   rows: ["compact", "fast", "zip", "png", "tiff"] },
+      { list: "save-bars",   metric: "save",   rows: ["fast", "compact", "png", "zip"] },
+      { list: "reopen-bars", metric: "reopen", rows: ["compact", "fast", "png", "zip"] },
+      { list: "size-bars",   metric: "size",   rows: ["compact", "fast", "png", "zip"] },
     ];
     function displayValue(value, metric) {
       if (metric === "size") return `${value.toFixed(2)} MB`;

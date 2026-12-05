@@ -1,6 +1,6 @@
 # ZXV1 Intermediate — Bit-Level Specification v1.0
 
-English normative text · [简体中文](SPEC-ZXV1.zh-CN.md)
+English normative text · [Chinese](SPEC-ZXV1.zh-CN.md)
 
 This specification defines the `ZXV1INT` all-intra video container, the `ZIF1`/`ZIF2`/`ZIF3` frame packet revisions, and the optional mastering tail used by the `ZXV1` v1 codec and C ABI. A clip contains planar sample values and their declared interpretation. Frame prediction state starts anew for every packet. Implementations MUST preserve frame order, signed presentation times, durations and all decoded sample values, including color behind zero alpha.
 
@@ -165,5 +165,5 @@ For inverse DF mapping let `u=600*F−9*d`, `r=start mod u`. Add `floor(start/u)
 
 `master.zxv1` adds a 206-byte tail at byte 324. It yields reel `R001`, DF `00:01:00;02`, frame number 1800 and two tracks. Track offsets relative to the tail are 196 and 200. The exact PCM bytes are `00 80 ff 7f` and `00 00 80 ff ff 7f`.
 
-`hlg-method9.zxv1` is a 64×16 4:2:0 10-bit clip with methods 9/9/9 and plane lengths 227/165/164, one 579-byte packet at 288. `layoutgbr10.zxv1`, `layoutgbr12.zxv1` and `layout422a.zxv1` exercise odd dimensions, green difference and preserved alpha. For commands to inspect and verify a clip with the release SDK, see the [three-minute test](../TESTING.md).
+`hlg-method9.zxv1` is a 64×16 4:2:0 10-bit clip with methods 9/9/9 and plane lengths 227/165/164, one 579-byte packet at 288. `layoutgbr10.zxv1`, `layoutgbr12.zxv1` and `layout422a.zxv1` exercise odd dimensions, green difference and preserved alpha. For commands to inspect and verify a clip with the release SDK, see the [verification guide](../TESTING.md).
 

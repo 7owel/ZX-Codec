@@ -1,6 +1,6 @@
 # ZXI and ZXIL — Bit-Level Specification v1.0
 
-English normative text · [简体中文](SPEC-ZXI-ZXIL.zh-CN.md)
+English normative text · [Chinese](SPEC-ZXI-ZXIL.zh-CN.md)
 
 This document defines the `ZXI27S` striped lossless raster and `ZXIL` layered document formats, including the `TW2` and `Z8MP` tile substreams. File extensions are advisory; readers identify the wire syntax by header signature.
 
@@ -196,6 +196,6 @@ Complete 44-byte `minimum.zxi`, RGB8 sample (18,52,86):
 04 00 00 00 00 00 00 00  00 12 34 56
 ```
 
-`minimum16.zxi` is 49 bytes, family 0, 1×1 RGBA16 (1,256,65535,0). `minimum.zxil` is 129 bytes. Its 1×1 canvas has one empty editable layer named A, one name byte at 128 and no raster payload. `layered16.zxil` contains preview at 333 (77 B), Base at 410 (189 B), the stored 2×2 patch for layer 窗 at 599 (73 B), and a zero-length third layer. Logical layer 窗 is (2,1,4,4); its stored rectangle is (3,2,2,2). Its first stored sample group is (65535,1481,29285,0).
+`minimum16.zxi` is 49 bytes, family 0, 1×1 RGBA16 (1,256,65535,0). `minimum.zxil` is 129 bytes. Its 1×1 canvas has one empty editable layer named A, one name byte at 128 and no raster payload. `layered16.zxil` contains preview at 333 (77 B), Base at 410 (189 B), the stored 2×2 patch for the layer named U+7A97 at 599 (73 B), and a zero-length third layer. That layer has logical bounds (2,1,4,4) and stored bounds (3,2,2,2). Its first stored sample group is (65535,1481,29285,0).
 
-The names above identify the specification examples. Reconstruct the 44-byte sample from the hex listing. For downloadable examples tested with the release, see the [three-minute test](../TESTING.md) and the [independent high-bit-depth fixtures and checker](../../samples/README.md#english).
+The names above identify the specification examples. Reconstruct the 44-byte sample from the hex listing. For downloadable examples tested with the release, see the [verification guide](../TESTING.md) and the [independent high-bit-depth fixtures and checker](../../samples/README.md#english).

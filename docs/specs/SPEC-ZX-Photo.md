@@ -1,6 +1,6 @@
 # ZX Photo — Bit-Level Specification v1.0
 
-English normative text · [简体中文](SPEC-ZX-Photo.zh-CN.md)
+English normative text · [Chinese](SPEC-ZX-Photo.zh-CN.md)
 
 This document specifies the `ZXP1` v1/v2 envelope and entropy syntax, the texture and P3 mesh presets, and the `ZXL2` v1–v3 low-rate syntax. The interoperable `ZXP1` pixel profiles specified in full here are predictive, mesh 18–32, and texture 9–34. §7 identifies retained compatibility profiles whose complete reconstruction is still defined by the existing reference implementation.
 

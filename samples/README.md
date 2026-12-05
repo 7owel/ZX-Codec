@@ -1,6 +1,8 @@
+<a id="english"></a>
+
 # Conformance Vectors & Standalone Verifier · 公开校验样件
 
-[English](#conformance-vectors--standalone-verifier--公开校验样件) · [中文说明](#中文说明) · [Format Specs](../docs/specs/SPEC-ZXI-ZXIL.md)
+[English](#english) · [中文说明](#zh) · [Format Specs](../docs/specs/SPEC-ZXI-ZXIL.md)
 
 Self-contained bit-level conformance vectors checked on every push by GitHub Actions using only the Python 3.14 standard library (`compression.zstd`, `struct`):
 
@@ -14,6 +16,8 @@ python -B samples/verify_samples.py
 - `vectors/minimum.zxv1` — 324-byte `ZXV1INT` 1×1 12-bit 4-plane straight-alpha video frame with negative PTS (`SPEC-ZXV1` §6)
 
 ---
+
+<a id="zh"></a>
 
 ## 中文说明
 

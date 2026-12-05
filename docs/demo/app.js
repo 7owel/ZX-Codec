@@ -213,7 +213,8 @@ function layerRows() {
     layerName.textContent = layerName.title = entry.name;
     only.textContent = 'Solo';
     only.setAttribute('aria-label','Solo ' + entry.name);
-    eye.onclick = () => {
+    eye.disabled = Boolean(current.doc.editTree);
+    if (!eye.disabled) eye.onclick = () => {
       entry.visible = Number(!entry.visible);
       showPreview = false; solo = -1;
       refreshLayers();
@@ -270,6 +271,11 @@ function layerStatus(doc) {
     'Showing enabled layers. Use Solo to inspect one layer.';
 }
 
+function tileHint(doc) {
+  return doc.editTree ? 'Use Solo to inspect a layer or zoom into the saved composite.' :
+    'Toggle layers or inspect a full-resolution region.';
+}
+
 async function tiledView(serial, expected, result) {
   const doc=result.doc;
   const after=await call('view',{preview:showPreview,solo,visible:doc.rows.map(r=>r.visible),viewport:tileViewport});
@@ -299,6 +305,7 @@ async function refreshHdr() {
 async function refreshLayers() {
   const serial = sequence, expected = ++visibilityVersion, result = current;
   const doc = result.doc;
+  if (doc.editTree) showPreview = solo < 0;
   syncLayers(doc);
   $('preview').setAttribute('aria-pressed',showPreview);
   try {
@@ -369,7 +376,7 @@ function display(result) {
     layerRows();
     if (result.doc.v2) {
       $('rangeRead').textContent=bytes(result.rangeBytes)+' read · '+result.after.tilesRead+' tiles · level '+result.after.viewport.level;
-      $('viewHint').textContent='Toggle layers or inspect a full-resolution region.';
+      $('viewHint').textContent=tileHint(result.doc);
       setImage(null,surface(result.after));
       syncLayers(result.doc);
       $('preview').setAttribute('aria-pressed',true);
@@ -454,7 +461,7 @@ $('tileZoom').onclick=()=>{
   if (tileViewport) {
     tileViewport=undefined;
     $('tileZoom').setAttribute('aria-pressed',false);
-    $('viewHint').textContent='Toggle layers or inspect a full-resolution region.';
+    $('viewHint').textContent=tileHint(current.doc);
     void refreshLayers();
   } else selectTileRegion(width/2,height/2);
 };

@@ -7,7 +7,7 @@
 本目录提供面向 **FFmpeg 8.0.1** 上游源码树的干净集成补丁与 C ABI 桥接头文件：
 
 - `ffmpeg-8.0.1-zx-v2.patch` — 为 `libavcodec` 与 `libavformat` 增加 `zxv1`（全帧内 10-bit `4:2:0` / `4:2:2` / `4:4:4` / `4:4:4:4` 与 16-bit 无损 `RGB` / `RGBA`，含 QuickTime `.mov` 与原生 `.zxv1` 封装/解复用）、`zxf`（多通道浮点 HDR 图像）与 `zxphoto`（自然摄影图像）支持。
-- `zxv1_ffmpeg_sdk.h`、`zx_ffhdr.h`、`zx_ffphoto.h` — 对应的纯 C 桥接头文件（配合 [v0.6.1 Core SDK 2.3](https://github.com/7owel/ZX-Codec/releases/tag/v0.6.1) 中的 `zxv1_capi` / 静态图像库链接）。
+- `zxv1_ffmpeg_sdk.h`、`zx_ffhdr.h`、`zx_ffphoto.h` — 对应的纯 C 桥接头文件（配合 [v0.7.0 Core SDK 2.3](https://github.com/7owel/ZX-Codec/releases/tag/v0.7.0) 中的 `zxv1_capi` / 静态图像库链接）。
 
 ### 应用补丁与配置示例
 
@@ -30,7 +30,7 @@ make -j8
 Clean upstream patch and C ABI bridge headers for **FFmpeg 8.0.1**:
 
 - `ffmpeg-8.0.1-zx-v2.patch` — Adds `libavcodec` encoders/decoders and `libavformat` muxers/demuxers for `zxv1` (all-intra 10-bit `4:2:0` / `4:2:2` / `4:4:4` / `4:4:4:4` and 16-bit lossless `RGB` / `RGBA` in both QuickTime `.mov` and native `.zxv1`), `zxf` (multichannel float HDR), and `zxphoto`.
-- `zxv1_ffmpeg_sdk.h`, `zx_ffhdr.h`, `zx_ffphoto.h` — C ABI headers matching the libraries shipped in [v0.6.1 Core SDK 2.3](https://github.com/7owel/ZX-Codec/releases/tag/v0.6.1).
+- `zxv1_ffmpeg_sdk.h`, `zx_ffhdr.h`, `zx_ffphoto.h` — C ABI headers matching the libraries shipped in [v0.7.0 Core SDK 2.3](https://github.com/7owel/ZX-Codec/releases/tag/v0.7.0).
 
 ### Applying and Building
 

@@ -15,7 +15,7 @@ export function half(word) {
   return sign * (exponent ? (1 + fraction / 1024) * 2 ** (exponent - 15) : fraction * 2 ** -24);
 }
 
-export async function openV2(file, header) {
+export async function openV2(file, header, reads) {
   const stats = {bytes:header.byteLength, tiles:0};
   async function read(offset, length) {
     check(Number.isSafeInteger(offset) && offset >= 0 && length >= 0 &&
@@ -28,8 +28,10 @@ export async function openV2(file, header) {
   check(header.length >= 64,'Incomplete ZXIL v2 header.');
   const h = new DataView(header.buffer, header.byteOffset, header.byteLength);
   const u = at => h.getUint32(at,true), q = at => h.getBigUint64(at,true);
-  check(u(4) === 2 && u(8) === 64 && !u(12) && !u(44), 'Unsupported ZXIL v2 revision or features.');
   const width=u(16), height=u(20), count=u(24), hasPreview=u(28), tile=u(32), names=u(36), iccLength=u(40);
+  const flags=u(12), baseLayer=u(44);
+  const v22=u(4)===0x20002 && (flags===1 || flags===3) && baseLayer<count;
+  check(u(8)===64 && (v22 || (u(4)===2 && !flags && !baseLayer)), 'Unsupported ZXIL v2 revision or features.');
   check(width && height && count && count <= 65535 && hasPreview <= 1 && [256,512,1024].includes(tile),
     'Invalid ZXIL canvas, layer count or tile size.');
   check(q(56) === BigInt(file.size), 'ZXIL declared length differs from the file.');
@@ -40,6 +42,8 @@ export async function openV2(file, header) {
   const directoryBytes=await read(64,payloadAt-64);
   const v = new DataView(directoryBytes.buffer);
   const icc = directoryBytes.slice(table+names,table+names+iccLength);
+  const namesSize=v22 ? reads.namesSize(directoryBytes.subarray(0,table+names),count,hasPreview,flags) : names;
+  if (flags&2) check(hasPreview,'Editing tree requires a full composite.');
   const rows=[];
   let base=0;
   for (let i=0; i<count+hasPreview; i++) {
@@ -49,10 +53,11 @@ export async function openV2(file, header) {
       Array.from({length:10},(_,j) => v.getUint32(at+8+4*j,true));
     check(w && h && (channels === 3 || channels === 4) && type >= 1 && type <= 3 &&
       opacity <= 65535 && blend <= 3 && visible <= 1 &&
-      nameAt <= names && nameLength <= Math.min(names-nameAt,65535) &&
+      nameAt <= namesSize && nameLength <= Math.min(namesSize-nameAt,65535) &&
       v.getBigUint64(at+48,true) === BigInt(base) && !v.getBigUint64(at+56,true), 'Invalid ZXIL layer record.');
     if (i === count) check(x === 0 && y === 0 && w <= width && h <= height &&
       opacity === 65535 && blend === 0 && visible === 1, 'Invalid ZXIL preview record.');
+    if (i===count && (flags&2)) check(w===width && h===height,'Editing tree requires a full composite.');
     const name=utf8.decode(directoryBytes.subarray(table+nameAt,table+nameAt+nameLength));
     check(!name.includes('\0'),'Invalid ZXIL layer name.');
     const mip=[];
@@ -67,18 +72,33 @@ export async function openV2(file, header) {
     rows.push({x,y,w,h,channels,type,opacity,blend,visible,name,mip});
   }
   check(base===tiles,'ZXIL tile count differs from the directory.');
+  function entry(i) {
+    const at=directoryAt-64+16*i;
+    return {offset:v.getBigUint64(at,true),length:v.getUint32(at+8,true),mode:v.getUint32(at+12,true)};
+  }
+  const predicted=mode => mode>=32 && mode<=36;
+  const dependent=mode => mode>=40 && mode<=45;
   let next=payloadAt;
   for (let i=0;i<tiles;i++) {
-    const at=directoryAt-64+16*i;
-    const offset=v.getBigUint64(at,true), length=v.getUint32(at+8,true);
-    const mode=v.getUint32(at+12,true);
+    const {offset,length,mode}=entry(i);
     check(length && offset===BigInt(next) && length<=file.size-next &&
-      [0,1,2,8,9,10,11,16,20,21].includes(mode),'Invalid ZXIL tile extent or mode.');
+      ([0,1,2,8,9,10,11,16,20,21].includes(mode) || v22 && (predicted(mode) || dependent(mode))),
+      'Invalid ZXIL tile extent or mode.');
     next+=length;
   }
   check(next===file.size,'ZXIL tile payload does not end at EOF.');
 
   const primaries=primariesFromIcc(icc);
+  async function payload(e,page,tw,th) {
+    const raw=tw*th*page.channels*(page.type===1?1:2);
+    if (predicted(e.mode) || dependent(e.mode)) {
+      check(page.type<=2 && (e.mode===45 ? e.length===4 :
+        dependent(e.mode) ? e.length>4 && e.length<=raw+4 : e.length<=raw),'Invalid integer tile extent.');
+    } else {
+      check(e.length<=raw+65536,'ZXIL tile exceeds its decode budget.');
+    }
+    return read(Number(e.offset),e.length);
+  }
   async function crop(index, level, roi, decodeTile) {
     const page=rows[index];
     const info=page?.mip[level];
@@ -91,10 +111,22 @@ export async function openV2(file, header) {
     for (let ty=Math.floor(y/tile); ty*tile<y+h; ty++) {
       for (let tx=Math.floor(x/tile); tx*tile<x+w; tx++) {
         const ox=tx*tile, oy=ty*tile, tw=Math.min(tile,info.w-ox), th=Math.min(tile,info.h-oy);
-        const at=directoryAt-64+16*(info.base+ty*info.nx+tx);
-        const offset=Number(v.getBigUint64(at,true)), length=v.getUint32(at+8,true), mode=v.getUint32(at+12,true);
-        check(length <= tw*th*bpp+65536,'ZXIL tile exceeds its decode budget.');
-        const data=decodeTile(await read(offset,length),mode,tw,th,page);
+        const e=entry(info.base+ty*info.nx+tx);
+        const packed=await payload(e,page,tw,th);
+        let reference, refChannels=0;
+        if (dependent(e.mode)) {
+          check(index===count && level===0 && page.w===width && page.h===height,'Invalid reference tile location.');
+          const base=rows[baseLayer];
+          const ref=reads.referenceIndex(base,page,tile,ox,oy,tw,th);
+          check(ref>=0 && ref<info.base && ref===new DataView(packed.buffer,packed.byteOffset).getUint32(0,true),
+            'Wrong reference tile index.');
+          const source=entry(ref);
+          check(!dependent(source.mode),'Reference tile has a dependency.');
+          reference=decodeTile(await payload(source,base,tw,th),source.mode,tw,th,base);
+          refChannels=base.channels;
+          stats.tiles++;
+        }
+        const data=decodeTile(packed,e.mode,tw,th,page,reference,refChannels);
         stats.tiles++;
         const left=Math.max(x,ox), right=Math.min(x+w,ox+tw);
         for (let row=Math.max(y,oy); row<Math.min(y+h,oy+th); row++) {
@@ -107,7 +139,7 @@ export async function openV2(file, header) {
       half:page.type===3,alpha:page.channels===4?2:0};
   }
 
-  return {doc:{width,height,depth:Math.max(...rows.map(r=>r.type===1?8:16)),tile,v2:true,hasPreview:Boolean(hasPreview),
+  return {doc:{width,height,depth:Math.max(...rows.map(r=>r.type===1?8:16)),tile,v2:true,hasPreview:Boolean(hasPreview),editTree:Boolean(flags&2),
     rows:rows.slice(0,count).map(({mip,...row})=>({...row,levels:mip.length})),iccBytes:icc.length,primaries},
     pages:rows, stats, crop};
 }
@@ -148,6 +180,7 @@ export async function renderV2(layers, options, decodeTile) {
   const canvas=new OffscreenCanvas(width,height);
   const ctx=canvas.getContext('2d',{colorSpace,willReadFrequently:true});
   const usePreview=preview && doc.hasPreview;
+  check(!doc.editTree || usePreview || solo>=0,'Use File preview or Solo to view this Photoshop layer tree.');
 
   for (let i=0; i<pages.length; i++) {
     const isPreview=i===doc.rows.length;

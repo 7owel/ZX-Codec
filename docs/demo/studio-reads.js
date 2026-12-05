@@ -7,13 +7,26 @@ export function studioReads({withMemory,alloc,words,take,engine,heap}) {
     return take(data,length,memory);
   };
   return {
-    tile(bytes,mode,w,h,page) {
+    namesSize(metadata,pages,preview,flags) {
+      return withMemory(memory => engine().zx_v22_names_size(alloc(metadata,memory),metadata.length,pages,preview,flags));
+    },
+    referenceIndex(base,page,tile,x,y,w,h) {
+      return engine().zx_reference_index(base.x,base.y,base.w,base.h,base.channels,base.type,
+        base.mip[0].base,page.w,page.h,page.channels,page.type,tile,x,y,w,h);
+    },
+    tile(bytes,mode,w,h,page,reference,refChannels=0) {
       return withMemory(memory => {
         const p=alloc(bytes,memory);
         const size=w*h*page.channels*(page.type===1?1:2);
         const dest=engine().zx_alloc(size);
         memory.push(dest);
-        engine().zx_tile(p,bytes.length,mode,w,h,page.channels,page.type,dest);
+        if (mode>=32) {
+          const ref=reference ? alloc(reference,memory) : 0;
+          engine().zx_tile_v22(p,bytes.length,mode,w,h,page.channels,page.type,
+            ref,reference?.byteLength ?? 0,refChannels,dest);
+        } else {
+          engine().zx_tile(p,bytes.length,mode,w,h,page.channels,page.type,dest);
+        }
         return heap().slice(dest,dest+size);
       });
     },

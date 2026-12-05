@@ -208,7 +208,7 @@ async function open({bytes, file, name, mode}) {
   if (magic==='ZXH3') throw new Error('ZXH3 opens in the desktop ZX-Photo tool. Studio supports ZXP1 and ZXL2.');
   if (magic==='ZXIL' && header[4]===2 && header[5]===0) {
     const source=file ?? new Blob([bytes]);
-    const tiled=await openV2(source,header);
+    const tiled=await openV2(source,header,reads);
     const after=await renderV2(tiled,{preview:true},reads.tile);
     active={...selected,tiled};
     return {...base,doc:tiled.doc,after,decodeMs:performance.now()-started,rangeBytes:tiled.stats.bytes};

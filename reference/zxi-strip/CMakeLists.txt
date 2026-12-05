@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(zxi_strip VERSION 0.6.1 LANGUAGES CXX)
+project(zxi_strip VERSION 0.7.0 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 if(MSVC)

@@ -118,8 +118,8 @@
         </svg>
         <div>
           <h1 id="title">Photoshop 2026 · 2.01 亿像素无损保存与重开耗时</h1>
-          <p class="subtitle">12288 × 16384 · RGB 8 位 · Photoshop 27.4.0 · ZXI.8bi 0.5.1 · <a href="photoshop-201mp.en.html">English</a></p>
-          <p class="lead">同一张照片，ZXI Fast 保存 <strong>1.35 秒</strong>，PNG 保存 13.12 秒。</p>
+          <p class="subtitle">12288 × 16384 · RGB 8 位 Display P3 · Photoshop 27.4.0 · ZXI.8bi 0.5.2（v0.7.0） · <a href="photoshop-201mp.en.html">English</a></p>
+          <p class="lead">同一张照片，ZXI Fast 保存 <strong>1.41 秒</strong>，ZXI Compact 保存 <strong>1.59 秒</strong>，PNG 保存 13.91 秒。</p>
         </div>
       </header>
       <div class="toolbar">
@@ -150,29 +150,26 @@
         <ul class="bar-list" id="size-bars"></ul>
       </section>
       <div class="comparison">
-        <p><strong>ZXI Compact 重开 773.6 毫秒</strong>，文件 101.50 MB。</p>
-        <p><strong>无压缩 TIFF 重开 645.1 毫秒</strong>，文件 604.01 MB。</p>
+        <p><strong>ZXI Compact 重开 846.0 毫秒</strong>，文件 101.53 MB。</p>
       </div>
       <footer class="footer">
-        <p>单层无损图，保留 ICC。Windows 11 x64，Photoshop 宿主实测。</p>
+        <p>单层无损图，保留 ICC。Windows 11 x64，Photoshop 宿主实测。<a href="https://github.com/7owel/ZX-Codec/blob/v0.7.0/docs/BENCHMARKS.zh-CN.md">查看 v0.7.0 实测</a></p>
         <a href="https://github.com/7owel/ZX-Codec">返回 GitHub 仓库</a>
       </footer>
     </article>
   </main>
   <script>
-    // Published Photoshop 27.4.0 real-host benchmark numbers (reopen in ms).
     const formats = {
-      fast:    { name: "ZXI Fast",              tone: "lime",      save: 1350,  reopen: 924.1, size: 101.52 },
-      compact: { name: "ZXI Compact",           tone: "cyan",      save: 3280,  reopen: 773.6, size: 101.50 },
-      png:     { name: "PNG（压缩级别 6）",      tone: "slate",     save: 13120, reopen: 1660,  size: 180.11 },
-      zip:     { name: "TIFF ZIP",              tone: "amber",     save: 40860, reopen: 1470,  size: 179.40 },
-      tiff:    { name: "无压缩 TIFF",           tone: "slate-dim", save: 239.0, reopen: 645.1, size: 604.01 },
+      fast:    { name: "ZXI Fast (0.5.2)",      tone: "lime",      save: 1409,  reopen: 876.0, size: 101.55 },
+      compact: { name: "ZXI Compact (0.5.2)",   tone: "cyan",      save: 1592,  reopen: 846.0, size: 101.53 },
+      png:     { name: "内置 PNG",              tone: "slate",     save: 13907, reopen: 1700,  size: 179.44 },
+      zip:     { name: "内置 TIFF ZIP",         tone: "amber",     save: 41264, reopen: 1871,  size: 190.12 },
     };
 
     const plots = [
-      { list: "save-bars",   metric: "save",   rows: ["tiff", "fast", "compact", "png", "zip"] },
-      { list: "reopen-bars", metric: "reopen", rows: ["tiff", "compact", "fast", "zip", "png"] },
-      { list: "size-bars",   metric: "size",   rows: ["compact", "fast", "zip", "png", "tiff"] },
+      { list: "save-bars",   metric: "save",   rows: ["fast", "compact", "png", "zip"] },
+      { list: "reopen-bars", metric: "reopen", rows: ["compact", "fast", "png", "zip"] },
+      { list: "size-bars",   metric: "size",   rows: ["compact", "fast", "png", "zip"] },
     ];
 
     function displayValue(value, metric) {
