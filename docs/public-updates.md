@@ -33,7 +33,7 @@
 
 ## English
 
-[English Home](../README.md) · [Chinese Home](../README.zh-CN.md) · [Verification Guide](TESTING.md) · [Benchmarks](BENCHMARKS.md) · [Changelog](../CHANGELOG.md)
+[English Home](../README.md) · [简体中文](../README.zh-CN.md) · [Verification Guide](TESTING.md) · [Benchmarks](BENCHMARKS.md) · [Changelog](../CHANGELOG.md)
 
 ### Repository Layout
 
@@ -49,9 +49,9 @@
 
 | Format Family | Specification |
 | --- | --- |
-| `ZXI` lossless images and `ZXIL` layered workfiles | [English](specs/SPEC-ZXI-ZXIL.md) · [Chinese](specs/SPEC-ZXI-ZXIL.zh-CN.md) |
-| `ZXV1` all-intra editing and grading intermediates | [English](specs/SPEC-ZXV1.md) · [Chinese](specs/SPEC-ZXV1.zh-CN.md) |
-| `ZX-Photo` lossy photography | [English](specs/SPEC-ZX-Photo.md) · [Chinese](specs/SPEC-ZX-Photo.zh-CN.md) |
+| `ZXI` lossless images and `ZXIL` layered workfiles | [English](specs/SPEC-ZXI-ZXIL.md) · [简体中文](specs/SPEC-ZXI-ZXIL.zh-CN.md) |
+| `ZXV1` all-intra editing and grading intermediates | [English](specs/SPEC-ZXV1.md) · [简体中文](specs/SPEC-ZXV1.zh-CN.md) |
+| `ZX-Photo` lossy photography | [English](specs/SPEC-ZX-Photo.md) · [简体中文](specs/SPEC-ZX-Photo.zh-CN.md) |
 
 ### Reference Code, Vectors, and Licensing
 

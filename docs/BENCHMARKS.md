@@ -1,6 +1,6 @@
 # ZX-Codec v0.7.0 Full Benchmarks
 
-[English Home](../README.md) · [Simplified Chinese](BENCHMARKS.zh-CN.md) · [Verification Guide](TESTING.md) · [v0.7.0 Release](https://github.com/7owel/ZX-Codec/releases/tag/v0.7.0)
+[English Home](../README.md) · [**简体中文**](BENCHMARKS.zh-CN.md) · [Verification Guide](TESTING.md) · [v0.7.0 Release](https://github.com/7owel/ZX-Codec/releases/tag/v0.7.0)
 
 Testbed: Windows 11 x64 (AMD Ryzen 9 9950X3D, 16C/32T, NVIDIA GeForce RTX 5080, driver 621.24) and an Android 17 smartphone (Snapdragon `arm64-v8a`). All formal runs executed serially on idle hardware; pixel fidelity, complete file size, and wait time are reported separately.
 

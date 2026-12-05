@@ -1,6 +1,6 @@
 # CLI Verification and Host Setup (`ZX-Codec v0.7.0`)
 
-[English Home](../README.md) · [Simplified Chinese](TESTING.zh-CN.md) · [Full Benchmarks](BENCHMARKS.md) · [v0.7.0 Release](https://github.com/7owel/ZX-Codec/releases/tag/v0.7.0)
+[English Home](../README.md) · [**简体中文**](TESTING.zh-CN.md) · [Full Benchmarks](BENCHMARKS.md) · [v0.7.0 Release](https://github.com/7owel/ZX-Codec/releases/tag/v0.7.0)
 
 ## 1. Conformance Vector Check (Python Standard Library)
 

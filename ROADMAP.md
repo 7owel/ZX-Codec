@@ -21,7 +21,7 @@
 
 ## English
 
-[English Home](README.md) · [Chinese Home](README.zh-CN.md) · [Full Benchmarks](docs/BENCHMARKS.md) · [ZX Studio 2.3](https://7owel.github.io/ZX-Codec/demo/)
+[English Home](README.md) · [简体中文](README.zh-CN.md) · [Full Benchmarks](docs/BENCHMARKS.md) · [ZX Studio 2.3](https://7owel.github.io/ZX-Codec/demo/)
 
 ### Current Baseline (`v0.7.0`)
 

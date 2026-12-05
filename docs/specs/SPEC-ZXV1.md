@@ -1,6 +1,6 @@
 # ZXV1 Intermediate — Bit-Level Specification v1.0
 
-English normative text · [Chinese](SPEC-ZXV1.zh-CN.md)
+English normative text · [简体中文](SPEC-ZXV1.zh-CN.md)
 
 This specification defines the `ZXV1INT` all-intra video container, the `ZIF1`/`ZIF2`/`ZIF3` frame packet revisions, and the optional mastering tail used by the `ZXV1` v1 codec and C ABI. A clip contains planar sample values and their declared interpretation. Frame prediction state starts anew for every packet. Implementations MUST preserve frame order, signed presentation times, durations and all decoded sample values, including color behind zero alpha.
 

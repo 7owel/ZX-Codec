@@ -3,7 +3,7 @@
   <h1>ZX-Codec</h1>
   <p>Multicore and GPU-accelerated lossless image &amp; all-intra video suite for Photoshop, DaVinci Resolve, Blender, and Windows — paired with an on-demand, borrowed-buffer data engine (<code>pyzx 0.5.0</code>) for PyTorch multimodal training</p>
   <p>
-    <a href="README.zh-CN.md">Simplified Chinese</a> ·
+    <a href="README.zh-CN.md"><strong>简体中文</strong></a> ·
     <a href="#quick-install">Quick Install</a> ·
     <a href="#downloads">Downloads</a> ·
     <a href="https://7owel.github.io/ZX-Codec/demo/">Web Demo (ZX Studio)</a> ·

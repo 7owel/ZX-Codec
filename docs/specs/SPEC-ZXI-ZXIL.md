@@ -1,6 +1,6 @@
 # ZXI and ZXIL — Bit-Level Specification v1.0
 
-English normative text · [Chinese](SPEC-ZXI-ZXIL.zh-CN.md)
+English normative text · [简体中文](SPEC-ZXI-ZXIL.zh-CN.md)
 
 This document defines the `ZXI27S` striped lossless raster and `ZXIL` layered document formats, including the `TW2` and `Z8MP` tile substreams. File extensions are advisory; readers identify the wire syntax by header signature.
 
