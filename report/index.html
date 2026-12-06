@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZX Codec 1.0: Lossless Image and Channel Coding and All-Intra Video for AI Training and Creative Workflows</title>
+<meta name="description" content="ZX Codec 1.0 technical report on lossless images and channels, all-intra video, and measured AI training and creative workloads." />
+<style>
+@page { size: A4 portrait; margin: 0; }
+
+:root {
+  --paper: #FFFFFF;
+  --surface: #F7F9F8;
+  --surface-tint: #F3F8EA;
+  --ink: #0B1220;
+  --ink-body: #1E293B;
+  --ink-muted: #526071;
+  --rule: #DCE3EC;
+  --rule-strong: #B8C4D4;
+  --brand: #4D7C0F;
+  --brand-soft: #CDEB8B;
+  --brand-deep: #1A2E05;
+  --sans: 'Manrope', 'Noto Sans SC', sans-serif;
+  --mono: 'Ubuntu Mono', 'Noto Sans SC', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: #ECEFF1;
+  font-weight: 460;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.web-bar {
+  max-width: 210mm; margin: 18px auto 12px auto; padding: 10px 18px;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 10px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font-size: 9.5pt; color: var(--ink-muted);
+}
+.web-bar strong { color: var(--ink); font-weight: 700; }
+.web-bar .tag {
+  font-family: var(--mono); font-size: 8.8pt; font-weight: 700;
+  background: var(--surface-tint); color: var(--brand-deep);
+  border: 1px solid #C6DF96; padding: 2px 10px; border-radius: 999px;
+}
+.web-bar .bar-right { display: flex; align-items: center; gap: 10px; }
+.web-bar .lang-link {
+  font-family: var(--sans); font-size: 8.8pt; font-weight: 700;
+  color: var(--brand); text-decoration: none; padding: 2px 9px;
+  border: 1px solid var(--rule-strong); border-radius: 999px;
+}
+.web-bar .lang-link:hover { background: var(--surface-tint); text-decoration: none; }
+
+.page {
+  width: 210mm; height: 297mm; background: var(--paper);
+  margin: 0 auto 14mm auto; padding: 13mm 15.5mm 10.5mm 15.5mm;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: 0 10px 34px rgba(15, 23, 42, 0.08);
+  page-break-after: always;
+}
+.page:last-of-type { page-break-after: auto; }
+.page-body { flex: 1 1 auto; overflow: hidden; padding-bottom: 4mm; }
+
+@media print {
+  body { background: #FFFFFF; }
+  .web-bar { display: none; }
+  .page { margin: 0; box-shadow: none; }
+}
+
+
+.top-accent {
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--brand-deep) 0%, var(--brand) 45%, var(--brand-soft) 100%);
+}
+.run-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 6px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono); font-size: 8.3pt; color: var(--ink-muted); letter-spacing: 0.3px;
+}
+.run-head .ver { color: var(--brand); font-weight: 700; }
+
+.title-block {
+  padding-bottom: 11px; border-bottom: 2px solid var(--ink); margin-bottom: 11px;
+}
+.kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 8.6pt; font-weight: 700;
+  color: var(--brand); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px;
+}
+.kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.title-block h1 {
+  font-size: 19.5pt; font-weight: 800; line-height: 1.18; color: var(--ink);
+  letter-spacing: -0.4px; margin-bottom: 6px;
+}
+.title-block .lead {
+  font-size: 10.3pt; font-weight: 500; font-style: italic; color: var(--ink-muted);
+  line-height: 1.38; margin-bottom: 9px;
+}
+.meta-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px;
+  font-family: var(--mono); font-size: 8.3pt; color: var(--ink-muted);
+}
+.meta-grid strong { color: var(--ink); font-weight: 700; }
+.meta-grid a { color: var(--ink-body); }
+
+h2 {
+  font-size: 13pt; font-weight: 800; color: var(--ink);
+  margin: 11px 0 6px 0; padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--rule);
+  display: flex; align-items: baseline; gap: 9px;
+  letter-spacing: -0.2px;
+}
+h2 .sec-num { font-family: var(--mono); font-size: 11.4pt; color: var(--brand); font-weight: 800; }
+h3 {
+  font-size: 10.1pt; font-weight: 800; color: var(--ink);
+  margin: 8px 0 4px 0; letter-spacing: -0.1px;
+}
+
+p {
+  font-size: 9pt; font-weight: 460; line-height: 1.52; color: var(--ink-body);
+  margin-bottom: 6.5px; text-align: left;
+}
+strong { font-weight: 750; color: var(--ink); }
+em { font-style: italic; color: var(--ink-muted); }
+
+code {
+  font-family: var(--mono); font-size: 8.3pt; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--rule);
+  color: var(--ink); padding: 0.5px 4px; border-radius: 4px;
+  white-space: nowrap;
+}
+
+.abstract {
+  background: var(--surface); border-left: 3.5px solid var(--brand);
+  border-radius: 0 6px 6px 0; padding: 9.5px 13px; margin-bottom: 11px;
+}
+.abstract-lbl {
+  font-family: var(--mono); font-size: 8.4pt; font-weight: 800;
+  color: var(--brand); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 3.5px;
+}
+.abstract p { margin-bottom: 0; font-size: 8.8pt; line-height: 1.5; }
+
+.kpi-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8.5px; margin: 10px 0 11px 0;
+}
+.kpi-box {
+  background: var(--surface-tint); border: 1px solid #C6DE96;
+  border-radius: 8px; padding: 8.5px 9.5px;
+}
+.kpi-box .k-val {
+  font-size: 13.8pt; font-weight: 800; color: var(--brand-deep);
+  line-height: 1.15; font-family: var(--mono);
+}
+.kpi-box .k-desc {
+  font-size: 7.8pt; font-weight: 500; color: var(--ink-body);
+  line-height: 1.35; margin-top: 3.5px;
+}
+
+ul.clean-list { padding-left: 15px; margin: 3px 0 7px 0; }
+ul.clean-list li {
+  font-size: 8.65pt; font-weight: 460; line-height: 1.46; color: var(--ink-body); margin-bottom: 3.8px;
+}
+
+table {
+  width: 100%; border-collapse: collapse; margin: 5.5px 0 8px 0; font-size: 8pt;
+}
+th {
+  background: var(--surface); color: var(--ink); font-weight: 800; text-align: left;
+  padding: 5px 6px; border-top: 1.8px solid var(--ink);
+  border-bottom: 1.2px solid var(--rule-strong); font-size: 8pt;
+}
+td {
+  padding: 4.2px 6px; border-bottom: 1px solid var(--rule);
+  vertical-align: top; line-height: 1.34; color: var(--ink-body); font-weight: 460;
+}
+tbody tr:last-child td { border-bottom: 1.8px solid var(--ink); }
+
+table.bench-tbl { margin: 4px 0 6px 0; font-size: 7.65pt; }
+table.bench-tbl th { padding: 4.4px 5.5px; font-size: 7.7pt; }
+table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
+
+.mono-b { font-family: var(--mono); font-weight: 700; color: var(--ink); }
+.pill-win {
+  display: inline-block; background: var(--surface-tint); border: 1px solid #C0DC89;
+  color: var(--brand-deep); font-family: var(--mono); font-weight: 700;
+  font-size: 7.3pt; padding: 1px 5px; border-radius: 4px; margin-bottom: 1.5px; white-space: nowrap;
+}
+
+.fig-box {
+  background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 8px; padding: 9px 12px 7px 12px; margin: 6px 0 8px 0;
+}
+.fig-cap {
+  font-size: 7.9pt; font-style: italic; font-weight: 500;
+  color: var(--ink-muted); margin-top: 5px; text-align: center;
+}
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 9.5px; margin: 5.5px 0 7.5px 0; }
+.panel-box {
+  background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 8.5px 10.5px;
+}
+.panel-box h3 { margin-top: 0; margin-bottom: 4px; }
+
+.code-lbl {
+  font-family: var(--mono); font-size: 7.8pt; font-weight: 700;
+  color: var(--ink-muted); margin: 4.5px 0 2px 0;
+}
+.code-block {
+  background: #F1F5F9; border: 1px solid var(--rule-strong); border-left: 3.5px solid var(--brand);
+  border-radius: 0 6px 6px 0; padding: 6px 10px;
+  font-family: var(--mono); font-size: 7.75pt; font-weight: 500;
+  line-height: 1.42; color: var(--ink); white-space: pre-wrap; margin: 0 0 3.5px 0;
+}
+.ref-links {
+  font-size: 8.1pt; line-height: 1.45; color: var(--ink-body); margin: 4px 0 5px 0;
+}
+
+.scope-box {
+  background: var(--surface); border: 1px solid var(--rule-strong);
+  border-radius: 8px; padding: 7px 10.5px; margin: 5px 0 7px 0;
+  font-size: 8.3pt; line-height: 1.44; color: var(--ink-body);
+}
+
+.foot {
+  flex: 0 0 auto; border-top: 1px solid var(--rule); padding-top: 5px;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  font-family: var(--mono); font-size: 7.9pt; color: var(--ink-muted); white-space: nowrap;
+}
+.foot a { color: var(--ink-muted); }
+
+
+
+.figure-label {
+  margin: 0 0 5px; padding-bottom: 4px; border-bottom: 1px solid var(--rule);
+  font-size: 8.6pt; line-height: 1.35; font-weight: 800;
+}
+.figure-values > div {
+  display: grid; grid-template-columns: 9px minmax(0, 28%) minmax(0, 1fr);
+  align-items: baseline; gap: 8px; padding: 4px 0;
+  font-size: 8pt; line-height: 1.36;
+}
+.figure-values > div::before {
+  content: ""; width: 9px; height: 9px; border-radius: 2px;
+  align-self: start; margin-top: 2px; background: var(--brand);
+}
+.figure-values > div:nth-child(2)::before { background: #0F766E; }
+.figure-values > div:nth-child(3)::before { background: #65A30D; }
+.figure-values > div:nth-child(4)::before { background: #0369A1; }
+.figure-values dt { font-weight: 700; }
+.figure-values dd { color: var(--ink-body); }
+
+
+.table-note { margin: 3px 0 6px; font-size: 7.9pt; line-height: 1.4; }
+
+@media print, screen and (min-width: 801px) {
+  .page:first-of-type .title-block { padding-bottom: 15px; margin-bottom: 15px; }
+  .page:first-of-type h1 { font-size: 21.5pt; line-height: 1.2; }
+  .page:first-of-type .abstract { padding: 13px 15px; }
+  .page:first-of-type .abstract p { font-size: 9.75pt; line-height: 1.54; }
+  .page:first-of-type .kpi-row { margin: 14px 0 16px; }
+  .page:first-of-type .kpi-box { padding: 11px; }
+  .page:first-of-type .k-desc { font-size: 8.5pt; line-height: 1.42; }
+  .page:first-of-type .panel-box { padding: 10px 12px; }
+  .page:first-of-type .clean-list li { font-size: 9.25pt; line-height: 1.48; }
+  .page:nth-of-type(2) td { font-size: 8.5pt; padding-top: 5px; padding-bottom: 5px; }
+}
+
+@media screen and (max-width: 800px) {
+  .page, .page-body { width: 100%; min-width: 0; height: auto; overflow: visible; }
+  .page { margin: 0 auto 1rem; padding: 1rem; }
+  .page-body { padding-bottom: 1rem; }
+  .web-bar, .foot, .run-head, .web-bar .bar-right { flex-wrap: wrap; white-space: normal; }
+  .web-bar { margin: 0 auto .75rem; border-radius: 0; }
+  .foot, .run-head { gap: .25rem 1rem; }
+  .kpi-row, .two-col, .meta-grid { grid-template-columns: minmax(0, 1fr); }
+  .meta-grid, .panel-box, .scope-box, .ref-links, .code-block { overflow-wrap: anywhere; }
+  .page p, .abstract p { font-size: .95rem; line-height: 1.55; }
+  ul.clean-list li, .scope-box { font-size: .9rem; line-height: 1.5; }
+  .kpi-box .k-desc, .meta-grid, .ref-links, .fig-cap { font-size: .85rem; }
+  .page h2 { align-items: baseline; }
+  code { white-space: normal; overflow-wrap: anywhere; }
+  .code-block { white-space: pre-wrap; font-size: .85rem; }
+  .table-scroll, .figure-scroll { max-width: 100%; overflow-x: auto; }
+  .table-scroll table { width: 100%; min-width: 42rem; font-size: .85rem; }
+  .table-scroll th { font-size: .85rem; }
+  .figure-label { font-size: .95rem; }
+  .figure-values > div { grid-template-columns: 9px minmax(0, 1fr); gap: .1rem .5rem; font-size: .85rem; }
+  .figure-values dd { grid-column: 2; }
+  .figure-scroll svg { min-width: 38rem; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="web-bar">
+  <span><strong>ZX Codec 1.0 Technical Report</strong></span>
+  <span class="bar-right">
+    <a href="zh.html" hreflang="zh-CN" class="lang-link">简体中文</a>
+    <span class="tag">RELEASE v1.0.0</span>
+  </span>
+</div>
+
+<!-- ==================== PAGE 1 ==================== -->
+<section class="page">
+  <div class="top-accent"></div>
+  <div class="page-body">
+
+    <div class="title-block">
+      <div class="kicker"><span class="kicker-dot"></span>TECHNICAL REPORT · VARIABLE 7 · DECEMBER 2026</div>
+      <h1>ZX Codec 1.0: Lossless Image and Channel Coding and All-Intra Video for AI Training and Creative Workflows</h1>
+      <div class="lead">Bitstream specifications, four-platform Python wheels, and independent integrations for nine creative applications.</div>
+      <div class="meta-grid">
+        <div><strong>Author:</strong> Xie Zheng (7owel) with AI Co-Engineering</div>
+        <div><strong>Release:</strong> v1.0.0 (4-Platform PyPI + Windows Suite)</div>
+        <div><strong>Repository:</strong> <a href="https://github.com/7owel/ZX-Codec">https://github.com/7owel/ZX-Codec</a></div>
+        <div><strong>Web Demo:</strong> <a href="https://7owel.github.io/ZX-Codec/demo/">https://7owel.github.io/ZX-Codec/demo/</a></div>
+      </div>
+    </div>
+
+    <div class="abstract">
+      <div class="abstract-lbl">Abstract</div>
+      <p>
+        <strong>ZX Codec 1.0</strong> provides lossless image and channel coding (<code>ZXI</code>, <code>ZXIL</code>, <code>ZXF2</code>), Bayer sensor archiving (<code>ZX-RAW</code>), all-intra video (<code>ZXV1</code>), and lossy <code>ZX-Photo</code> previews. Image loading costs depend on container layout, compression mode, and reader. Channel packets allow selective reads of 3D render passes, while independently coded frames support random access for multi-camera training. <code>Straight16</code> preserves the supplied RGB(A) samples, including RGB under zero alpha. The photographic <code>Grade444</code> pans differed from their source photographs. The ALOHA comparisons used the original AV1 decoder output as the reference. The report covers compatibility on four platforms and measures performance separately on a shared A100 and a local RTX 5080.
+      </p>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-box">
+        <div class="k-val">3.1×–9.9×</div>
+        <div class="k-desc">Shared A100, 8 threads, synthetic depth + normals (3.1× EXR Zstd, 9.9× EXR ZIP)</div>
+      </div>
+      <div class="kpi-box">
+        <div class="k-val">-94.98%</div>
+        <div class="k-desc">Hugging Face MP4 range payload with client 0.8.0 (262 KB vs 5.22 MB full)</div>
+      </div>
+      <div class="kpi-box">
+        <div class="k-val">6.46×</div>
+        <div class="k-desc">RTX 5080 three-view 4K training step vs PyAV GOP1 (17.21× host-routed NVDEC GOP1)</div>
+      </div>
+      <div class="kpi-box">
+        <div class="k-val">0.93 s</div>
+        <div class="k-desc">PS 2026 201.3 MP flat save (14.8× vs PNG-6, 44.2× vs TIFF-ZIP)</div>
+      </div>
+    </div>
+
+    <h2><span class="sec-num">01</span>Problem Statement &amp; Explicit Non-Goals</h2>
+    <p>
+      ZX focuses on local creative work and training pipelines. The early lossy long-GOP prototype trailed mature codecs in controlled tests and is frozen.
+    </p>
+
+    <div class="two-col">
+      <div class="panel-box">
+        <h3>Explicit Non-Goals</h3>
+        <ul class="clean-list">
+          <li><strong>Web &amp; social delivery:</strong> JPEG, WebP, and AVIF already dominate public distribution; export standard JPEG/MP4 for external delivery.</li>
+          <li><strong>Sequential 224² lossy training:</strong> Conventional 8-bit image datasets are well served by WebDataset.</li>
+          <li><strong>Editable vector/text masters:</strong> Keep PSD/PSB when files rely on live text, masks, adjustment layers, or smart objects.</li>
+        </ul>
+      </div>
+      <div class="panel-box">
+        <h3>Three Target Bottlenecks</h3>
+        <ul class="clean-list">
+          <li><strong>3D multichannel float training.</strong> Independent packets let a reader fetch only the selected channels.</li>
+          <li><strong>Multi-camera robotics seeks.</strong> All-intra framing lets the reader decode each requested frame independently. The PyTorch loader prefetches into two pinned buffers.</li>
+          <li><strong>Large creative assets.</strong> ZXI Fast saved and reopened the 201.3 MP flat image faster. ZXIL High reduced the seven-layer 8K 16-bit sample's storage by 40.6% against PSD, with longer save and reopen times.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="foot">
+    <span>ZX Codec 1.0 Technical Report · <a href="https://github.com/7owel/ZX-Codec">github.com/7owel/ZX-Codec</a></span>
+    <span>Page 1 / 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2 ==================== -->
+<section class="page">
+  <div class="top-accent"></div>
+  <div class="page-body">
+    <div class="run-head">
+      <span>ZX CODEC 1.0 TECHNICAL REPORT</span>
+      <span class="ver">SECTION 02 · ARCHITECTURE &amp; CORE PRIMITIVES</span>
+    </div>
+
+    <h2 style="margin-top:2px;"><span class="sec-num">02</span>Six-Format Architecture &amp; Core Primitives</h2>
+    <p>
+      Published bitstream specifications cover <code>ZXI</code>, base layered <code>ZXIL</code>, <code>ZXV1</code>, and <code>ZX-Photo</code>. The 27 distinct Windows PE binaries checked had empty static TLS directories.
+    </p>
+
+    <!-- Full-Width Figure 1 -->
+    <div class="fig-box">
+      <div class="figure-scroll" role="region" aria-label="Codec architecture" tabindex="0">
+      <svg viewBox="0 0 640 154" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <defs>
+          <linearGradient id="en-arr-a" x1="166" y1="77" x2="210" y2="77" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#94A3B8" />
+            <stop offset="100%" stop-color="#4D7C0F" />
+          </linearGradient>
+          <linearGradient id="en-arr-b" x1="430" y1="77" x2="474" y2="77" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#4D7C0F" />
+            <stop offset="100%" stop-color="#0369A1" />
+          </linearGradient>
+        </defs>
+        <rect x="4" y="8" width="160" height="37" rx="7" fill="#FFFFFF" stroke="#B8C4D4" stroke-width="1.4" />
+        <text x="84" y="30" fill="#0B1220" font-size="11" font-weight="700" text-anchor="middle">201.3 MP &amp; 8K Layers</text>
+
+        <rect x="4" y="58" width="160" height="37" rx="7" fill="#FFFFFF" stroke="#B8C4D4" stroke-width="1.4" />
+        <text x="84" y="80" fill="#0B1220" font-size="11" font-weight="700" text-anchor="middle">4K 11-ch Float AOVs</text>
+
+        <rect x="4" y="108" width="160" height="37" rx="7" fill="#FFFFFF" stroke="#B8C4D4" stroke-width="1.4" />
+        <text x="84" y="130" fill="#0B1220" font-size="11" font-weight="700" text-anchor="middle">Multi-Cam 4K / Alpha</text>
+
+        <line x1="166" y1="77" x2="204" y2="77" stroke="url(#en-arr-a)" stroke-width="2.5" />
+        <polygon points="202,71 212,77 202,83" fill="#4D7C0F" />
+
+        <rect x="213" y="6" width="215" height="142" rx="9" fill="#F3F8EA" stroke="#4D7C0F" stroke-width="1.8" />
+        <text x="320" y="28" fill="#1A2E05" font-size="12.2" font-weight="800" text-anchor="middle">ZX Codec 1.0 Core Engine</text>
+        <line x1="229" y1="38" x2="412" y2="38" stroke="#C0DC89" stroke-width="1.2" />
+        <text x="320" y="59" fill="#1E293B" font-size="9.9" font-weight="600" text-anchor="middle">ZXI · Stripes | ZXIL v2 · Tiles &amp; Layers</text>
+        <text x="320" y="81" fill="#1E293B" font-size="9.9" font-weight="600" text-anchor="middle">ZXF2 · Residual Shuffle + Companion</text>
+        <text x="320" y="103" fill="#1E293B" font-size="9.9" font-weight="600" text-anchor="middle">ZXV1 · Indexed All-Intra Frames</text>
+        <text x="320" y="126" fill="#4D7C0F" font-size="9.4" font-weight="700" text-anchor="middle">ZX-RAW · Bayer | ZX-Photo · Preview</text>
+
+        <line x1="430" y1="77" x2="468" y2="77" stroke="url(#en-arr-b)" stroke-width="2.5" />
+        <polygon points="466,71 476,77 466,83" fill="#0369A1" />
+
+        <rect x="477" y="8" width="159" height="61" rx="7" fill="#FFFFFF" stroke="#0369A1" stroke-width="1.5" />
+        <text x="556" y="32" fill="#0369A1" font-size="11.2" font-weight="800" text-anchor="middle">4-Platform Python</text>
+        <text x="556" y="52" fill="#334155" font-size="9.4" font-weight="600" text-anchor="middle">PyPI · PyTorch Prefetcher</text>
+
+        <rect x="477" y="84" width="159" height="61" rx="7" fill="#FFFFFF" stroke="#4D7C0F" stroke-width="1.5" />
+        <text x="556" y="108" fill="#1A2E05" font-size="11.2" font-weight="800" text-anchor="middle">9 Host Integrations</text>
+        <text x="556" y="128" fill="#334155" font-size="9.4" font-weight="600" text-anchor="middle">PS / AE / PR / Resolve</text>
+      </svg>
+      </div>
+      <div class="fig-cap">Figure 1 · ZX formats and their use in Python training and creative applications</div>
+    </div>
+
+    <div class="table-scroll" role="region" aria-label="Format capabilities" tabindex="0">
+    <table>
+      <thead>
+        <tr><th style="width:14%">Format</th><th style="width:19%">Role</th><th style="width:45%">Underlying Mechanisms &amp; Exact Scope</th><th style="width:22%">Primary Workloads</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono-b">ZXI</td><td>8/10/16-bit flat</td><td><code>ZXI27S</code> stores RGB(A) in stripes with optional ICC. Reversible color differencing, prediction, and Zstandard depend on the method.</td><td>201.3 MP stills, Photoshop, ComfyUI</td></tr>
+        <tr><td class="mono-b">ZXIL v2</td><td>Tiles &amp; layers</td><td>Tile edges of 256, 512, or 1024 pixels. The Photoshop plug-in preserves supported raster layers.</td><td>Random crops, 8K layers</td></tr>
+        <tr><td class="mono-b">ZXF2</td><td>Lossless channels</td><td>HALF, FLOAT, and UINT. Independent channel and stripe packets support selective reads.</td><td>Blender, depth and normal passes</td></tr>
+        <tr><td class="mono-b">ZXV1</td><td>All-intra video</td><td>Frame directory, exact <code>Straight16</code> RGB(A), optional PCM tracks. The measured <code>Grade444</code> pans changed source RGB values.</td><td>Robotics, AE/PR/Resolve</td></tr>
+        <tr><td class="mono-b">ZX-RAW</td><td>Bayer archiving</td><td>Four-phase prediction preserves sensor samples. Exact recovery of a compressed DNG container requires <code>--preserve-exact-container</code>.</td><td>Lightroom, Camera Raw</td></tr>
+        <tr><td class="mono-b">ZX-Photo</td><td>Lossy photography</td><td>Quantized quality presets for desktop culling and preview.</td><td>Photo browsing</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>Four Core Mechanisms &amp; Measured Scope</h3>
+    <ul class="clean-list">
+      <li><strong>Residual byte grouping.</strong> A ZXF2 mode groups reversible prediction residuals by byte position. The complete file for one earlier Blender 4K eleven-channel plate was 41.1 MB, 30.3% smaller than OpenEXR ZIP (59.0 MB).</li>
+      <li><strong>Companion v2 and remote reads.</strong> The companion contains a directory, integrity fields, and the selected compressed packets grouped by channel. For a Hugging Face MP4, client 0.8.0 received five HTTP 206 responses (one-byte probe and four ranges), transferring 262,145 of 5,222,989 B in 2.72 s (strict) vs 2.17 s for a full GET. In a separate 1.0.0 test on a temporary GitHub asset, each fresh client received four 206 responses after signed URL resolution. CDN cache state was uncontrolled. Reading Z alone transferred 128,941 B for 425,984 exact FP32 values, 90.4% below the 1,343,092 B original. Z and three normals used 677,797 B for 1,703,936 exact FP32 values. A strong ETag and If-Match kept reads on one object version. Decoded values were compared byte for byte.</li>
+      <li><strong>Pinned prefetching.</strong> PyTorch's <code>PinnedVideoPrefetcher</code> uses one background producer, two alternating pinned host buffers, and asynchronous CUDA copies. CUDA events synchronize buffer reuse. The local ALOHA run recorded zero new pinned allocations in epochs 2 and 3 after building the pool.</li>
+      <li><strong>Batch tile sharing.</strong> ZXIL shares tile decoding across overlapping crops in a batch and reuses scratch memory. In the warm one-thread random crop test, a persistent reader took 0.295 ms with Fast and 2.318 ms with libtiff (7.85×). The Fast file was 27.8% smaller than TIFF. Compact took 2.686 ms and used 45.2% less space than TIFF. See the separate four-thread training test on page 3.</li>
+    </ul>
+
+  </div>
+  <div class="foot">
+    <span>ZX Codec 1.0 Technical Report · <a href="https://github.com/7owel/ZX-Codec">github.com/7owel/ZX-Codec</a></span>
+    <span>Page 2 / 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3 ==================== -->
+<section class="page">
+  <div class="top-accent"></div>
+  <div class="page-body">
+    <div class="run-head">
+      <span>ZX CODEC 1.0 TECHNICAL REPORT</span>
+      <span class="ver">SECTION 03 · PLATFORM, CLOUD &amp; WORKSTATION BENCHMARKS</span>
+    </div>
+
+    <h2 style="margin:1px 0 4px 0;"><span class="sec-num">03</span>Platform Compatibility, Cloud &amp; Workstation Benchmarks</h2>
+    <p style="margin-bottom:5px;font-size:8.4pt;line-height:1.42;">
+      Four wheels cover Windows x64, Linux x86-64, Linux ARM64, and macOS ARM64. Apple M2 Pro, Arm Neoverse-N2, AMD EPYC 7763, and Intel Xeon Platinum 8573C passed four-process <code>spawn</code> decoding. The three non-Windows runners also passed <code>fork</code>. Both x64 runners passed forced baseline dispatch. Separate performance runs used a shared A100 and a local RTX 5080. Each timed local run or batch began with CPU load &lt;20%, <code>nvidia-smi</code> GPU utilization ≤25%, and decoder utilization ≤5%. RTX training steps include loading, transfer, forward and backward passes, model update, and CUDA synchronization. The tested backends matched stepwise losses within each RTX training workload.
+    </p>
+
+    <div class="table-scroll" role="region" aria-label="Benchmark comparisons" tabindex="0">
+    <table class="bench-tbl">
+      <thead>
+        <tr><th style="width:28%">Workload &amp; Hardware</th><th style="width:23%">ZX Codec 1.0</th><th style="width:24%">Listed Baselines</th><th style="width:25%">Measured Delta</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Shared A100-40GB (12 Xeon vCPUs)</strong><br>12 regions of 224², one synthetic 4K 11-channel plate, Z + three normals</td>
+          <td><span class="mono-b">ZXF2 345.1 crops/s</span><br>99.16 crops/s at 1 thread</td>
+          <td>EXR Zstd 112.5, ZIP 35.0 crops/s<br>NPY 869.20 crops/s at 1 thread</td>
+          <td><span class="pill-win">3.1× EXR Zstd</span> <span class="pill-win">9.9× EXR ZIP</span><br>8 decode threads</td>
+        </tr>
+        <tr>
+          <td><strong>Shared A100-40GB</strong><br>12 synthetic 4K frames per view, two views repeated over 100 steps</td>
+          <td><span class="mono-b">ZXV1 11.50 steps/s</span></td>
+          <td>HEVC GOP8, steps/s<br>Host-routed NVDEC 1.05<br>PyAV (4 threads) 0.44</td>
+          <td><span class="pill-win">10.9× NVDEC</span> <span class="pill-win">26.4× PyAV</span></td>
+        </tr>
+        <tr>
+          <td><strong>TLS 1.3 range reads</strong><br>0.8.0 Hugging Face MP4<br>1.0.0 GitHub companion</td>
+          <td>MP4 <span class="mono-b">262 KB</span> (2.72 s)<br>Companion <span class="mono-b">128.9 KB</span> for Z or 677.8 KB for all four channels</td>
+          <td>Full MP4 5.22 MB (2.17 s)<br>Original ZXF2 1.34 MB</td>
+          <td><span class="pill-win">94.98% less MP4 payload</span><br><span class="pill-win">90.4% less for Z only</span></td>
+        </tr>
+        <tr>
+          <td><strong>RTX 5080 HDR (ViT-B/16, 48 steps)</strong><br>Z and three normals from eight synthetic 4K eleven-channel views</td>
+          <td><span class="mono-b">83.62 ms/step</span><br>47.84 samples/s · 171.6 MB</td>
+          <td>EXR ZIP 188.29 ms (681.2 MB)<br>Zarr 365.05 ms<br>WebDataset* 567.58 ms</td>
+          <td><span class="pill-win">2.25× EXR ZIP</span><br><span class="pill-win">6.79× WebDataset*</span><br>74.8% smaller than EXR</td>
+        </tr>
+        <tr>
+          <td><strong>RTX 5080 crops (ViT-B/16, 64 steps)</strong><br>201.3 MP, four workers, eight 512² crops per step</td>
+          <td>Fast <span class="mono-b">54.88 ms/step</span><br>Compact <span class="mono-b">59.90 ms/step</span></td>
+          <td>tifffile 60.56, libtiff 63.38 ms<br>Full PNG then crop 2,199.6 ms<br>Tiled Zstd TIFF 279 MB</td>
+          <td><span class="pill-win">Fast 40.1× PNG</span><br>Fast 27.8% smaller than TIFF<br>Compact 45.2% smaller</td>
+        </tr>
+        <tr>
+          <td><strong>RTX 5080 physical ALOHA</strong><br>Four 640×480 cameras<br>Three epochs, 525 steps</td>
+          <td>Warm synchronized seek, p50 <span class="mono-b">0.88 ms</span><br>Total training <span class="mono-b">33.25 s</span></td>
+          <td>HEVC/PyAV 2.75 ms / 32.59 s<br>AV1/PyAV 1.68 ms / 32.23 s<br>HEVC/NVDEC 38.48 ms / 109.75 s</td>
+          <td><span class="pill-win">1.9×–43.8× warm seek</span><br><span class="pill-win">3.30× training vs host-routed NVDEC</span><br>Matching recorded losses</td>
+        </tr>
+        <tr>
+          <td><strong>RTX 5080 three-view 4K training</strong><br>One 120-frame pan per photo, three photos, 48 full steps</td>
+          <td><span class="mono-b">98.58 ms/step</span><br>121.73 camera frames/s<br>40.58 three-view samples/s</td>
+          <td>PyAV GOP1 636.98 ms/step<br>Host-routed NVDEC GOP1 1,696.78 ms/step</td>
+          <td><span class="pill-win">6.46× vs PyAV GOP1</span><br><span class="pill-win">17.21× vs host NVDEC</span></td>
+        </tr>
+        <tr>
+          <td><strong>Photoshop 2026</strong><br>201.3 MP flat Display P3<br>8K seven-layer RGB16</td>
+          <td>ZXI Fast <span class="mono-b">0.93 s</span> save, 0.66 s reopen<br>ZXIL High 7.979 / 1.960 s</td>
+          <td>Flat save PNG-6 13.78 s, TIFF-ZIP 41.06 s<br>8K PSD 5.828 / 0.883 s</td>
+          <td><span class="pill-win">14.8× PNG · 44.2× TIFF save</span><br>Flat 43.4% / 46.6% smaller<br>8K High 40.6% smaller</td>
+        </tr>
+        <tr>
+          <td><strong>Host integration checks</strong><br>AE 2025 live import<br>Resolve SDK, 120 preloaded 4K frames</td>
+          <td>AE imported 7/7 fixture types<br>SDK <span class="mono-b">607.39–1,173.13 ms</span></td>
+          <td>SDK from plug-in open to native file close</td>
+          <td><span class="pill-win">197.6 fps</span> Edit 4:2:2<br>Three-run median</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p class="table-note">*The WebDataset step includes writing, reading, and removing a temporary EXR file. ZXF2 and native EXR each used eight decode threads.</p>
+
+    <!-- Figure 2: Equal-Sized Color Markers + Explicit Labeled Values (No unscaled bars) -->
+    <div class="fig-box" style="padding:8px 12px 6.5px 12px;margin:4px 0 1px 0;">
+      <h3 class="figure-label">Measured speedups against the listed baselines</h3>
+      <dl class="figure-values">
+        <div><dt>PS 2026 201.3 MP flat save</dt><dd>14.8× PNG-6 · 44.2× TIFF-ZIP</dd></div>
+        <div><dt>ZXIL Fast 1T warm crop</dt><dd>7.85× libtiff 4.7.1</dd></div>
+        <div><dt>RTX 5080 three-view full step</dt><dd>6.46× PyAV GOP1 · 17.21× host-routed NVDEC GOP1</dd></div>
+        <div><dt>A100 selective reads (8 threads)</dt><dd>3.1× EXR Zstd · 9.9× EXR ZIP</dd></div>
+      </dl>
+      <div class="fig-cap">Figure 2 · Flat-image saves, persistent crops, three-view training steps, and selective channel reads</div>
+    </div>
+
+  </div>
+  <div class="foot">
+    <span>ZX Codec 1.0 Technical Report · <a href="https://github.com/7owel/ZX-Codec">github.com/7owel/ZX-Codec</a></span>
+    <span>Page 3 / 4</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4 ==================== -->
+<section class="page">
+  <div class="top-accent"></div>
+  <div class="page-body">
+    <div class="run-head">
+      <span>ZX CODEC 1.0 TECHNICAL REPORT</span>
+      <span class="ver">SECTION 04–06 · ECOSYSTEM, TRADE-OFFS &amp; CITATION</span>
+    </div>
+
+    <h2 style="margin-top:2px;"><span class="sec-num">04</span>Creative Application Integrations</h2>
+    <div class="scope-box">
+      All nine integrations use the relevant host API or SDK and are independently developed, without vendor endorsement.
+    </div>
+
+    <div class="two-col">
+      <div class="panel-box">
+        <h3>Adobe Imaging &amp; Video Pipeline (Win x64)</h3>
+        <ul class="clean-list">
+          <li><strong>Photoshop.</strong> The plug-in targets 2023 and later (timed in 2026). It reads and writes flat <code>.zxi</code> and layered <code>.zxil</code>. Supported raster layers retain names, offsets, visibility, opacity, 23 blend modes, and straight RGBA.</li>
+          <li><strong>After Effects, Premiere Pro, Media Encoder.</strong> Import supports stills, float AOVs, straight 16-bit RGBA and existing PCM tracks in ZXV1/MOV. Premiere Pro and Media Encoder export ZXV1 or MOV with one mixed PCM track. The After Effects render queue writes MOV. Premiere Pro and Media Encoder share the tested MediaCore components.</li>
+          <li><strong>Lightroom Classic.</strong> One uncompressed DNG shrank from 6,292,076 to 1,345,642 B (−78.6%) and round-tripped byte for byte. The compressed DNG grew from 11,903,688 to 12,780,119 B (+7.36%) by default. All 12,582,912 sensor samples and tested tags matched. File bytes differed. Encoding with <code>--preserve-exact-container</code> restored the original bytes from a 24,678,269 B archive.</li>
+        </ul>
+      </div>
+      <div class="panel-box">
+        <h3>Color, 3D, ComfyUI &amp; Windows Tools</h3>
+        <ul class="clean-list">
+          <li><strong>DaVinci Resolve.</strong> For 120 preloaded 4K frames, median SDK times (three runs, plug-in open to native file close) were 607.39 ms for Edit 4:2:2 (197.6 fps), 902.75 ms for Grade 4:4:4, and 1,173.13 ms for Straight16. Dual-PCM MOV timeline import and alpha playback were tested separately.</li>
+          <li><strong>Blender, Cinema 4D, ComfyUI.</strong> The Windows x64 Blender extension targets 4.2+, with headless reads verified on 5.2 and 5.3. The Cinema 4D native adapter passed round trips. ComfyUI provides eight nodes.</li>
+          <li><strong>Windows tools.</strong> ZX Viewer and ZX Player are standalone bilingual apps (<code>I</code> toggles the overlay). QuickLook lists a separate ZX preview plug-in. Explorer converts to DNG or ProRes 4444 MOV. Scripts install, update, or uninstall the tools.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2><span class="sec-num">05</span>Trade-offs, Boundaries &amp; Open-Core License</h2>
+    <ul class="clean-list">
+      <li><strong>Photoshop and video storage.</strong> On the 840×1080 five-layer sample, ZXIL High saved in 652 ms vs 95 ms for PSD and used 91.0% less space. For 2,800 ALOHA frames, the lossy AV1 source occupied 17.2 MB. Lossless recodes of its decoded planes used 244.0 MB (ZXV1) and 360.1 MB (HEVC GOP1).</li>
+      <li><strong>Historical Bayer and grain results.</strong> ZX-RAW Bayer payloads were smaller than JPEG XL e7 on 17/17 DNGs. In a separate four-core test on the 13 primary samples, median decode times per image summed to 0.910 s for Compact vs 4.050 s for JPEG XL 0.13.0 e7 including phase conversion (4.45×). On the grain plate, ZXF2 was 6.45% smaller than EXR ZIP and about 0.14% smaller than HTJ2K256.</li>
+      <li><strong>Test coverage.</strong> On shared cloud hardware, native libtiff read mixed-size crops faster than ZXIL. Creative desktop plug-ins target Windows x64. Authenticated S3 billing and multi-hour 4K runs remain untested.</li>
+      <li><strong>Open-core license.</strong> The published specs, test vectors, C++20 stripe reference, FFmpeg patch, and benchmark code use <strong>Apache-2.0</strong>. Wheels and desktop tools are free. The multicore production engine is closed-source.</li>
+    </ul>
+
+    <h2><span class="sec-num">06</span>Install, Links &amp; Citation</h2>
+    <div class="code-lbl">Install (Windows / Linux / macOS · Python 3.10+)</div>
+    <pre class="code-block">python -m pip install zx-codec==1.0.0</pre>
+    <div class="ref-links">
+      <a href="https://github.com/7owel/ZX-Codec">GitHub repository</a> · <a href="https://7owel.github.io/ZX-Codec/demo/">Web demo</a> · <a href="https://github.com/7owel/ZX-Codec/blob/v1.0.0/docs/BENCHMARKS.md">Benchmark conditions</a> · <a href="https://github.com/7owel/ZX-Codec/releases/download/v1.0.0/ZX-A100-Industry-Benchmark-v1.ipynb">A100 notebook</a>
+    </div>
+    <div class="code-lbl">Cite (BibTeX)</div>
+    <pre class="code-block">@techreport{xie2026zxcodec,
+  title  = {ZX Codec 1.0: Lossless Image and Channel Coding and All-Intra Video for AI Training and Creative Workflows},
+  author = {Xie, Zheng}, year = {2026}, month = dec, institution = {VARIABLE 7},
+  url    = {https://github.com/7owel/ZX-Codec}, note = {Version 1.0.0 Technical Report}
+}</pre>
+
+  </div>
+  <div class="foot">
+    <span>ZX Codec 1.0 Technical Report · <a href="https://github.com/7owel/ZX-Codec">github.com/7owel/ZX-Codec</a></span>
+    <span>Page 4 / 4</span>
+  </div>
+</section>
+
+</body>
+</html>

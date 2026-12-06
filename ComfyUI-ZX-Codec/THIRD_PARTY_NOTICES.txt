@@ -1,0 +1,1 @@
+ZX Codec custom nodes use the installed ComfyUI, PyTorch, NumPy and ZX Codec Python runtime. Those dependencies are distributed separately under their respective terms. This node archive contains the integration scripts and documentation.

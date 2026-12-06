@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photoshop 2026 201.3 MP Save Race & 4K Straight Alpha I/O</title>
+<style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  overflow: auto;
+  background: #0D1117;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: 'ManropeLocal', 'Manrope', 'NotoSCLocal', 'Noto Sans SC', sans-serif;
+  color: #F8FAFC;
+  -webkit-font-smoothing: antialiased;
+}
+.demo-bar {
+  width: 928px; display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; font-size: 13px;
+}
+.demo-link { color: #7DD3FC; text-decoration: none; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); }
+.replay-btn { cursor: pointer; font-family: inherit; font-weight: 800; font-size: 13px; color: #0D1117; background: #CDEB8B; border: none; padding: 7px 16px; border-radius: 999px; box-shadow: 0 0 18px rgba(205,235,139,0.4); }
+.stage {
+  position: relative;
+  width: 928px; height: 468px;
+  background: radial-gradient(620px 300px at 22% 22%, rgba(205,235,139,0.10), transparent 68%),
+              radial-gradient(560px 300px at 82% 85%, rgba(56,189,248,0.10), transparent 68%),
+              #0F1724;
+  border: 1px solid rgba(148,163,184,0.22);
+  border-radius: 20px;
+  padding: 20px 24px 16px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  overflow: hidden;
+}
+.aura {
+  position: absolute; width: 320px; height: 320px; left: 45px; top: 80px;
+  background: radial-gradient(circle, rgba(205,235,139,0.26), transparent 68%);
+  filter: blur(26px); opacity: 0.2; pointer-events: none;
+}
+.top { display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg { width: 38px; height: 38px; display: block; filter: drop-shadow(0 0 10px rgba(205,235,139,0.3)); }
+.t-main { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.t-sub { font-size: 11.5px; color: #94A3B8; margin-top: 2px; }
+.clock-card {
+  background: rgba(15,23,42,0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(205,235,139,0.32);
+  border-radius: 12px; padding: 6px 14px; text-align: right;
+  box-shadow: 0 0 22px rgba(205,235,139,0.12);
+}
+.clock-lbl { font-size: 9.5px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.04em; }
+.clock-num { font-family: 'UbuntuMonoLocal', 'Ubuntu Mono', 'NotoSCLocal', sans-serif; font-size: 21px; font-weight: 700; color: #CDEB8B; }
+.body { display: grid; grid-template-columns: 316px 1fr; gap: 20px; flex: 1; margin: 14px 0 12px; z-index: 2; }
+.visual-col { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.photo-card {
+  position: relative; height: 212px; border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+}
+.photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: center; }
+.glass-chip {
+  position: absolute; left: 10px; right: 10px; bottom: 10px;
+  background: rgba(13,17,23,0.74);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(205,235,139,0.38);
+  border-radius: 10px; padding: 7px 10px;
+  font-size: 11px; font-weight: 700; color: #ECFCCB;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.alpha-mini {
+  position: relative; height: 106px; border-radius: 13px; overflow: hidden;
+  background: rgba(19,30,43,0.82);
+  border: 1px solid rgba(56,189,248,0.28);
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px;
+}
+.alpha-thumb { position: relative; width: 92px; height: 82px; border-radius: 8px; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.14); }
+.alpha-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.alpha-info { flex: 1; min-width: 0; }
+.alpha-title { font-size: 12px; font-weight: 800; color: #E0F2FE; white-space: nowrap; }
+.alpha-metrics { font-family: 'UbuntuMonoLocal', 'Ubuntu Mono', 'NotoSCLocal', sans-serif; font-size: 10.5px; color: #7DD3FC; margin-top: 5px; line-height: 1.5; white-space: nowrap; }
+.race-col {
+  background: rgba(19,30,43,0.68);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(148,163,184,0.18);
+  border-radius: 16px;
+  padding: 15px 18px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.lane { display: flex; flex-direction: column; gap: 6px; }
+.lane-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lane-name { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pill-badge {
+  display: inline-block;
+  font-family: 'UbuntuMonoLocal', 'Ubuntu Mono', 'NotoSCLocal', sans-serif;
+  font-size: 10.5px; font-weight: 700;
+  padding: 2px 9px; border-radius: 999px;
+  transform-origin: center;
+  white-space: nowrap;
+}
+.pill-lime { background: rgba(205,235,139,0.18); color: #CDEB8B; border: 1px solid rgba(205,235,139,0.5); box-shadow: 0 0 14px rgba(205,235,139,0.28); }
+.pill-mint { background: rgba(134,239,172,0.14); color: #86EFAC; border: 1px solid rgba(134,239,172,0.4); }
+.pill-cyan { background: rgba(56,189,248,0.14); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.35); }
+.pill-amber { background: rgba(251,191,36,0.14); color: #FBBF24; border: 1px solid rgba(251,191,36,0.35); }
+.lane-time { font-family: 'UbuntuMonoLocal', 'Ubuntu Mono', 'NotoSCLocal', sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.track {
+  position: relative; width: 100%; height: 14px;
+  background: rgba(13,17,23,0.88);
+  border-radius: 999px; overflow: visible;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+.fill { height: 100%; border-radius: 999px; position: relative; transition: none; }
+.fill-fast { background: linear-gradient(90deg, #84CC16, #CDEB8B); box-shadow: 0 0 18px rgba(205,235,139,0.55); }
+.fill-comp { background: linear-gradient(90deg, #22C55E, #86EFAC); box-shadow: 0 0 12px rgba(134,239,172,0.35); }
+.fill-png  { background: linear-gradient(90deg, #0284C7, #38BDF8); box-shadow: 0 0 12px rgba(56,189,248,0.32); }
+.fill-tif  { background: linear-gradient(90deg, #D97706, #FBBF24); box-shadow: 0 0 12px rgba(251,191,36,0.28); }
+.spark {
+  position: absolute; right: -5px; top: 50%; transform: translateY(-50%);
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #FFFFFF; box-shadow: 0 0 14px 4px rgba(205,235,139,0.85);
+}
+.spark-comp { box-shadow: 0 0 12px 3px rgba(134,239,172,0.80); }
+.spark-png  { box-shadow: 0 0 12px 3px rgba(56,189,248,0.85); }
+.spark-tif  { box-shadow: 0 0 12px 3px rgba(251,191,36,0.85); }
+.foot {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: #94A3B8; z-index: 2;
+  padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.14);
+}
+.foot strong { color: #CDEB8B; font-family: 'UbuntuMonoLocal', 'Ubuntu Mono', 'NotoSCLocal', sans-serif; }
+</style>
+</head>
+<body>
+  
+        <div class="demo-bar">
+          <a href="./" class="demo-link">← Back to ZX Studio 2.4</a>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <button id="replayBtn" class="replay-btn">Replay Full Race</button>
+            <a href="photoshop-201mp.html" hreflang="zh-CN" class="demo-link">简体中文</a>
+          </div>
+        </div>
+        
+  <div class="stage">
+    <div class="aura" id="aura"></div>
+    <div class="top">
+      <div class="brand">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" role="img" aria-labelledby="title">
+  <title id="title">ZX-Codec</title>
+  <rect x="0.5" y="0.5" width="103" height="103" rx="17" fill="#131E2B" stroke="#354556"/>
+  <path fill="#F4F6F0" d="M17 29h33L27 66h27l25-37h11L59 75H11l23-37H17z"/>
+  <path fill="#CDEB8B" d="M58 29h10l25 46H82z"/>
+</svg>
+
+        <div>
+          <div class="t-main">Photoshop 2026 201.3 MP Save Race & 4K Straight Alpha I/O</div>
+          <div class="t-sub">ZX-Codec v1.0.0 Live Host Benchmark (12288×16384 Display P3 · Exact 632B ICC)</div>
+        </div>
+      </div>
+      <div class="clock-card">
+        <div class="clock-lbl">Proportional Clock (0 → 41.06 s)</div>
+        <div class="clock-num" id="clockVal">0.93 s</div>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="visual-col">
+        <div class="photo-card" id="photoCard">
+          <img id="sunsetImg" src="ps-demo-sunset.png" alt="" />
+          <div class="glass-chip" id="photoChip">
+            <span>Flat ZXI 0.93s · Layered ZXIL -40.6% to -91%</span>
+          </div>
+        </div>
+        <div class="alpha-mini">
+          <div class="alpha-thumb">
+            <img src="ps-demo-alpha.png" alt="" />
+            <svg class="ring-svg" viewBox="0 0 112 84">
+              <circle id="alphaRing" cx="56" cy="42" r="26" fill="none" stroke="#CDEB8B" stroke-width="3.2" stroke-dasharray="95 68" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="alpha-info">
+            <div class="alpha-title">AE · PR · Resolve 4K Alpha I/O</div>
+            <div class="alpha-metrics">Edit422 0.61s · Grade444 0.90s<br/>Straight16 1.17s (102 fps)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="race-col">
+        <div class="lane">
+          <div class="lane-head">
+            <div class="lane-name">ZXI Fast <span class="pill-badge pill-lime" id="bFast">0.93 s · SAVED (44.2×)</span></div>
+            <div class="lane-time" style="color:#CDEB8B" id="tFast">0.93 s · 101.55 MB</div>
+          </div>
+          <div class="track"><div class="fill fill-fast" id="fFast"><div class="spark" id="sFast"></div></div></div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-head">
+            <div class="lane-name">ZXI Compact <span class="pill-badge pill-mint" id="bComp">1.01 s · SAVED</span></div>
+            <div class="lane-time" style="color:#86EFAC" id="tComp">1.01 s · 101.53 MB</div>
+          </div>
+          <div class="track"><div class="fill fill-comp" id="fComp"><div class="spark spark-comp" id="sComp"></div></div></div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-head">
+            <div class="lane-name">Photoshop PNG-6 <span class="pill-badge pill-cyan" id="bPng">13.78 s TOTAL · WRITING</span></div>
+            <div class="lane-time" style="color:#7DD3FC" id="tPng">13.78 s</div>
+          </div>
+          <div class="track"><div class="fill fill-png" id="fPng"><div class="spark spark-png" id="sPng"></div></div></div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-head">
+            <div class="lane-name">Photoshop TIFF ZIP <span class="pill-badge pill-amber" id="bTif">41.06 s TOTAL · DEFLATING</span></div>
+            <div class="lane-time" style="color:#FBBF24" id="tTif">41.06 s</div>
+          </div>
+          <div class="track"><div class="fill fill-tif" id="fTif"><div class="spark spark-tif" id="sTif"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>Uniform time-scale to 100%: ZXI finishes at 0.93s, PNG at 13.78s, TIFF ZIP at 41.06s</span>
+      <strong>pip install zx-codec==1.0.0 · github.com/7owel/ZX-Codec</strong>
+    </div>
+  </div>
+
+<script>
+// Analytical underdamped spring: overshoot & crisp settle
+function spring(t, omega = 15.0, zeta = 0.62) {
+  if (t <= 0) return 0;
+  if (t >= 1.5) return 1;
+  const wd = omega * Math.sqrt(1 - zeta * zeta);
+  return 1 - Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * t));
+}
+function easeOutCubic(x) {
+  const c = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - c, 3);
+}
+function easeInOutQuart(x) {
+  const c = Math.max(0, Math.min(1, x));
+  return c < 0.5 ? 8 * c * c * c * c : 1 - Math.pow(-2 * c + 2, 4) / 2;
+}
+
+const TAG_FAST_RUN = "101.55 MB \u00b7 SAVING";
+const TAG_FAST_DONE = "0.93 s \u00b7 SAVED (44.2\u00d7)";
+const TAG_COMP_RUN = "101.53 MB \u00b7 SAVING";
+const TAG_COMP_DONE = "1.01 s \u00b7 SAVED";
+const TAG_PNG_RUN = "13.78 s TOTAL \u00b7 WRITING";
+const TAG_PNG_DONE = "DONE \u00b7 14.8\u00d7 slower";
+const TAG_TIF_RUN = "41.06 s TOTAL \u00b7 DEFLATING";
+const TAG_TIF_DONE = "DONE \u00b7 44.2\u00d7 slower";
+const ZH = false;
+
+window.setFrame = function(frame, total) {
+  // 140 frames @ 45ms = 6.30s seamless loop:
+  // Frames 0..122 (5.535s): uniform linear proportional clock 0.00s -> 41.06s so ALL 4 bars run to 100%!
+  // Frames 123..126 (0.18s): brief natural touch at 41.06s (100%) while ambient rings keep rotating
+  // Frames 127..139 (0.585s): smooth C1 cosine glide back to 0.00s for zero-jump loop wrap
+  const f = ((frame % total) + total) % total;
+  const u = f / total;
+  const RACE_END = 123;
+  const HOLD_END = 127;
+  const RESET_FRAMES = total - HOLD_END;
+  const FULL_SEC = 41.06;
+
+  let simSec;
+  if (f <= RACE_END) {
+    simSec = (f / RACE_END) * FULL_SEC;
+  } else if (f < HOLD_END) {
+    simSec = FULL_SEC;
+  } else {
+    const r = (f - HOLD_END + 1) / (RESET_FRAMES + 1);
+    simSec = FULL_SEC * 0.5 * (1 + Math.cos(Math.PI * r));
+  }
+
+  document.getElementById('clockVal').textContent = simSec.toFixed(2) + ' s';
+
+  // Strictly proportional progress across all 4 formats: velocity = 100% / actual_save_seconds
+  const pFast = Math.min(1, simSec / 0.93);
+  const pComp = Math.min(1, simSec / 1.01);
+  const pPng  = Math.min(1, simSec / 13.78);
+  const pTif  = Math.min(1, simSec / 41.06);
+
+  document.getElementById('fFast').style.width = Math.max(1.2, pFast * 100).toFixed(2) + '%';
+  document.getElementById('fComp').style.width = Math.max(1.2, pComp * 100).toFixed(2) + '%';
+  document.getElementById('fPng').style.width  = Math.max(1.2, pPng * 100).toFixed(2) + '%';
+  document.getElementById('fTif').style.width  = Math.max(1.2, pTif * 100).toFixed(2) + '%';
+
+  document.getElementById('tFast').textContent = Math.min(0.93, simSec).toFixed(2) + ' / 0.93 s · 101.55 MB';
+  document.getElementById('tComp').textContent = Math.min(1.01, simSec).toFixed(2) + ' / 1.01 s · 101.53 MB';
+  document.getElementById('tPng').textContent  = Math.min(13.78, simSec).toFixed(2) + ' / 13.78 s · 179.44 MB';
+  document.getElementById('tTif').textContent  = Math.min(41.06, simSec).toFixed(2) + ' / 41.06 s · 190.12 MB';
+
+  // Crisp completion badges & subtle spring settle as each format crosses its real finish time
+  const fastDone = simSec >= 0.93;
+  const bFastEl = document.getElementById('bFast');
+  bFastEl.textContent = fastDone ? TAG_FAST_DONE : TAG_FAST_RUN;
+  const bFastScale = fastDone ? (0.96 + 0.04 * Math.min(1.03, spring((simSec - 0.93) * 0.65, 14, 0.68))) : 0.96;
+  bFastEl.style.transform = `scale(${bFastScale.toFixed(3)})`;
+  bFastEl.style.opacity = fastDone ? '1' : '0.72';
+
+  const compDone = simSec >= 1.01;
+  const bCompEl = document.getElementById('bComp');
+  bCompEl.textContent = compDone ? TAG_COMP_DONE : TAG_COMP_RUN;
+  const bCompScale = compDone ? (0.96 + 0.04 * Math.min(1.03, spring((simSec - 1.01) * 0.65, 14, 0.68))) : 0.96;
+  bCompEl.style.transform = `scale(${bCompScale.toFixed(3)})`;
+  bCompEl.style.opacity = compDone ? '1' : '0.72';
+
+  const pngDone = simSec >= 13.78;
+  const bPngEl = document.getElementById('bPng');
+  bPngEl.textContent = pngDone ? TAG_PNG_DONE : TAG_PNG_RUN;
+  const bPngScale = pngDone ? (0.96 + 0.04 * Math.min(1.03, spring((simSec - 13.78) * 0.65, 14, 0.68))) : 0.96;
+  bPngEl.style.transform = `scale(${bPngScale.toFixed(3)})`;
+  bPngEl.style.opacity = pngDone ? '1' : '0.80';
+
+  const tifDone = simSec >= 41.06;
+  const bTifEl = document.getElementById('bTif');
+  bTifEl.textContent = tifDone ? TAG_TIF_DONE : TAG_TIF_RUN;
+  const bTifScale = tifDone ? 1.0 : 0.96;
+  bTifEl.style.transform = `scale(${bTifScale.toFixed(3)})`;
+  bTifEl.style.opacity = tifDone ? '1' : '0.80';
+
+  // Tip sparks keep tracking each active bar cleanly
+  document.getElementById('sFast').style.opacity = (0.35 + 0.65 * pFast).toFixed(2);
+  document.getElementById('sComp').style.opacity = (0.30 + 0.60 * pComp).toFixed(2);
+  document.getElementById('sPng').style.opacity  = (0.30 + 0.65 * pPng).toFixed(2);
+  document.getElementById('sTif').style.opacity  = (0.30 + 0.65 * pTif).toFixed(2);
+
+  // Sunset photo blur-to-crisp settles smoothly over the opening moments and loops via simSec
+  const pVisual = Math.min(1, simSec / 2.2);
+  const blurPx = (1 - easeOutCubic(pVisual)) * 3.2;
+  const imgScale = 1.024 - 0.024 * easeOutCubic(pVisual);
+  const sunsetEl = document.getElementById('sunsetImg');
+  sunsetEl.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+  sunsetEl.style.transform = `scale(${imgScale.toFixed(4)})`;
+
+  // Gentle periodic aura glow
+  const aura = document.getElementById('aura');
+  const pulse = 0.16 + 0.14 * easeOutCubic(pFast) + 0.05 * Math.sin(u * Math.PI * 4);
+  aura.style.opacity = pulse.toFixed(3);
+
+  // Exact 720-degree (2x360) periodic rotation on Straight Alpha ring for lively seamless wrap
+  const deg = u * 720;
+  document.getElementById('alphaRing').setAttribute('transform', `rotate(${deg.toFixed(2)} 56 42)`);
+};
+window.setFrame(0, 140);
+
+let startTs = performance.now();
+function tickInteractive(now) {
+  const f = ((now - startTs) / 45) % 140;
+  window.setFrame(f, 140);
+  requestAnimationFrame(tickInteractive);
+}
+document.getElementById('replayBtn')?.addEventListener('click', () => { startTs = performance.now(); });
+requestAnimationFrame(tickInteractive);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+name: ZXI cross-platform CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: Windows x64
+            cmake_args: -A x64
+          - runner: ubuntu-latest
+            target: Ubuntu x64
+            cmake_args: ''
+          - runner: macos-15
+            target: macOS ARM64 (deployment target 14)
+            cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S reference/zxi-strip -B reference/zxi-strip/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON ${{ matrix.cmake_args }}
+      - name: Build
+        run: cmake --build reference/zxi-strip/build --config Release --parallel 2
+      - name: Check bit-exact round trips and strip regions
+        run: ctest --test-dir reference/zxi-strip/build -C Release --output-on-failure

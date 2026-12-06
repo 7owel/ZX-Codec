@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+/reference/zxi-strip/build/
+/check-output/

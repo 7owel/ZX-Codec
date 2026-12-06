@@ -1,0 +1,32 @@
+{
+  "version": "v1",
+  "blocklist": [],
+  "data": [
+    {
+      "schema_version": "1.0.0",
+      "id": "zx_codec",
+      "name": "ZX Codec",
+      "tagline": "Read and write ZXF HDR images and alpha channels",
+      "version": "1.0.0",
+      "type": "add-on",
+      "maintainer": "ZX Codec",
+      "license": [
+        "SPDX:LicenseRef-ZX-Distribution"
+      ],
+      "blender_version_min": "4.2.0",
+      "website": "https://github.com/7owel/ZX-Codec",
+      "permissions": {
+        "files": "Read and write the selected HDR images and compositor buffers"
+      },
+      "tags": [
+        "Import-Export"
+      ],
+      "platforms": [
+        "windows-x64"
+      ],
+      "archive_url": "./zx_codec-1.0.0-windows-x64.zip",
+      "archive_size": 3705253,
+      "archive_hash": "sha256:52c30d9d52b5a27f30d4e6108d60972076fcfadd9c2f48d91745fdfd86bcd9a0"
+    }
+  ]
+}
