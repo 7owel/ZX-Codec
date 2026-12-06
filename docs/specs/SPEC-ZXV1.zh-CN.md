@@ -155,9 +155,11 @@ P(y,x) = (b + ((p+8)>>4) + unfold(z)) & 1023
 
 ## 6. 合法小文件和校验向量
 
-`minimum8.zxv1` 是 314 字节的 1×1 GBR8 最小件。在 288 有一个 26 字节帧包，G=52、B=86、R=18。
+> **获取状态**：`samples/vectors/minimum.zxv1` 为**仓库可下载**样件，由 `samples/verify_samples.py` 自动核验；其余点名片段（`minimum8.zxv1`、`master.zxv1`、`hlg-method9.zxv1`、`layout*.zxv1`）**仅为规范示例**，未随仓库直接提供下载。
 
-`minimum.zxv1` 为该 1×1 四平面 12 位布局的 324 字节最小件。时间基 1/30000，单帧 8 字节。索引 `(288,36,−1001,1001)`。解码 G=1、B=4095、R=1024、A=0。
+`minimum8.zxv1`（规范示例）是 314 字节的 1×1 GBR8 最小件。在 288 有一个 26 字节帧包，G=52、B=86、R=18。
+
+`minimum.zxv1`（**仓库可下载**：[`samples/vectors/minimum.zxv1`](../../samples/vectors/minimum.zxv1)）为该 1×1 四平面 12 位布局的 324 字节最小件。时间基 1/30000，单帧 8 字节。索引 `(288,36,−1001,1001)`。解码 G=1、B=4095、R=1024、A=0。
 
 ```text
 5a 49 46 31 04 0c 00 00

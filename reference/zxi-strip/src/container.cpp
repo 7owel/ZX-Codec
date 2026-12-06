@@ -137,6 +137,7 @@ void save(const std::filesystem::path& path, const Image& image, const Options& 
     const Byte mode = image.depth == 8 && image.channels == 3 ? tight_mode : highdepth_mode;
     const auto rows_per_stripe = options.strip_rows ? std::min(options.strip_rows, image.height)
                                                      : default_stripe_rows(image.height, mode == tight_mode);
+    detail::check_stripe_bounds(image, rows_per_stripe);
     const auto count = stripe_count(image.height, rows_per_stripe);
     const auto simd = tight_simd(options.simd);
     std::vector<Bytes> stripes(count);
@@ -212,10 +213,14 @@ Image open(const std::filesystem::path& path, const Options& options, Region reg
     image.alpha = header[26];
     detail::validate_layout(image);
     const auto mode = header[27];
-    if (!strip_rows || strip_rows > image.height || mode > tight_mode ||
-        (mode == tight_mode && (image.depth != 8 || image.channels != 3))) {
+    constexpr Byte family3_mode = 3;
+    if (!strip_rows || strip_rows > image.height ||
+        (mode != 0 && mode != tight_mode && mode != family3_mode) ||
+        (mode == tight_mode && (image.depth != 8 || image.channels != 3)) ||
+        (mode == family3_mode && image.depth != 8)) {
         throw std::runtime_error("Unsupported ZXI stripe layout");
     }
+    detail::check_stripe_bounds(image, strip_rows);
     region = detail::check_region(image, region);
     const auto count = stripe_count(image.height, strip_rows);
     const auto directory_size = static_cast<std::uint64_t>(count) * 8;
@@ -270,6 +275,27 @@ Image open(const std::filesystem::path& path, const Options& options, Region reg
             std::lock_guard lock(input_mutex);
             in.seekg(static_cast<std::streamoff>(stripe.offset));
             read_bytes(in,bytes);
+        }
+        if (mode == family3_mode) {
+            if (bytes.empty()) {
+                throw std::runtime_error("Empty ZXI family 3 stripe");
+            }
+            if (bytes[0] != 0) {
+                throw std::runtime_error("Unsupported ZXI family 3 method in standalone reference decoder (supports family 0, family 1 TW2 RGB8, and family 3 literal tag 0)");
+            }
+            const auto expected_bytes = detail::multiply(source_stride, rows);
+            if (bytes.size() != 1 + expected_bytes) {
+                throw std::runtime_error("Invalid ZXI family 3 literal stripe length");
+            }
+            const auto* src = bytes.data() + 1 + (top - y) * source_stride + region.x * bytes_per_pixel;
+            if (source_stride == destination_stride) {
+                std::memcpy(dest, src, (bottom - top) * source_stride);
+                return;
+            }
+            for (auto row = 0u; row < bottom - top; ++row) {
+                std::memcpy(dest + row * destination_stride, src + row * source_stride, destination_stride);
+            }
+            return;
         }
         if (mode == tight_mode) {
             if (source_stride == destination_stride && top == y && bottom - y == rows) {

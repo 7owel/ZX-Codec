@@ -1,6 +1,6 @@
 # ZX Photo — Bit-Level Specification v1.0
 
-English normative text · [Chinese](SPEC-ZX-Photo.zh-CN.md)
+English normative text · [简体中文](SPEC-ZX-Photo.zh-CN.md)
 
 This document specifies the `ZXP1` v1/v2 envelope and entropy syntax, the texture and P3 mesh presets, and the `ZXL2` v1–v3 low-rate syntax. The interoperable `ZXP1` pixel profiles specified in full here are predictive, mesh 18–32, and texture 9–34. §7 identifies retained compatibility profiles whose complete reconstruction is still defined by the existing reference implementation.
 
@@ -215,6 +215,8 @@ These recipes are allowed by the current native decoder. The table specifies the
 For wavelet layouts, repeatedly split W,H into ceil-halves while both ≥8, up to five levels. Each split contributes three detail bands and one shared coarsest LL follows, for `3*levels+1` bands total. The nested header `ZHQ1` has version, depth 8, channels 3 and primaries at bytes 4–7, then W,H,Q as u32 at 8,12,16 and profile u8 at 20. W,H,Q,primaries and profile agree with the envelope.
 
 ## 8. Conformance vectors
+
+> **Availability**: All ZX Photo files named in this section are **specification examples only** and are not bundled in `samples/vectors/` (which contains the four lossless ZXI/ZXIL/ZXV1 vectors listed in [`samples/README.md`](../../samples/README.md)).
 
 `minimum-black.zx` is a 119-byte ZXP1 v1 predictive 1×1 RGB8 black pixel. All 648 models are implicit, with 81 activation bytes zero, state 2^23 and both section lengths zero. `minimum-low.zx` is a 215-byte 1×1 ZXL2 v2 file, Q=352, fixed 16×16 (flag 32), no splits or ICC, with six grouped prefix events and a one-byte suffix.
 

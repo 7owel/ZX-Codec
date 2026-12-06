@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Photoshop 2026 两亿像素实拍保存竞速 & 4K 透明通道直通</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photoshop 2026 两亿像素实测保存回放与达芬奇 SDK 4K 透明写出</title>
 <style>
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -13,19 +14,21 @@ html, body {
   overflow: auto;
   background: #0D1117;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 14px 12px;
   font-family: 'ManropeLocal', 'Manrope', 'NotoSCLocal', 'Noto Sans SC', sans-serif;
   color: #F8FAFC;
   -webkit-font-smoothing: antialiased;
 }
 .demo-bar {
-  width: 928px; display: flex; justify-content: space-between; align-items: center;
+  width: min(928px, calc(100vw - 24px)); display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 8px;
   margin-bottom: 12px; font-size: 13px;
 }
 .demo-link { color: #7DD3FC; text-decoration: none; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); }
 .replay-btn { cursor: pointer; font-family: inherit; font-weight: 800; font-size: 13px; color: #0D1117; background: #CDEB8B; border: none; padding: 7px 16px; border-radius: 999px; box-shadow: 0 0 18px rgba(205,235,139,0.4); }
 .stage {
   position: relative;
-  width: 928px; height: 468px;
+  width: min(928px, calc(100vw - 24px)); min-height: 468px; height: auto;
   background: radial-gradient(620px 300px at 22% 22%, rgba(205,235,139,0.10), transparent 68%),
               radial-gradient(560px 300px at 82% 85%, rgba(56,189,248,0.10), transparent 68%),
               #0F1724;
@@ -132,6 +135,14 @@ html, body {
   padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.14);
 }
 .foot strong { color: #CDEB8B; font-family: 'UbuntuMonoLocal', 'Ubuntu Mono', 'NotoSCLocal', sans-serif; }
+@media (max-width: 780px) {
+  .top { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .clock-card { align-self: stretch; text-align: left; }
+  .body { grid-template-columns: 1fr; }
+  .lane-head { flex-wrap: wrap; }
+  .foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .alpha-title, .alpha-metrics { white-space: normal; }
+}
 </style>
 </head>
 <body>
@@ -139,7 +150,7 @@ html, body {
         <div class="demo-bar">
           <a href="./" class="demo-link">← 返回 ZX Studio 2.4</a>
           <div style="display:flex;gap:10px;align-items:center;">
-            <button id="replayBtn" class="replay-btn">从 0.00s 重新竞速</button>
+            <button id="replayBtn" class="replay-btn">从 0.00s 重播</button>
             <a href="photoshop-201mp.en.html" hreflang="en" class="demo-link">English</a>
           </div>
         </div>
@@ -156,8 +167,8 @@ html, body {
 </svg>
 
         <div>
-          <div class="t-main">Photoshop 2026 两亿像素实拍保存竞速 & 4K 透明通道直通</div>
-          <div class="t-sub">ZX-Codec v1.0.0 真机实测（12288×16384 Display P3 · 632B ICC 逐位一致）</div>
+          <div class="t-main">Photoshop 2026 两亿像素实测保存回放（3 轮中位）</div>
+          <div class="t-sub">Photoshop 2026 实测回放（v1.0.0 宿主构建 · 12288×16384 Display P3 · 632B ICC 逐位一致）</div>
         </div>
       </div>
       <div class="clock-card">
@@ -182,8 +193,8 @@ html, body {
             </svg>
           </div>
           <div class="alpha-info">
-            <div class="alpha-title">AE · PR · 达芬奇 4K 透明直通</div>
-            <div class="alpha-metrics">Edit422 0.61s · Grade444 0.90s<br/>Straight16 1.17s (102 fps)</div>
+            <div class="alpha-title">达芬奇 SDK 4K 120 帧预载</div>
+            <div class="alpha-metrics">Edit422 0.61s · Grade444 0.90s<br/>Straight16 1.17s (102 fps · 预载)</div>
           </div>
         </div>
       </div>
@@ -225,7 +236,7 @@ html, body {
 
     <div class="foot">
       <span>按真实耗时等比例跑完全程：ZXI 0.93s 瞬间落盘，PNG 需 13.78s，TIFF 需 41.06s</span>
-      <strong>pip install zx-codec==1.0.0 · github.com/7owel/ZX-Codec</strong>
+      <strong>pip install zx-codec==1.0.1 · github.com/7owel/ZX-Codec</strong>
     </div>
   </div>
 

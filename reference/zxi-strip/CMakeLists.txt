@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(zxi_strip VERSION 1.0.0 LANGUAGES CXX)
+project(zxi_strip VERSION 1.0.1 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 if(MSVC)
@@ -34,6 +34,12 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" -B -X utf8
             "${CMAKE_CURRENT_SOURCE_DIR}/bench/check_depth_and_roi.py"
             --exe "$<TARGET_FILE:zxi_strip>" --standalone)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../samples/verify_samples.py")
+        add_test(NAME public-vectors-interop
+            COMMAND "${Python3_EXECUTABLE}" -B -X utf8
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../samples/verify_samples.py"
+                --cli "$<TARGET_FILE:zxi_strip>")
+    endif()
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/bench/profile_stripe.cpp")

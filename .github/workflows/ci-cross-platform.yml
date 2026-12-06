@@ -26,6 +26,9 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
       - name: Configure
         run: cmake -S reference/zxi-strip -B reference/zxi-strip/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON ${{ matrix.cmake_args }}
       - name: Build

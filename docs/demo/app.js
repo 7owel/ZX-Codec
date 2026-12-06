@@ -29,7 +29,39 @@ function status(key, warning = false, ...args) {
   $('status').classList.toggle('warning',warning);
 }
 
-function cause(error) { status(localizeError(error.message || String(error)), true); }
+function clearWorkspace() {
+  current = null;
+  sourceComposite = null;
+  tileViewport = undefined;
+  cachedLayers.clear();
+  solo = -1;
+  showPreview = false;
+  hdrPending = false;
+  for (const button of document.querySelectorAll('[data-sample]')) {
+    button.setAttribute('aria-pressed', false);
+  }
+  $('fileName').textContent = 'ZX Studio';
+  $('fileDetail').textContent = 'ZXI · ZXIL · ZXF · ZX-RAW · ZX-Photo';
+  $('layerPanel').hidden = true;
+  $('layers').replaceChildren();
+  $('hdrPanel').hidden = true;
+  $('tileTools').hidden = true;
+  $('rangeRead').hidden = true;
+  $('fileSize').textContent = '—';
+  say('fileRatio', 'File size');
+  $('sourceSize').textContent = '—';
+  $('encodeMs').textContent = '—';
+  $('decodeMs').textContent = '—';
+  $('pixelDiff').textContent = '—';
+  say('viewHint', 'Drag a file anywhere onto the studio.');
+  setImage(null, null);
+  readyControls(null);
+}
+
+function cause(error) {
+  if (error?.activeCleared) clearWorkspace();
+  status(localizeError(error.message || String(error)), true);
+}
 
 function canvas(width,height) {
   const result = document.createElement('canvas');
@@ -172,11 +204,17 @@ function telemetry(result) {
 function readyControls(result) {
   $('download').disabled = !result?.wire;
   const readOnly=Boolean(result?.doc || result?.hdr || result?.raw);
-  for (const button of modes) button.disabled = readOnly;
-  $('modeNote').hidden = !readOnly && !result?.adapted;
+  for (const button of modes) button.disabled = !result || readOnly;
+  const showNote = Boolean(readOnly || result?.adapted || result?.jpegSrgbBaseline);
+  $('modeNote').hidden = !showNote;
   $('encodePanel').hidden = readOnly;
-  say('modeNote',readOnly ? 'Open a PNG, JPEG, ZXI or ZX-Photo image to encode.' :
-    'High quality uses RGB8. Transparent areas are composited over white.');
+  if (readOnly) {
+    say('modeNote','Open a PNG, JPEG, ZXI or ZX-Photo image to encode.');
+  } else if (result?.adapted) {
+    say('modeNote','High quality uses RGB8. Transparent areas are composited over white.');
+  } else if (result?.jpegSrgbBaseline) {
+    say('modeNote','JPEG input is decoded to 8-bit sRGB before encoding; source ICC profiles are not preserved in the browser demo.');
+  }
 }
 
 function layerCanvas(doc, thumbnail) {
@@ -283,11 +321,16 @@ const hdrHints = {color:'Exposure and display curve affect this preview.',
 function hdrControls(result, after) {
   const isColor = after.kind === 'color';
   $('exposure').disabled = $('gamma').disabled = !isColor;
-  say('viewHint',hdrHints[after.kind] ?? 'Showing channel data.');
+  $('hdrAlpha').disabled = !isColor || !after.hasAlpha;
+  say('viewHint',after.allZeroAlphaWithRgb
+    ? 'Alpha channel is all zero; select Ignore Alpha to inspect underlying RGB.'
+    : (hdrHints[after.kind] ?? 'Showing channel data.'));
   const channel = result.hdr.aovs.find(a=>a.name===after.aov);
   const key = channel && aovNames.get(channel.name);
   const label=key ? {term:key} : after.aov;
-  if (after.previewScale < 1 && after.fullFrame) {
+  if (after.allZeroAlphaWithRgb) {
+    status('Alpha channel is all zero; select Ignore Alpha to inspect underlying RGB.',true);
+  } else if (after.previewScale < 1 && after.fullFrame) {
     status('Showing {0} · full frame {1} × {2}, preview {3} × {4}.',false,label,
       after.roi.w,after.roi.h,after.width,after.height);
   } else status('Showing {0}.',false,label);
@@ -303,7 +346,7 @@ async function refreshHdr() {
   }
   hdrBusy=true;
   try {
-    const after=await call('hdr',{aov:$('aov').selectedIndex,ev,gamma:$('gamma').value});
+    const after=await call('hdr',{aov:$('aov').selectedIndex,ev,gamma:$('gamma').value,alphaMode:$('hdrAlpha').value});
     if (serial!==sequence || step!==visibilityVersion) return;
     setImage(null,surface(after),true);
     telemetry({...result,after});
@@ -386,6 +429,7 @@ function display(result) {
     }));
     $('exposure').value=0;
     $('gamma').value='srgb';
+    $('hdrAlpha').value='auto';
     $('evValue').textContent='0.0 EV';
     setImage(null,surface(image));
     hdrControls(result,image);
@@ -417,11 +461,13 @@ function display(result) {
     setImage(null,sourceComposite);
     void refreshLayers();
   } else {
-    labels(result.before ? 'Input' : 'Decoded','Decoded');
+    labels(result.before ? (result.jpegSrgbBaseline ? 'Decoded JPEG (sRGB)' : 'Input') : 'Decoded','Decoded');
     setImage(surface(result.before),surface(result.after));
     say('viewHint',result.before ? 'Drag the divider or use the arrow keys.' : 'Select an output format to encode this image.');
     status(result.before
-      ? 'Drag another image anywhere to begin again. Files stay in your browser.'
+      ? (result.jpegSrgbBaseline
+        ? 'Comparing against browser-decoded 8-bit sRGB pixels from JPEG (source ICC not preserved).'
+        : 'Drag another image anywhere to begin again. Files stay in your browser.')
       : 'File decoded locally. Choose an output format to re-encode.');
   }
 }
@@ -436,8 +482,13 @@ async function open(file, serial = ++sequence) {
     const result = await call('open',{file,mode});
     if (serial === sequence) display(result);
   } catch (error) {
+    if (error?.activeCleared) {
+      current = undefined;
+      $('download').disabled = true;
+      for (const option of modes) option.disabled = true;
+    }
     if (serial === sequence) {
-      readyControls(current);
+      if (!error?.activeCleared) readyControls(current);
       cause(error);
     }
   }
@@ -463,7 +514,17 @@ for (const button of modes) button.onclick = async () => {
   try {
     const result = await call('encode',{mode});
     if (serial === sequence) display(result);
-  } catch (error) { if (serial === sequence) cause(error); }
+  } catch (error) {
+    if (error?.activeCleared) {
+      current = undefined;
+      $('download').disabled = true;
+      for (const option of modes) option.disabled = true;
+    }
+    if (serial === sequence) {
+      if (!error?.activeCleared) readyControls(current);
+      cause(error);
+    }
+  }
 };
 
 $('preview').onclick = () => {
@@ -471,7 +532,7 @@ $('preview').onclick = () => {
   showPreview = true;
   refreshLayers();
 };
-$('aov').onchange=$('gamma').onchange=refreshHdr;
+$('aov').onchange=$('gamma').onchange=$('hdrAlpha').onchange=refreshHdr;
 $('exposure').oninput=refreshHdr;
 function selectTileRegion(cx,cy) {
   const {width,height}=current.doc;

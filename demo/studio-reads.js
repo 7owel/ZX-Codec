@@ -124,7 +124,7 @@ export function studioReads({withMemory,alloc,words,take,engine,heap}) {
   };
 }
 
-export function hdrPreview(active, reads, selection, ev=0, region, gamma='srgb') {
+export function hdrPreview(active, reads, selection, ev=0, region, gamma='srgb', alphaMode='auto') {
   const start=performance.now(), {hdr,wire}=active;
   const picked=Number.isInteger(selection) ? hdr.aovs[selection] : hdr.aovs.find(a=>a.name===selection);
   const aov=picked ?? hdr.aovs[0];
@@ -153,8 +153,8 @@ export function hdrPreview(active, reads, selection, ev=0, region, gamma='srgb')
     cache.bytes+=packed.byteLength;
   }
   cache.planes.set(key,packed);
-  const after=displayHdr(packed,hdr.channels,target,aov,ev,gamma);
+  const after=displayHdr(packed,hdr.channels,target,aov,ev,gamma,alphaMode,hdr.alphaHint ?? null);
   const fullFrame=x===0 && y===0 && w===hdr.width && h===hdr.height;
   const previewScale=Math.min(target.w/w,target.h/h);
-  return {...after,roi,fullFrame,previewScale,aov:aov.name,kind:aov.kind,ms:performance.now()-start};
+  return {...after,roi,fullFrame,previewScale,aov:aov.name,kind:aov.kind,hasAlpha:aov.indices.length>=4,ms:performance.now()-start};
 }

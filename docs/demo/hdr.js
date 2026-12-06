@@ -2,6 +2,43 @@ import { half } from './zxil.js';
 
 const utf8 = new TextDecoder('utf-8', {ignoreBOM:true});
 
+function parseAttrs(bytes) {
+  const out = new Map();
+  if (!bytes || !bytes.length) return out;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 0;
+  while (at < bytes.length && bytes[at] !== 0) {
+    const nameEnd = bytes.indexOf(0, at);
+    if (nameEnd < 0) break;
+    const name = utf8.decode(bytes.subarray(at, nameEnd)).toLowerCase();
+    const typeEnd = bytes.indexOf(0, nameEnd + 1);
+    if (typeEnd < 0 || typeEnd + 5 > bytes.length) break;
+    const type = utf8.decode(bytes.subarray(nameEnd + 1, typeEnd)).toLowerCase();
+    const size = view.getUint32(typeEnd + 1, true);
+    const valStart = typeEnd + 5;
+    if (valStart + size > bytes.length) break;
+    if (type === 'string') {
+      out.set(name, utf8.decode(bytes.subarray(valStart, valStart + size)).toLowerCase());
+    } else if (type === 'int' && size === 4) {
+      out.set(name, view.getInt32(valStart, true));
+    }
+    at = valStart + size;
+  }
+  return out;
+}
+
+function detectAlphaHint(attrs) {
+  const map = parseAttrs(attrs);
+  const raw = map.get('alphamode') ?? map.get('alpha_mode') ?? map.get('zx.alpha_mode');
+  if (typeof raw === 'string') {
+    if (raw.includes('straight') || raw.includes('unassociated')) return 'straight';
+    if (raw.includes('premultiplied') || raw.includes('associated')) return 'premultiplied';
+  }
+  const unassoc = map.get('oiio:unassociatedalpha');
+  if (unassoc === 1 || unassoc === '1' || unassoc === 'true') return 'straight';
+  return null;
+}
+
 export function hdrInfo(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const [width,height,x,y,displayX,displayY,displayWidth,displayHeight] =
@@ -66,7 +103,8 @@ export function hdrInfo(bytes) {
     if (!named.has(index)) aovs.push({name:channels[index].name, indices:[index],
       kind:channels[index].type===0?'id':'data'});
   }
-  return {width,height,x,y,displayX,displayY,displayWidth,displayHeight,channels,attrs,aovs};
+  const alphaHint = detectAlphaHint(attrs);
+  return {width,height,x,y,displayX,displayY,displayWidth,displayHeight,channels,attrs,aovs,alphaHint};
 }
 
 const clamp = value => Number.isNaN(value) ? 0 : Math.min(1, Math.max(0, value));
@@ -145,12 +183,14 @@ function contains(count, test) {
   return false;
 }
 
-export function displayHdr(packed, channels, roi, aov, ev, gamma='srgb') {
+export function displayHdr(packed, channels, roi, aov, ev, gamma='srgb', alphaMode='auto', alphaHint=null) {
   const {w:width,h:height} = roi, count = width*height;
   const pixels = new Uint8ClampedArray(count*4);
   const [r,g,b,a] = planeReaders(packed, channels, aov.indices, count);
   let depthRange;
   let alpha = 0;
+  let resolvedAlphaMode = a ? alphaMode : 'none';
+  let allZeroAlphaWithRgb = false;
   if (aov.kind === 'color') {
     const gain = 2**Math.max(-6, Math.min(6, Number.isFinite(ev)?ev:0));
     const mode = gamma==='rec709' ? 'rec709' : 'srgb';
@@ -161,19 +201,55 @@ export function displayHdr(packed, channels, roi, aov, ev, gamma='srgb') {
       // Retain the exact piecewise curve close to its toe.
       return v < 0.024 ? 255*curve(v) : table[Math.round(v*tableScale)];
     }
-    // Some legacy renders include an unused, zero-filled A plane alongside
-    // visible RGB. Preserve those colors and show that plane in Alpha.
-    const coveragePlane = a && (contains(count,index => a(index)>0) ||
-      !contains(count,index => r(index)>0 || g(index)>0 || b(index)>0)) ? a : null;
-    alpha = coveragePlane ? 2 : 0;
-    for (let index = 0, out = 0; index < count; index++, out += 4) {
-      const coverage = coveragePlane ? clamp(coveragePlane(index)) : 1;
-      if (coverage === 0) continue;
-      const exposure = gain/coverage;
-      pixels[out] = display(r(index)*exposure);
-      pixels[out+1] = display(g(index)*exposure);
-      pixels[out+2] = display(b(index)*exposure);
-      pixels[out+3] = coverage*255;
+    if (!a || alphaMode === 'ignore') {
+      resolvedAlphaMode = a ? 'ignore' : 'none';
+      alpha = 0;
+      for (let index = 0, out = 0; index < count; index++, out += 4) {
+        pixels[out] = display(r(index)*gain);
+        pixels[out+1] = display(g(index)*gain);
+        pixels[out+2] = display(b(index)*gain);
+        pixels[out+3] = 255;
+      }
+    } else {
+      let hasPositiveAlpha = false;
+      let hasVisibleRgb = false;
+      let straightVotes = 0;
+      let premulVotes = 0;
+      const stride = Math.max(1, Math.floor(count/16384));
+      for (let index = 0; index < count; index += stride) {
+        const av = clamp(a(index));
+        const rv = r(index), gv = g(index), bv = b(index);
+        if (av > 0) hasPositiveAlpha = true;
+        if (rv > 0 || gv > 0 || bv > 0) hasVisibleRgb = true;
+        if (alphaMode === 'auto' && !alphaHint && av > 0.005 && av < 0.995) {
+          const peak = Math.max(rv, gv, bv);
+          if (peak > av * 1.05 && peak <= 1.001) straightVotes++;
+          else if (peak > 0.001 && peak <= av * 1.05) premulVotes++;
+        }
+      }
+      if (!hasPositiveAlpha && stride > 1) hasPositiveAlpha = contains(count, index => a(index) > 0);
+      if (!hasVisibleRgb && stride > 1) hasVisibleRgb = contains(count, index => r(index) > 0 || g(index) > 0 || b(index) > 0);
+      allZeroAlphaWithRgb = !hasPositiveAlpha && hasVisibleRgb;
+      if (alphaMode === 'straight' || alphaMode === 'premultiplied') {
+        resolvedAlphaMode = alphaMode;
+      } else if (alphaHint === 'straight' || alphaHint === 'premultiplied') {
+        resolvedAlphaMode = alphaHint;
+      } else {
+        // Without explicit alpha association metadata, default conservatively to
+        // straight alpha so unassociated HDR/ComfyUI pixels are never brightened.
+        resolvedAlphaMode = 'straight';
+      }
+      alpha = 2;
+      const unpremultiply = resolvedAlphaMode === 'premultiplied';
+      for (let index = 0, out = 0; index < count; index++, out += 4) {
+        const coverage = clamp(a(index));
+        if (coverage === 0) continue;
+        const exposure = unpremultiply ? gain/coverage : gain;
+        pixels[out] = display(r(index)*exposure);
+        pixels[out+1] = display(g(index)*exposure);
+        pixels[out+2] = display(b(index)*exposure);
+        pixels[out+3] = Math.round(coverage*255);
+      }
     }
   } else if (aov.kind === 'alpha') {
     alpha = 2;
@@ -218,6 +294,6 @@ export function displayHdr(packed, channels, roi, aov, ev, gamma='srgb') {
       pixels[out+3] = 255;
     }
   }
-  return {width,height,channels:4,depth:8,alpha,
+  return {width,height,channels:4,depth:8,alpha,alphaMode:resolvedAlphaMode,allZeroAlphaWithRgb,
     primaries:0,format:6,pixels:new Uint8Array(pixels.buffer),icc:new Uint8Array(),depthRange};
 }

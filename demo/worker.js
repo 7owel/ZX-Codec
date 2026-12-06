@@ -91,6 +91,7 @@ function withMemory(task) {
     // Wasm error exits bypass C++ unwinding. The whole heap is discarded.
     engine = null;
     active = null;
+    if (error && typeof error === 'object') error.activeCleared = true;
     throw error;
   } finally {
     if (engine) for (const ptr of allocated) engine.zx_free(ptr);
@@ -153,7 +154,7 @@ async function decodeJpeg(bytes) {
     for (let j = 0, i = 0; i < rgba.length; i += 4, j += 3) {
       pixels[j] = rgba[i]; pixels[j+1] = rgba[i+1]; pixels[j+2] = rgba[i+2];
     }
-    return {width,height,channels:3,depth:8,pixels,icc:empty,primaries:0,alpha:0};
+    return {width,height,channels:3,depth:8,pixels,icc:empty,primaries:0,alpha:0,jpegSrgbBaseline:true};
   } finally { frame.close(); }
 }
 
@@ -196,7 +197,8 @@ function roundtrip(mode, selected = active) {
   const result = decode(bytes);
   const stats = diff(input,result);
   return {name:selected.name,sourceBytes:selected.size,before:input,after:result,wire:bytes,encodeMs:ms,stats,
-    adapted:mode === 'photo' && input !== selected.source};
+    adapted:mode === 'photo' && input !== selected.source,
+    jpegSrgbBaseline:Boolean(selected.source.jpegSrgbBaseline)};
 }
 
 const reads=studioReads({withMemory,alloc,words,take,engine:()=>engine,heap});
@@ -276,7 +278,7 @@ globalThis.onmessage = ({data}) => {
         result=await renderV2(active.tiled,data,reads.tile);
         transfer.push(result.pixels.buffer);
       } else if (type==='hdr' && active?.hdr) {
-        result=hdrPreview(active,reads,data.aov,data.ev,data.roi,data.gamma);
+        result=hdrPreview(active,reads,data.aov,data.ev,data.roi,data.gamma,data.alphaMode ?? 'auto');
         transfer.push(result.pixels.buffer);
       } else if (type==='hdr-values' && active?.hdr) {
         result=reads.hdr(active.wire,data.roi,data.channels);
@@ -295,7 +297,7 @@ globalThis.onmessage = ({data}) => {
       if (!engine && module) {
         try { await boot(); } catch { /* The next request can retry initialization. */ }
       }
-      postMessage({id,error:error.message,generations});
+      postMessage({id,error:error.message,activeCleared:Boolean(error?.activeCleared),generations});
     }
   });
 };

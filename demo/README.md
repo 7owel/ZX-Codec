@@ -18,7 +18,7 @@ Open the address printed in the terminal. Select **Open file** or drag an image 
 | --- | --- |
 | PNG, JPEG, ZXI | Open an image, compare pixels and save it as lossless ZXI or lossy ZX Photo. |
 | ZXIL v1/v2 | View the embedded composite, toggle layers or pan the full-resolution tile region with the arrow keys. |
-| ZXF1/ZXF2 | Inspect the composite, depth, normal and alpha planes. Set exposure from −6 to +6 EV and choose the sRGB or Rec. 709 display curve. |
+| ZXF1/ZXF2 | Inspect the composite, depth, normal and alpha planes. Set exposure from −6 to +6 EV, choose sRGB or Rec. 709, and switch Alpha mode (Auto / Straight / Premultiplied / Ignore Alpha). |
 | ZX RAW | View the oriented half-resolution RGB preview for supported sensor files. |
 | ZX Photo | Open ZXP1 or ZXL2 pictures and compare pixels with the 4× loupe. |
 

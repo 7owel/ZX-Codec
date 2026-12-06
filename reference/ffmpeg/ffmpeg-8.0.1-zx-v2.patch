@@ -138,17 +138,21 @@
  
 --- /dev/null
 +++ b/libavcodec/libzxv1enc.c
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,119 @@
 +/* ZXV1 lossless all-intra video encoder through libzxv1 ABI 1. */
 +
++#include <stddef.h>
++#include "libavutil/opt.h"
 +#include "codec_internal.h"
 +#include "encode.h"
 +#include "zxv1.h"
 +
 +typedef struct LibZXV1Encoder {
++    const AVClass *class;
 +    zxv1_video video;
 +    uint8_t *raw;
 +    size_t raw_size;
++    char *alpha_mode;
 +} LibZXV1Encoder;
 +
 +static av_cold int libzxv1_encode_init(AVCodecContext *avctx)
@@ -160,7 +164,8 @@
 +        return ret;
 +    ret = ff_zxv1_video(&s->video, avctx->width, avctx->height, avctx->time_base,
 +                        avctx->pix_fmt, avctx->color_range, avctx->color_primaries,
-+                        avctx->color_trc, avctx->colorspace, avctx->chroma_sample_location, NULL, 0);
++                        avctx->color_trc, avctx->colorspace, avctx->chroma_sample_location,
++                        s->alpha_mode, NULL, 0);
 +    if (ret < 0)
 +        return ret;
 +    ret = ff_zxv1_error(avctx, zxv1_frame_size(&s->video, &s->raw_size));
@@ -221,12 +226,27 @@
 +    AV_PIX_FMT_NONE,
 +};
 +
++static const AVOption libzxv1_options[] = {
++    { "zxv1_alpha_mode", "ZXV1 alpha mode (auto, straight, premultiplied, unknown, none)",
++      offsetof(LibZXV1Encoder, alpha_mode), AV_OPT_TYPE_STRING, { .str = "auto" }, 0, 0,
++      AV_OPT_FLAG_VIDEO_PARAM | AV_OPT_FLAG_ENCODING_PARAM },
++    { NULL },
++};
++
++static const AVClass libzxv1_encoder_class = {
++    .class_name = "libzxv1",
++    .item_name  = av_default_item_name,
++    .option     = libzxv1_options,
++    .version    = LIBAVUTIL_VERSION_INT,
++};
++
 +const FFCodec ff_libzxv1_encoder = {
 +    .p.name           = "libzxv1",
 +    CODEC_LONG_NAME("ZXV1 lossless all-intra video (libzxv1)"),
 +    .p.type           = AVMEDIA_TYPE_VIDEO,
 +    .p.id             = AV_CODEC_ID_ZXV1,
 +    .p.wrapper_name   = "libzxv1",
++    .p.priv_class     = &libzxv1_encoder_class,
 +#ifdef CODEC_PIXFMTS_ARRAY
 +    CODEC_PIXFMTS_ARRAY(libzxv1_pix_fmts),
 +#else
@@ -240,9 +260,10 @@
 +};
 --- /dev/null
 +++ b/libavcodec/libzxv1dec.c
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,88 @@
 +/* ZXV1 all-intra video decoder through libzxv1 ABI 1. */
 +
++#include "libavutil/dict.h"
 +#include "codec_internal.h"
 +#include "decode.h"
 +#include "zxv1.h"
@@ -266,7 +287,7 @@
 +    ret = ff_zxv1_video(&s->video, avctx->width, avctx->height, tb,
 +                        avctx->pix_fmt, avctx->color_range, avctx->color_primaries,
 +                        avctx->color_trc, avctx->colorspace, avctx->chroma_sample_location,
-+                        avctx->extradata, avctx->extradata_size);
++                        NULL, avctx->extradata, avctx->extradata_size);
 +    if (ret < 0)
 +        return ret;
 +    avctx->pix_fmt = av_get_pix_fmt(s->video.pix_fmt);
@@ -298,6 +319,8 @@
 +                                               s->raw_size, &rows, av_clip(avctx->thread_count, 1, 4)));
 +    if (ret < 0)
 +        return ret;
++    if ((ret = av_dict_set(&frame->metadata, "zxv1_alpha_mode", s->video.alpha_mode, 0)) < 0)
++        return ret;
 +    frame->pict_type = AV_PICTURE_TYPE_I;
 +    frame->flags |= AV_FRAME_FLAG_KEY;
 +    frame->pts = pkt->pts;
@@ -328,7 +351,7 @@
 +};
 --- /dev/null
 +++ b/libavcodec/zxv1.h
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,186 @@
 +/* Shared ZXV1 codec description and ZX Core video SDK helpers. */
 +#ifndef AVCODEC_ZXV1_H
 +#define AVCODEC_ZXV1_H
@@ -411,16 +434,42 @@
 +
 +static inline void ff_zxv1_set_tag(char *dst, const char *src)
 +{
++    memset(dst, 0, ZXV1_TAG_BYTES);
 +    av_strlcpy(dst, src ? src : "unknown", ZXV1_TAG_BYTES);
++}
++
++static inline int ff_zxv1_resolve_alpha(const AVPixFmtDescriptor *desc, const char *override_mode,
++                                        const char **out_tag)
++{
++    int has_alpha = (desc->flags & AV_PIX_FMT_FLAG_ALPHA) != 0;
++    if (!override_mode || !override_mode[0] || !strcmp(override_mode, "auto")) {
++        *out_tag = has_alpha ? "straight" : "none";
++        return 0;
++    }
++    if (has_alpha) {
++        if (!strcmp(override_mode, "straight") || !strcmp(override_mode, "premultiplied") ||
++            !strcmp(override_mode, "unknown")) {
++            *out_tag = override_mode;
++            return 0;
++        }
++        return AVERROR(EINVAL);
++    }
++    if (!strcmp(override_mode, "none") || !strcmp(override_mode, "unknown")) {
++        *out_tag = override_mode;
++        return 0;
++    }
++    return AVERROR(EINVAL);
 +}
 +
 +static inline int ff_zxv1_video(zxv1_video *v, int width, int height, AVRational time_base,
 +                               enum AVPixelFormat fmt, enum AVColorRange range,
 +                               enum AVColorPrimaries primaries, enum AVColorTransferCharacteristic trc,
 +                               enum AVColorSpace space, enum AVChromaLocation chroma,
-+                               const uint8_t *extra, int extra_size)
++                               const char *alpha_override, const uint8_t *extra, int extra_size)
 +{
 +    const AVPixFmtDescriptor *desc;
++    const char *alpha_tag = NULL;
++    int ret;
 +    if (width <= 0 || height <= 0 || time_base.num <= 0 || time_base.den <= 0)
 +        return AVERROR(EINVAL);
 +    memset(v, 0, sizeof(*v));
@@ -429,21 +478,34 @@
 +    v->time_num = time_base.num;
 +    v->time_den = time_base.den;
 +    if (extra_size) {
-+        if (extra_size != ZXV1_EXTRA_BYTES || ff_zxv1_load_tags(v, extra) < 0 ||
-+            (fmt != AV_PIX_FMT_NONE && av_get_pix_fmt(v->pix_fmt) != fmt))
++        enum AVPixelFormat parsed_fmt;
++        if (extra_size != ZXV1_EXTRA_BYTES || ff_zxv1_load_tags(v, extra) < 0)
 +            return AVERROR_INVALIDDATA;
++        parsed_fmt = av_get_pix_fmt(v->pix_fmt);
++        if (fmt != AV_PIX_FMT_NONE && parsed_fmt != fmt)
++            return AVERROR_INVALIDDATA;
++        if (alpha_override && alpha_override[0] && strcmp(alpha_override, "auto")) {
++            desc = av_pix_fmt_desc_get(parsed_fmt);
++            if (!desc)
++                return AVERROR_INVALIDDATA;
++            if ((ret = ff_zxv1_resolve_alpha(desc, alpha_override, &alpha_tag)) < 0)
++                return ret;
++            ff_zxv1_set_tag(v->alpha_mode, alpha_tag);
++        }
 +        return 0;
 +    }
 +    desc = av_pix_fmt_desc_get(fmt);
 +    if (!desc)
 +        return AVERROR(EINVAL);
++    if ((ret = ff_zxv1_resolve_alpha(desc, alpha_override, &alpha_tag)) < 0)
++        return ret;
 +    ff_zxv1_set_tag(v->pix_fmt, av_get_pix_fmt_name(fmt));
 +    ff_zxv1_set_tag(v->color_range, av_color_range_name(range));
 +    ff_zxv1_set_tag(v->color_primaries, av_color_primaries_name(primaries));
 +    ff_zxv1_set_tag(v->color_transfer, av_color_transfer_name(trc));
 +    ff_zxv1_set_tag(v->color_space, av_color_space_name(space));
 +    ff_zxv1_set_tag(v->chroma_location, av_chroma_location_name(chroma));
-+    ff_zxv1_set_tag(v->alpha_mode, desc->flags & AV_PIX_FMT_FLAG_ALPHA ? "straight" : "none");
++    ff_zxv1_set_tag(v->alpha_mode, alpha_tag);
 +    return 0;
 +}
 +
@@ -531,7 +593,7 @@
 +#endif
 --- /dev/null
 +++ b/libavformat/zxv1enc.c
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,443 @@
 +/* ZXV1 Intermediate v1 muxer. Spool compressed packets until the index is known. */
 +
 +#include "config.h"
@@ -547,9 +609,11 @@
 +#include <unistd.h>
 +#endif
 +
++#include <stddef.h>
 +#include "libavutil/channel_layout.h"
 +#include "libavutil/dict.h"
 +#include "libavutil/file_open.h"
++#include "libavutil/opt.h"
 +#include "libavutil/random_seed.h"
 +#include "mux.h"
 +#include "os_support.h"
@@ -570,6 +634,8 @@
 +} ZXV1PcmOutput;
 +
 +typedef struct ZXV1Muxer {
++    const AVClass *class;
++    char *alpha_mode;
 +    ZXV1Spool video_spool;
 +    ZXV1IndexEntry *index;
 +    size_t count, index_capacity;
@@ -710,9 +776,26 @@
 +        if (p->codec_type == AVMEDIA_TYPE_VIDEO && p->codec_id == AV_CODEC_ID_ZXV1 &&
 +            m->video_stream < 0) {
 +            m->video_stream = i;
++            const AVDictionaryEntry *alpha_tag = av_dict_get(st->metadata, "zxv1_alpha_mode", NULL, 0);
++            const char *alpha_override = NULL;
++            if (m->alpha_mode && m->alpha_mode[0] && strcmp(m->alpha_mode, "auto")) {
++                alpha_override = m->alpha_mode;
++            } else if (alpha_tag && alpha_tag->value && alpha_tag->value[0]) {
++                if (!p->extradata_size) {
++                    alpha_override = alpha_tag->value;
++                } else if (p->extradata_size == ZXV1_EXTRA_BYTES) {
++                    const AVPixFmtDescriptor *pdesc = av_pix_fmt_desc_get(p->format);
++                    const char *def_alpha = (pdesc && (pdesc->flags & AV_PIX_FMT_FLAG_ALPHA)) ? "straight" : "none";
++                    const char *ext_alpha = (const char *)(p->extradata + 6 * ZXV1_TAG_BYTES);
++                    const char *checked = NULL;
++                    if (pdesc && !strncmp(ext_alpha, def_alpha, ZXV1_TAG_BYTES) &&
++                        ff_zxv1_resolve_alpha(pdesc, alpha_tag->value, &checked) == 0)
++                        alpha_override = checked;
++                }
++            }
 +            ret = ff_zxv1_video(&m->video, p->width, p->height, st->time_base, p->format,
 +                                p->color_range, p->color_primaries, p->color_trc, p->color_space,
-+                                p->chroma_location, p->extradata, p->extradata_size);
++                                p->chroma_location, alpha_override, p->extradata, p->extradata_size);
 +            if (ret < 0)
 +                return ret;
 +            if ((ret = ff_zxv1_error(s, zxv1_frame_size(&m->video, &m->frame_bytes))) < 0)
@@ -925,8 +1008,23 @@
 +    return id == AV_CODEC_ID_ZXV1 || id == AV_CODEC_ID_PCM_S16LE || id == AV_CODEC_ID_PCM_S24LE;
 +}
 +
++static const AVOption zxv1_muxer_options[] = {
++    { "zxv1_alpha_mode", "Override ZXV1 header alpha mode (auto, straight, premultiplied, unknown, none)",
++      offsetof(ZXV1Muxer, alpha_mode), AV_OPT_TYPE_STRING, { .str = "auto" }, 0, 0,
++      AV_OPT_FLAG_ENCODING_PARAM },
++    { NULL },
++};
++
++static const AVClass zxv1_muxer_class = {
++    .class_name = "zxv1 muxer",
++    .item_name  = av_default_item_name,
++    .option     = zxv1_muxer_options,
++    .version    = LIBAVUTIL_VERSION_INT,
++};
++
 +const FFOutputFormat ff_zxv1_muxer = {
 +    .p.name         = "zxv1",
++    .p.priv_class   = &zxv1_muxer_class,
 +    .p.long_name    = NULL_IF_CONFIG_SMALL("ZXV1 intermediate"),
 +    .p.extensions   = "zxv1",
 +    .p.video_codec  = AV_CODEC_ID_ZXV1,

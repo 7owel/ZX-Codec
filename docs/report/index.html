@@ -308,7 +308,7 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
   <span><strong>ZX Codec 1.0 Technical Report</strong></span>
   <span class="bar-right">
     <a href="zh.html" hreflang="zh-CN" class="lang-link">简体中文</a>
-    <span class="tag">RELEASE v1.0.0</span>
+    <span class="tag">RELEASE v1.0.1</span>
   </span>
 </div>
 
@@ -323,7 +323,7 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
       <div class="lead">Bitstream specifications, four-platform Python wheels, and independent integrations for nine creative applications.</div>
       <div class="meta-grid">
         <div><strong>Author:</strong> Xie Zheng (7owel) with AI Co-Engineering</div>
-        <div><strong>Release:</strong> v1.0.0 (4-Platform PyPI + Windows Suite)</div>
+        <div><strong>Release:</strong> v1.0.1 (4-Platform PyPI + Windows Suite)</div>
         <div><strong>Repository:</strong> <a href="https://github.com/7owel/ZX-Codec">https://github.com/7owel/ZX-Codec</a></div>
         <div><strong>Web Demo:</strong> <a href="https://7owel.github.io/ZX-Codec/demo/">https://7owel.github.io/ZX-Codec/demo/</a></div>
       </div>
@@ -332,14 +332,14 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
     <div class="abstract">
       <div class="abstract-lbl">Abstract</div>
       <p>
-        <strong>ZX Codec 1.0</strong> provides lossless image and channel coding (<code>ZXI</code>, <code>ZXIL</code>, <code>ZXF2</code>), Bayer sensor archiving (<code>ZX-RAW</code>), all-intra video (<code>ZXV1</code>), and lossy <code>ZX-Photo</code> previews. Image loading costs depend on container layout, compression mode, and reader. Channel packets allow selective reads of 3D render passes, while independently coded frames support random access for multi-camera training. <code>Straight16</code> preserves the supplied RGB(A) samples, including RGB under zero alpha. The photographic <code>Grade444</code> pans differed from their source photographs. The ALOHA comparisons used the original AV1 decoder output as the reference. The report covers compatibility on four platforms and measures performance separately on a shared A100 and a local RTX 5080.
+        <strong>ZX Codec 1.0</strong> provides lossless image and channel coding (<code>ZXI</code>, <code>ZXIL</code>, <code>ZXF2</code>), Bayer sensor archiving (<code>ZX-RAW</code>), all-intra video (<code>ZXV1</code>), and lossy <code>ZX-Photo</code> previews. Image loading costs depend on container layout, compression mode, and reader. Channel packets allow selective reads of 3D render passes, while independently coded frames support random access for multi-camera training. <code>Straight16</code> preserves the supplied RGB(A) samples, including RGB under zero alpha. The photographic <code>Grade444</code> pans differed from their source photographs. The ALOHA comparisons used the original AV1 decoder output as the reference. The report covers compatibility on four platform/architecture targets and measures performance separately on a shared A100 (historical 0.6.0 build) and a local RTX 5080 (1.0.0 runtime, byte-identical native library in 1.0.1).
       </p>
     </div>
 
     <div class="kpi-row">
       <div class="kpi-box">
         <div class="k-val">3.1×–9.9×</div>
-        <div class="k-desc">Shared A100, 8 threads, synthetic depth + normals (3.1× EXR Zstd, 9.9× EXR ZIP)</div>
+        <div class="k-desc">Shared A100 (historical 0.6.0), 8 threads, synthetic depth + normals (3.1× EXR Zstd, 9.9× EXR ZIP)</div>
       </div>
       <div class="kpi-box">
         <div class="k-val">-94.98%</div>
@@ -397,7 +397,7 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
 
     <h2 style="margin-top:2px;"><span class="sec-num">02</span>Six-Format Architecture &amp; Core Primitives</h2>
     <p>
-      Published bitstream specifications cover <code>ZXI</code>, base layered <code>ZXIL</code>, <code>ZXV1</code>, and <code>ZX-Photo</code>. The 27 distinct Windows PE binaries checked had empty static TLS directories.
+      Published bitstream specifications cover <code>ZXI</code>, layered <code>ZXIL</code> (v1 and v2), <code>ZXV1</code>, and <code>ZX-Photo</code>. All checked Windows PE binaries had empty static TLS directories.
     </p>
 
     <!-- Full-Width Figure 1 -->
@@ -491,23 +491,23 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
 
     <h2 style="margin:1px 0 4px 0;"><span class="sec-num">03</span>Platform Compatibility, Cloud &amp; Workstation Benchmarks</h2>
     <p style="margin-bottom:5px;font-size:8.4pt;line-height:1.42;">
-      Four wheels cover Windows x64, Linux x86-64, Linux ARM64, and macOS ARM64. Apple M2 Pro, Arm Neoverse-N2, AMD EPYC 7763, and Intel Xeon Platinum 8573C passed four-process <code>spawn</code> decoding. The three non-Windows runners also passed <code>fork</code>. Both x64 runners passed forced baseline dispatch. Separate performance runs used a shared A100 and a local RTX 5080. Each timed local run or batch began with CPU load &lt;20%, <code>nvidia-smi</code> GPU utilization ≤25%, and decoder utilization ≤5%. RTX training steps include loading, transfer, forward and backward passes, model update, and CUDA synchronization. The tested backends matched stepwise losses within each RTX training workload.
+      Four wheels cover Windows x64, Linux x86-64, Linux ARM64, and macOS ARM64 (1.0.1 reuses the byte-identical 1.0.0 native libraries). Pre-release private hosted validation on Apple M2 Pro, Arm Neoverse-N2, AMD EPYC 7763, and Intel Xeon Platinum 8573C passed four-process <code>spawn</code> decoding (plus <code>fork</code> on non-Windows and forced baseline dispatch on x64). Separate performance runs used a shared A100 (historical 0.6.0 Linux build; not byte-identical to 1.0.x, pending same-protocol 1.0.x re-run) and a local RTX 5080 (1.0.0 runtime). Each timed local run or batch began with CPU load &lt;20%, <code>nvidia-smi</code> GPU utilization ≤25%, and decoder utilization ≤5%. RTX training steps include loading, transfer, forward and backward passes, model update, and CUDA synchronization. The tested backends matched stepwise losses within each RTX training workload.
     </p>
 
     <div class="table-scroll" role="region" aria-label="Benchmark comparisons" tabindex="0">
     <table class="bench-tbl">
       <thead>
-        <tr><th style="width:28%">Workload &amp; Hardware</th><th style="width:23%">ZX Codec 1.0</th><th style="width:24%">Listed Baselines</th><th style="width:25%">Measured Delta</th></tr>
+        <tr><th style="width:28%">Workload, Hardware &amp; Build</th><th style="width:23%">ZX Codec</th><th style="width:24%">Listed Baselines</th><th style="width:25%">Measured Delta</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Shared A100-40GB (12 Xeon vCPUs)</strong><br>12 regions of 224², one synthetic 4K 11-channel plate, Z + three normals</td>
+          <td><strong>Shared A100-40GB (historical 0.6.0)</strong><br>12 regions of 224², one synthetic 4K 11-channel plate, Z + three normals</td>
           <td><span class="mono-b">ZXF2 345.1 crops/s</span><br>99.16 crops/s at 1 thread</td>
           <td>EXR Zstd 112.5, ZIP 35.0 crops/s<br>NPY 869.20 crops/s at 1 thread</td>
-          <td><span class="pill-win">3.1× EXR Zstd</span> <span class="pill-win">9.9× EXR ZIP</span><br>8 decode threads</td>
+          <td><span class="pill-win">3.1× EXR Zstd</span> <span class="pill-win">9.9× EXR ZIP</span><br>8 decode threads (0.6.0 build)</td>
         </tr>
         <tr>
-          <td><strong>Shared A100-40GB</strong><br>12 synthetic 4K frames per view, two views repeated over 100 steps</td>
+          <td><strong>Shared A100-40GB (historical 0.6.0)</strong><br>12 synthetic 4K frames per view, two views repeated over 100 steps</td>
           <td><span class="mono-b">ZXV1 11.50 steps/s</span></td>
           <td>HEVC GOP8, steps/s<br>Host-routed NVDEC 1.05<br>PyAV (4 threads) 0.44</td>
           <td><span class="pill-win">10.9× NVDEC</span> <span class="pill-win">26.4× PyAV</span></td>
@@ -549,7 +549,7 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
           <td><span class="pill-win">14.8× PNG · 44.2× TIFF save</span><br>Flat 43.4% / 46.6% smaller<br>8K High 40.6% smaller</td>
         </tr>
         <tr>
-          <td><strong>Host integration checks</strong><br>AE 2025 live import<br>Resolve SDK, 120 preloaded 4K frames</td>
+          <td><strong>Host integration checks (1.0.0)</strong><br>AE 2025 import (1080p30 + 1 PCM)<br>Resolve SDK, 120 preloaded 4K frames</td>
           <td>AE imported 7/7 fixture types<br>SDK <span class="mono-b">607.39–1,173.13 ms</span></td>
           <td>SDK from plug-in open to native file close</td>
           <td><span class="pill-win">197.6 fps</span> Edit 4:2:2<br>Three-run median</td>
@@ -567,7 +567,7 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
         <div><dt>PS 2026 201.3 MP flat save</dt><dd>14.8× PNG-6 · 44.2× TIFF-ZIP</dd></div>
         <div><dt>ZXIL Fast 1T warm crop</dt><dd>7.85× libtiff 4.7.1</dd></div>
         <div><dt>RTX 5080 three-view full step</dt><dd>6.46× PyAV GOP1 · 17.21× host-routed NVDEC GOP1</dd></div>
-        <div><dt>A100 selective reads (8 threads)</dt><dd>3.1× EXR Zstd · 9.9× EXR ZIP</dd></div>
+        <div><dt>A100 selective reads (0.6.0, 8T)</dt><dd>3.1× EXR Zstd · 9.9× EXR ZIP</dd></div>
       </dl>
       <div class="fig-cap">Figure 2 · Flat-image saves, persistent crops, three-view training steps, and selective channel reads</div>
     </div>
@@ -617,20 +617,20 @@ table.bench-tbl td { padding: 3.5px 5.5px; line-height: 1.29; }
       <li><strong>Photoshop and video storage.</strong> On the 840×1080 five-layer sample, ZXIL High saved in 652 ms vs 95 ms for PSD and used 91.0% less space. For 2,800 ALOHA frames, the lossy AV1 source occupied 17.2 MB. Lossless recodes of its decoded planes used 244.0 MB (ZXV1) and 360.1 MB (HEVC GOP1).</li>
       <li><strong>Historical Bayer and grain results.</strong> ZX-RAW Bayer payloads were smaller than JPEG XL e7 on 17/17 DNGs. In a separate four-core test on the 13 primary samples, median decode times per image summed to 0.910 s for Compact vs 4.050 s for JPEG XL 0.13.0 e7 including phase conversion (4.45×). On the grain plate, ZXF2 was 6.45% smaller than EXR ZIP and about 0.14% smaller than HTJ2K256.</li>
       <li><strong>Test coverage.</strong> On shared cloud hardware, native libtiff read mixed-size crops faster than ZXIL. Creative desktop plug-ins target Windows x64. Authenticated S3 billing and multi-hour 4K runs remain untested.</li>
-      <li><strong>Open-core license.</strong> The published specs, test vectors, C++20 stripe reference, FFmpeg patch, and benchmark code use <strong>Apache-2.0</strong>. Wheels and desktop tools are free. The multicore production engine is closed-source.</li>
+      <li><strong>Open-core license.</strong> The published specs (including ZXIL v2), test vectors, C++20 stripe reference, FFmpeg bridge, and ComfyUI scripts use <strong>Apache-2.0</strong>. Prebuilt wheels and desktop tools are free closed-source binaries (see <code>docs/distribution.md</code>).</li>
     </ul>
 
     <h2><span class="sec-num">06</span>Install, Links &amp; Citation</h2>
     <div class="code-lbl">Install (Windows / Linux / macOS · Python 3.10+)</div>
-    <pre class="code-block">python -m pip install zx-codec==1.0.0</pre>
+    <pre class="code-block">python -m pip install zx-codec==1.0.1</pre>
     <div class="ref-links">
-      <a href="https://github.com/7owel/ZX-Codec">GitHub repository</a> · <a href="https://7owel.github.io/ZX-Codec/demo/">Web demo</a> · <a href="https://github.com/7owel/ZX-Codec/blob/v1.0.0/docs/BENCHMARKS.md">Benchmark conditions</a> · <a href="https://github.com/7owel/ZX-Codec/releases/download/v1.0.0/ZX-A100-Industry-Benchmark-v1.ipynb">A100 notebook</a>
+      <a href="https://github.com/7owel/ZX-Codec">GitHub repository</a> · <a href="https://7owel.github.io/ZX-Codec/demo/">Web demo</a> · <a href="https://github.com/7owel/ZX-Codec/blob/v1.0.1/docs/BENCHMARKS.md">Benchmark conditions</a> · <a href="https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/ZX-A100-Industry-Benchmark-v1.ipynb">A100 notebook</a>
     </div>
     <div class="code-lbl">Cite (BibTeX)</div>
     <pre class="code-block">@techreport{xie2026zxcodec,
   title  = {ZX Codec 1.0: Lossless Image and Channel Coding and All-Intra Video for AI Training and Creative Workflows},
   author = {Xie, Zheng}, year = {2026}, month = dec, institution = {VARIABLE 7},
-  url    = {https://github.com/7owel/ZX-Codec}, note = {Version 1.0.0 Technical Report}
+  url    = {https://github.com/7owel/ZX-Codec}, note = {Version 1.0.1 Technical Report}
 }</pre>
 
   </div>

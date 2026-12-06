@@ -1,6 +1,6 @@
 # ZXV1 Intermediate — Bit-Level Specification v1.0
 
-English normative text · [Chinese](SPEC-ZXV1.zh-CN.md)
+English normative text · [简体中文](SPEC-ZXV1.zh-CN.md)
 
 This specification defines the `ZXV1INT` all-intra video container, the `ZIF1`/`ZIF2`/`ZIF3` frame packet revisions, and the optional mastering tail used by the `ZXV1` v1 codec and C ABI. A clip contains planar sample values and their declared interpretation. Frame prediction state starts anew for every packet. Implementations MUST preserve frame order, signed presentation times, durations and all decoded sample values, including color behind zero alpha.
 
@@ -153,9 +153,11 @@ For inverse DF mapping let `u=600*F−9*d`, `r=start mod u`. Add `floor(start/u)
 
 ## 6. Small legal files and conformance vectors
 
-`minimum8.zxv1` is a 314-byte minimal clip at 1×1 GBR8, one 26-byte packet at byte 288. It gives G=52, B=86, R=18.
+> **Availability**: `samples/vectors/minimum.zxv1` is **downloadable in this repository** and checked by `samples/verify_samples.py`. All other named clips below (`minimum8.zxv1`, `master.zxv1`, `hlg-method9.zxv1`, `layout*.zxv1`) are **specification examples only** and are not bundled as repository downloads.
 
-`minimum.zxv1` is 324 bytes, the smallest legal clip with this 1×1, four-plane 12-bit layout. Read `W=H=1`, `N=1`, `time_base=1/30000`, frame bytes 8. The offset-256 index reads `(288,36,−1001,1001)`. The 36-byte packet at 288 is given below. Output plane values are G=1, B=4095, R=1024, A=0.
+`minimum8.zxv1` (specification example) is a 314-byte minimal clip at 1×1 GBR8, one 26-byte packet at byte 288. It gives G=52, B=86, R=18.
+
+`minimum.zxv1` (**downloadable**: [`samples/vectors/minimum.zxv1`](../../samples/vectors/minimum.zxv1)) is 324 bytes, the smallest legal clip with this 1×1, four-plane 12-bit layout. Read `W=H=1`, `N=1`, `time_base=1/30000`, frame bytes 8. The offset-256 index reads `(288,36,−1001,1001)`. The 36-byte packet at 288 is given below. Output plane values are G=1, B=4095, R=1024, A=0.
 
 ```text
 5a 49 46 31 04 0c 00 00

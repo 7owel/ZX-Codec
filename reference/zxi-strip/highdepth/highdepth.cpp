@@ -28,18 +28,23 @@ struct Geometry {
 };
 
 Geometry geometry(uint32_t width, uint32_t rows, uint8_t channels, uint8_t depth) {
-    if (!width || !rows || (channels != 3 && channels != 4) ||
+    constexpr uint32_t max_dimension = 300000;
+    constexpr uint64_t max_stripe_bytes = uint64_t{1} << 30;
+    if (!width || !rows || width > max_dimension || rows > max_dimension ||
+        (channels != 3 && channels != 4) ||
         (depth != 8 && depth != 10 && depth != 16)) {
         throw std::invalid_argument("Invalid high-depth stripe geometry or precision");
     }
     const uint64_t pixels = uint64_t(width) * rows;
+    const bool wide = depth > 8;
+    const uint64_t bytes = pixels * channels * (wide ? 2u : 1u);
     if (pixels > std::numeric_limits<uint32_t>::max() ||
+        bytes > max_stripe_bytes ||
         pixels > (std::numeric_limits<size_t>::max() - 1) / sizeof(uint16_t) / channels) {
         throw std::invalid_argument("High-depth stripe is too large");
     }
     const size_t samples = static_cast<size_t>(pixels) * channels;
-    const bool wide = depth > 8;
-    return {static_cast<size_t>(pixels), samples, samples * (wide ? 2u : 1u),
+    return {static_cast<size_t>(pixels), samples, static_cast<size_t>(bytes),
             wide, (1u << depth) - 1u, 1u << (depth - 1)};
 }
 

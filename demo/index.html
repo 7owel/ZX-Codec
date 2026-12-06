@@ -34,7 +34,7 @@
       <p data-copy>Inspect render passes, compare pixels and open your own files locally.</p>
     </div>
     <button class="primary" id="pick" type="button"><span aria-hidden="true">↥</span> <span data-copy>Open file</span></button>
-    <input id="file" type="file" accept=".png,.jpg,.jpeg,.zxi,.zxil,.zxf,.zxraw,.zx,image/png,image/jpeg" hidden>
+    <input id="file" type="file" accept=".png,.jpg,.jpeg,.zxi,.zxil,.zxf,.zxraw,.zxrw,.zxp,.zx,image/png,image/jpeg" hidden>
   </section>
   <div class="drop-placeholder" id="dropMask" hidden data-copy>Drop to open in ZX Studio</div>
   <div class="workspace">
@@ -76,6 +76,13 @@
         <div class="ev-marks" aria-hidden="true"><span>−6</span><span>0</span><span>+6</span></div>
         <label for="gamma" data-copy>Display curve</label>
         <select id="gamma"><option value="srgb">sRGB</option><option value="rec709">Rec.709</option></select>
+        <label for="hdrAlpha" data-copy>Alpha mode</label>
+        <select id="hdrAlpha">
+          <option value="auto" data-copy>Auto</option>
+          <option value="straight" data-copy>Straight (unassociated)</option>
+          <option value="premultiplied" data-copy>Premultiplied (associated)</option>
+          <option value="ignore" data-copy>Ignore Alpha (RGB only)</option>
+        </select>
       </section>
       <section class="panel layers-panel" id="layerPanel" hidden>
         <div class="layer-heading"><h2 data-copy>Layers</h2><button type="button" class="tool" id="preview" data-copy>Preview</button></div>
@@ -124,7 +131,7 @@
     <section class="lab-content" id="shuffleLab" aria-labelledby="shuffleTab" hidden></section>
     <section class="lab-content" id="residualLab" aria-labelledby="residualTab" hidden></section>
   </section>
-  <footer class="site-foot"><span>ZX Studio 2.4 · ZX Codec 1.0.0</span><a href="./THIRD_PARTY_NOTICES.txt" data-copy>Third-party notices</a></footer>
+  <footer class="site-foot"><span>ZX Studio 2.4 · ZX Codec 1.0.1</span><a href="./THIRD_PARTY_NOTICES.txt" data-copy>Third-party notices</a></footer>
 </main>
 <script type="module" src="./app.js"></script>
 </body>

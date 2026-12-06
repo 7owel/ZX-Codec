@@ -463,3 +463,90 @@ def test_local_and_remote_still_alpha_normalization(tmp_path, alpha_mode):
         np.testing.assert_allclose(local_mask.numpy(), expected_mask, rtol=0, atol=1e-7)
         assert torch.equal(remote_image, local_image)
         assert torch.equal(remote_mask, local_mask)
+
+
+def test_hdr_batch_saves_every_item_and_validates_mismatch():
+    rng = np.random.default_rng(91)
+    beauty = torch.from_numpy(rng.uniform(0.0, 2.0, (3, 16, 20, 3)).astype(np.float32))
+    single_mask = torch.from_numpy(np.full((1, 16, 20), 0.25, dtype=np.float32))
+    depths = torch.from_numpy(rng.uniform(1.0, 50.0, (3, 16, 20)).astype(np.float32))
+    save = NODES["ZXSaveBlenderHDR"]()
+
+    paths_json, total_bytes = save.save_hdr(
+        beauty, filename_prefix="batch_hdr", precision="FP32", preset="Fast",
+        threads=2, alpha_mask=single_mask, depth_map=depths, alpha_mode="premultiplied",
+    )
+    items = json.loads(paths_json)
+    assert len(items) == 3
+    assert sum(it["bytes"] for it in items) == total_bytes
+    for i, it in enumerate(items):
+        planes = zxcodec.read_hdr(it["path"], threads=2)
+        np.testing.assert_allclose(planes["A"], 0.75, rtol=0, atol=1e-6)
+        np.testing.assert_allclose(planes["R"], beauty[i, :, :, 0].numpy() * 0.75, rtol=0, atol=1e-6)
+        np.testing.assert_array_equal(planes["Depth.Z"].view(np.uint32), depths[i].numpy().view(np.uint32))
+
+    bad_mask = torch.zeros((2, 16, 20), dtype=torch.float32)
+    with pytest.raises(ValueError, match="batch size"):
+        save.save_hdr(beauty, alpha_mask=bad_mask)
+
+
+def test_layered_mask_broadcast_and_mismatch():
+    layers = torch.ones((3, 16, 16, 3), dtype=torch.float32)
+    single_mask = torch.full((1, 16, 16), 0.25, dtype=torch.float32)
+    path, _ = NODES["ZXSaveLayeredPhotoshop"]().save_layered(
+        layers, layer_names_csv="A,B,C", bit_depth="8-bit", include_composite_preview=False,
+        layer_masks=single_mask, invert_comfy_mask=True,
+    )
+    with zxcodec.RasterReader(path) as reader:
+        for idx in range(3):
+            arr = reader.read(layer=idx)
+            assert int(arr[0, 0, 3]) == 191  # round(0.75 * 255)
+
+    bad_masks = torch.zeros((2, 16, 16), dtype=torch.float32)
+    with pytest.raises(ValueError, match="layer_masks batch size"):
+        NODES["ZXSaveLayeredPhotoshop"]().save_layered(layers, layer_masks=bad_masks)
+
+
+def test_local_load_cache_fingerprint_and_output_path_confinement(tmp_path):
+    p = tmp_path / "mutable.zxi"
+    zxcodec.write_zxi(p, np.zeros((8, 8, 3), dtype=np.uint8))
+    fp1 = NODES["ZXLoadImage"].IS_CHANGED(str(p))
+    zxcodec.write_zxi(p, np.full((16, 16, 3), 123, dtype=np.uint8))
+    fp2 = NODES["ZXLoadImage"].IS_CHANGED(str(p))
+    assert fp1 != fp2
+
+    h = tmp_path / "mutable.zxf"
+    zxcodec.write_hdr(h, {"R": np.zeros((8, 8), dtype=np.float32)})
+    h1 = NODES["ZXLoadBlenderHDR"].IS_CHANGED(str(h))
+    zxcodec.write_hdr(h, {"R": np.arange(32 * 32, dtype=np.float32).reshape(32, 32)})
+    h2 = NODES["ZXLoadBlenderHDR"].IS_CHANGED(str(h))
+    assert h1 != h2
+
+    img = torch.zeros((1, 8, 8, 3), dtype=torch.float32)
+    with pytest.raises(ValueError, match="output directory"):
+        NODES["ZXSaveImage"]().save(img, filename_prefix="../escape")
+    with pytest.raises(ValueError, match="output directory"):
+        NODES["ZXSaveImage"]().save(img, filename_prefix=str(tmp_path / "abs_out"))
+
+
+def test_save_image_mask_batch_mismatch_raises():
+    batch = torch.zeros((3, 8, 8, 3), dtype=torch.float32)
+    bad_mask = torch.zeros((2, 8, 8), dtype=torch.float32)
+    with pytest.raises(ValueError, match="mask batch count"):
+        NODES["ZXSaveImage"]().save(batch, mask=bad_mask)
+
+
+def test_resolve_video_pair_never_clobbers_orphan_mov(tmp_path):
+    orphan_mov = tmp_path / "pair_guard_00001.mov"
+    orphan_mov.write_bytes(b"KEEP_EXISTING_ORPHAN_MOV")
+    frames = torch.zeros((2, 8, 8, 3), dtype=torch.float32)
+    res = NODES["ZXSaveResolveVideo"]().save_video(
+        frames, filename_prefix="pair_guard", fps=24,
+        mux_resolve_mov=True,
+    )
+    zxv1_path, mov_path = Path(res[0]), Path(res[1])
+    assert orphan_mov.read_bytes() == b"KEEP_EXISTING_ORPHAN_MOV"
+    assert zxv1_path.name == "pair_guard_00002.zxv1"
+    assert mov_path.name == "pair_guard_00002.mov"
+    assert zxv1_path.is_file() and mov_path.is_file()
+

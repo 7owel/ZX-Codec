@@ -325,7 +325,7 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
   <span><strong>ZX Codec 1.0 技术白皮书</strong></span>
   <span class="bar-right">
     <a href="index.html" hreflang="en" class="lang-link">English</a>
-    <span class="tag">RELEASE v1.0.0</span>
+    <span class="tag">RELEASE v1.0.1</span>
   </span>
 </div>
 
@@ -340,7 +340,7 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
       <div class="subtitle">面向 AI 训练与创作流程的无损图像和通道编码及全帧内视频</div>
       <div class="meta-grid">
         <div><strong>作者</strong> 谢政（Xie Zheng · 7owel），AI 协作</div>
-        <div><strong>版本</strong> v1.0.0（四平台 Python 包，Windows 创作集成）</div>
+        <div><strong>版本</strong> v1.0.1（四平台 Python 包，Windows 创作集成）</div>
         <div><strong>仓库：</strong><a href="https://github.com/7owel/ZX-Codec">https://github.com/7owel/ZX-Codec</a></div>
         <div><strong>演示：</strong><a href="https://7owel.github.io/ZX-Codec/demo/">https://7owel.github.io/ZX-Codec/demo/</a></div>
       </div>
@@ -350,14 +350,14 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
       <div class="abstract-lbl">Abstract · 核心摘要</div>
       <p>
         三维浮点训练常只需要深度和法线。本报告测试的 OpenEXR ZIP 样件按扫描线打包，取单个通道时还要读取同包数据。机器人策略训练常按随机时刻取多机位画面，长 GOP 视频需要回溯参考帧。高像素静图和多层工程的读取开销取决于布局、压缩方式与读取器。
-        <strong>ZX Codec 1.0</strong> 提供无损图像与浮点通道、全帧内视频、相机感光数据归档，以及用于桌面选片的有损 <code>ZX-Photo</code>。<code>Straight16</code> 精确保留输入 RGB(A)，包括 Alpha 为零时的 RGB。<code>Grade444</code> 摄影平移样件的重建值与原片有差异。实拍 ALOHA 以原 AV1 解码后的平面为逐值对照。本文报告共享 A100、本机 RTX 5080 及 Windows 宿主的实测，并给出各项复现条件。
+        <strong>ZX Codec 1.0</strong> 提供无损图像与浮点通道、全帧内视频、相机感光数据归档，以及用于桌面选片的有损 <code>ZX-Photo</code>。<code>Straight16</code> 精确保留输入 RGB(A)，包括 Alpha 为零时的 RGB。<code>Grade444</code> 摄影平移样件的重建值与原片有差异。实拍 ALOHA 以原 AV1 解码后的平面为逐值对照。本文报告四平台兼容性，并分别列出共享 A100（历史 0.6.0 构建参考）与本机 RTX 5080 / Windows 宿主（1.0.0 运行件，1.0.1 原生库逐字节一致）的实测与复现条件。
       </p>
     </div>
 
     <div class="kpi-row">
       <div class="kpi-box">
         <div class="k-val">3.1×–9.9×</div>
-        <div class="k-desc">共享 A100，8 线程读合成板深度与法线，对 EXR Zstd 快 3.1×、对 ZIP 快 9.9×</div>
+        <div class="k-desc">共享 A100（历史 0.6.0 构建），8 线程读合成板深度与法线，对 EXR Zstd 快 3.1×、对 ZIP 快 9.9×</div>
       </div>
       <div class="kpi-box">
         <div class="k-val">-94.98%</div>
@@ -415,7 +415,7 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
 
     <h2 style="margin-top:2px;"><span class="sec-num">02</span>格式架构与核心机制（Architecture）</h2>
     <p>
-      已公开位级规范覆盖 <code>ZXI</code>、基础分层 <code>ZXIL</code>、<code>ZXV1</code> 和 <code>ZX-Photo</code>。下表同时列出发行包中的格式能力。
+      已公开位级规范覆盖 <code>ZXI</code>、分层 <code>ZXIL</code>（v1 与 v2）、<code>ZXV1</code> 和 <code>ZX-Photo</code>。下表同时列出发行包中的格式能力。
     </p>
 
     <!-- Full-Width Figure 1 -->
@@ -511,10 +511,10 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
 
     <h2 style="margin:1px 0 5px 0;"><span class="sec-num">03</span>四平台兼容性、云端与本机基准（Benchmarks）</h2>
     <p style="margin-bottom:5px;font-size:8.6pt;line-height:1.46;">
-      四个发行 wheel 覆盖 Windows x64、Linux x86-64、Linux ARM64 和 macOS ARM64。Apple M2 Pro、Arm Neoverse-N2、AMD EPYC 7763 和 Intel Xeon Platinum 8573C 均通过四进程 <code>spawn</code> 解码。三个非 Windows 环境另通过 <code>fork</code>，两台 x64 云机另通过强制基线指令测试。27 个不同的 Windows PE 二进制文件的静态 TLS 目录均为空。
+      四个发行 wheel 覆盖 Windows x64、Linux x86-64、Linux ARM64 和 macOS ARM64（1.0.1 逐字节沿用 1.0.0 原生库）。发布前私有托管机验收在 Apple M2 Pro、Arm Neoverse-N2、AMD EPYC 7763 和 Intel Xeon Platinum 8573C 上均通过四进程 <code>spawn</code> 解码（非 Windows 通过 <code>fork</code>，两台 x64 通过强制基线指令测试），全部 Windows PE 二进制静态 TLS 目录均为空。
     </p>
     <p style="margin-bottom:5px;font-size:8.6pt;line-height:1.46;">
-      性能另在共享 A100 和本机 RTX 5080 上测量。本机每个计时后端或批次开跑前检查 CPU &lt; 20%、<code>nvidia-smi</code> GPU 利用率 ≤ 25%、硬解利用率 ≤ 5%。RTX 完整训练步计入取数、传输、前后向计算、参数更新和 CUDA 同步，所列训练对照的逐步损失差值均为 0.0。
+      性能另在共享 A100（历史 0.6.0 Linux 构建，与 1.0.x 非逐字节相同，1.0.x 同协议复测待补）和本机 RTX 5080（1.0.0 运行件）上分别测量。本机每个计时后端或批次开跑前检查 CPU &lt; 20%、<code>nvidia-smi</code> GPU 利用率 ≤ 25%、硬解利用率 ≤ 5%。RTX 完整训练步计入取数、传输、前后向计算、参数更新和 CUDA 同步，所列训练对照的逐步损失差值均为 0.0。
     </p>
 
     <div class="table-scroll" role="region" aria-label="基准对照" tabindex="0">
@@ -524,13 +524,13 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
       </thead>
       <tbody>
         <tr>
-          <td><strong>共享 A100-40GB · 12 Xeon vCPU</strong><br>4K 十一通道合成板，8 线程读 Z 和三路法线，12 个 224² 区域</td>
+          <td><strong>共享 A100-40GB（历史 0.6.0）</strong><br>4K 十一通道合成板，8 线程读 Z 和三路法线，12 个 224² 区域</td>
           <td><span class="mono-b">ZXF2 345.1 块/秒</span><br>单线程 99.16 块/秒</td>
           <td>OpenEXR Zstd 112.5 块/秒<br>OpenEXR ZIP 35.0 块/秒<br>单线程 NPY 869.20 块/秒</td>
-          <td><span class="pill-win">快 3.1×（Zstd）</span><br><span class="pill-win">快 9.9×（ZIP）</span><br>单线程下未压缩 NPY 更快</td>
+          <td><span class="pill-win">快 3.1×（Zstd）</span><br><span class="pill-win">快 9.9×（ZIP）</span><br>单线程未压缩 NPY 更快（0.6.0）</td>
         </tr>
         <tr>
-          <td><strong>共享 A100-40GB · 12 Xeon vCPU</strong><br>两路 4K 合成图案，每路 12 帧，重复读取共 100 步</td>
+          <td><strong>共享 A100-40GB（历史 0.6.0）</strong><br>两路 4K 合成图案，每路 12 帧，重复读取共 100 步</td>
           <td><span class="mono-b">ZXV1 11.50 步/秒</span></td>
           <td>HEVC GOP8，步/秒<br>经主存 NVDEC 1.05<br>PyAV 4 线程 0.44</td>
           <td><span class="pill-win">快 10.9×（NVDEC）</span><br><span class="pill-win">快 26.4×（PyAV）</span></td>
@@ -572,7 +572,7 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
           <td><span class="pill-win">单层保存快 14.8× / 44.2×</span><br>单层小 43.4% / 46.6%<br>七层小 40.6%，保存与重开较慢</td>
         </tr>
         <tr>
-          <td><strong>AE 2025 · Resolve SDK · 历史 RAW</strong><br>宿主导入、4K 120 帧原生写出、Bayer 载荷与解码</td>
+          <td><strong>AE 2025 · Resolve SDK · 历史 RAW</strong><br>AE 导入（1080p30 + 单 PCM）、Resolve SDK 120 帧预载、Bayer</td>
           <td>AE 导入通过 7 类样件<br>Resolve SDK <span class="mono-b">607–1,173 ms</span><br>Compact 四核解码 0.910 s</td>
           <td>JPEG XL 0.13.0 e7 四核解码 4.050 s，含四相位转换</td>
           <td>Edit 4:2:2 为 197.6 帧/秒<br>17 张 DNG 的 Bayer 载荷均小于 JPEG XL e7<br>另测 13 张解码快 4.45×</td>
@@ -590,7 +590,7 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
         <div><dt>Photoshop 2026 单层保存</dt><dd>14.8× 对 PNG-6 · 44.2× 对 TIFF ZIP</dd></div>
         <div><dt>ZXIL Fast 单线程常驻裁块</dt><dd>7.85× 对 libtiff 4.7.1</dd></div>
         <div><dt>RTX 5080 三视角整步训练</dt><dd>6.46× 对 PyAV GOP1 · 17.21× 对经主存 NVDEC GOP1</dd></div>
-        <div><dt>共享 A100，8 线程读深度和法线</dt><dd>3.1× 对 EXR Zstd · 9.9× 对 EXR ZIP</dd></div>
+        <div><dt>共享 A100，8 线程读深度和法线（0.6.0）</dt><dd>3.1× 对 EXR Zstd · 9.9× 对 EXR ZIP</dd></div>
       </dl>
       <div class="fig-cap">图 2 · 四组读取、写入和训练的计时对照</div>
     </div>
@@ -639,20 +639,20 @@ table.bench-tbl td { padding: 3.8px 6px; line-height: 1.32; }
     <ul class="clean-list">
       <li><strong>占盘与耗时。</strong>8K 七层 16 位样件用 ZXIL High 比 PSD 小 40.6%。保存和重开分别用 7.979 和 1.960 s，PSD 分别用 5.828 和 0.883 s。840×1080 五层样件用 High 小 91.0%，保存用 652 ms，PSD 用 95 ms。实拍 ALOHA 的 2,800 帧有损 AV1 原片为 17.2 MB，以其解码平面无损重编，ZXV1 为 244.0 MB，HEVC GOP1 为 360.1 MB。</li>
       <li><strong>素材与验证范围。</strong>另一张颗粒板的完整 ZXF2 比 OpenEXR ZIP 小 6.45%，比 HTJ2K256 小约 0.14%。共享 A100 上，单线程读取未压缩 NPY 更快，混合尺寸裁块用原生 libtiff 更快。所列桌面宿主插件面向 Windows x64。私有鉴权 S3 的实际账单与数小时 4K 连续训练待测。</li>
-      <li><strong>许可证。</strong>公开的位级规范覆盖 ZXI、基础分层 ZXIL、ZXV1 和 ZX-Photo。规范、一致性测试向量、C++20 条带参考实现（<code>reference/zxi-strip</code>）、FFmpeg 桥接和公开基准材料按 <strong>Apache-2.0</strong> 发布。多核生产引擎以闭源二进制形式发行，wheel 与桌面工具免费。</li>
+      <li><strong>许可证。</strong>公开的位级规范覆盖 ZXI、分层 ZXIL（v1/v2）、ZXV1 和 ZX-Photo。规范、一致性测试向量、C++20 条带参考实现（<code>reference/zxi-strip</code>）、FFmpeg 桥接与 ComfyUI 节点脚本按 <strong>Apache-2.0</strong> 发布。预编译轮子与桌面工具为闭源免费使用（详见 <code>docs/distribution.zh-CN.md</code>）。</li>
     </ul>
 
     <h2><span class="sec-num">06</span>安装、复现链接与引用（Install &amp; Citation）</h2>
     <div class="code-lbl">安装（Windows / Linux / macOS · Python 3.10+）</div>
-    <pre class="code-block">python -m pip install zx-codec==1.0.0</pre>
+    <pre class="code-block">python -m pip install zx-codec==1.0.1</pre>
     <div class="ref-links">
-      <a href="https://github.com/7owel/ZX-Codec">GitHub 仓库</a> · <a href="https://7owel.github.io/ZX-Codec/demo/">在线演示</a> · <a href="https://github.com/7owel/ZX-Codec/blob/v1.0.0/docs/BENCHMARKS.zh-CN.md">实测条件与完整基准</a> · <a href="https://github.com/7owel/ZX-Codec/releases/download/v1.0.0/ZX-A100-Industry-Benchmark-v1.ipynb">A100 实验笔记本</a>
+      <a href="https://github.com/7owel/ZX-Codec">GitHub 仓库</a> · <a href="https://7owel.github.io/ZX-Codec/demo/">在线演示</a> · <a href="https://github.com/7owel/ZX-Codec/blob/v1.0.1/docs/BENCHMARKS.zh-CN.md">实测条件与完整基准</a> · <a href="https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/ZX-A100-Industry-Benchmark-v1.ipynb">A100 实验笔记本</a>
     </div>
     <div class="code-lbl">引用（BibTeX）</div>
     <pre class="code-block">@techreport{xie2026zxcodec,
   title  = {ZX Codec 1.0: Lossless Image and Channel Coding and All-Intra Video for AI Training and Creative Workflows},
   author = {Xie, Zheng}, year = {2026}, month = dec, institution = {VARIABLE 7},
-  url    = {https://github.com/7owel/ZX-Codec}, note = {Version 1.0.0 Technical Report}
+  url    = {https://github.com/7owel/ZX-Codec}, note = {Version 1.0.1 Technical Report}
 }</pre>
 
   </div>

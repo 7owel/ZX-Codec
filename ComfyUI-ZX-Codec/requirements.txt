@@ -1,1 +1,1 @@
-zx-codec==1.0.0
+zx-codec==1.0.1

@@ -1,13 +1,15 @@
 # ComfyUI-ZX-Codec
 
+[English](README.md)
+
 在 ComfyUI 内读写 ZX 图像、分层文件、HDR 通道和视频。可从本地视频按帧号批量取图，也可从支持 HTTP 区间读取的对象存储按坐标裁图。
 
 ## 安装
 
-1. 在 ComfyUI 使用的 Python 3.10 或更新版本中，安装适合系统和架构的 `zx-codec` 1.0.0 wheel。Windows x64 wheel 运行时根据处理器和操作系统支持选择 AVX2 加速或 SSE2 基础实现。
+1. 在 ComfyUI 使用的 Python 3.10 或更新版本中，安装适合系统和架构的 `zx-codec` 1.0.1 wheel。Windows x64 wheel 运行时根据处理器和操作系统支持选择 AVX2 加速或 SSE2 基础实现。
 
    ```powershell
-   python -m pip install .\zx_codec-1.0.0-py3-none-win_amd64.whl
+   python -m pip install .\zx_codec-1.0.1-py3-none-win_amd64.whl
    ```
 
 2. 将此目录复制到 `ComfyUI/custom_nodes/ComfyUI-ZX-Codec/`，重启 ComfyUI。节点使用 ComfyUI 现有的 PyTorch，插件导入名为 `zxcodec`。
@@ -18,8 +20,8 @@
 | 节点 ID | 用法 |
 | --- | --- |
 | `ZXSaveImage` / `ZXLoadImage` | 保存 8/16-bit RGB 或带遮罩的 RGBA `.zxi`。读取本地 ZXI、ZXIL 或 ZX Photo，ZXIL 可选图层、金字塔层级与 ROI。 |
-| `ZXSaveLayeredPhotoshop` | 将一个 IMAGE 批次写成按顺序命名的 ZXIL 图层，可附遮罩和合成预览。 |
-| `ZXSaveBlenderHDR` / `ZXLoadBlenderHDR` | 读写 ZXF 的 FP16 / FP32 Beauty、Depth、Normal 和 Alpha。写入时 Depth.Z 始终保留 FP32，可按名选通道读回。 |
+| `ZXSaveLayeredPhotoshop` | 将一个 IMAGE 批次写成按顺序命名的 ZXIL 图层，支持 1 对 N 遮罩广播或逐层遮罩（数量不匹配时明确报错）及合成预览。 |
+| `ZXSaveBlenderHDR` / `ZXLoadBlenderHDR` | 读写 ZXF 的 FP16 / FP32 Beauty、Depth、Normal 和 Alpha（多张批次逐张写出独立编号 `.zxf`；`alpha_mode` 支持按 `straight` 或 `premultiplied` 写出 RGB——v1.0.1 `.zxf` 头不单独写 Alpha 关联标记，下游查看时按所选模式查看；写入时 Depth.Z 始终保留 FP32，可按名选通道读回）。 |
 | `ZXSaveResolveVideo` | 输出 `.zxv1` 和可选的 `.mov`，保留 Edit 4:2:2、Grade 4:4:4、Alpha Keep / Extend 档。只输出 `lossless_intermediate` ZXV1 时可直接用 wheel 写入，编码线程由 wheel 管理。 |
 | `ZXLoadVideoFrames` | 从本地 ZXV1 / ZVL2 批量取帧，返回 IMAGE、MASK、原生张量和 JSON。 |
 | `ZXLoadRemoteImage` | 用 HTTP(S) 区间请求读取远程 ZXI / ZXIL，返回 IMAGE、MASK 和此次传输的统计。 |
