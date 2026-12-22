@@ -6,18 +6,18 @@
   </picture>
 </p>
 
-<h1 align="center">ZX-Codec v2.0.0</h1>
+<h1 align="center">ZX-Codec</h1>
 
 <p align="center">
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> ·
   <a href="docs/specs/">Format Specs</a> ·
-  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0">Releases</a> ·
+  <a href="https://github.com/7owel/ZX-Codec/releases/latest">Releases</a> ·
   <a href="docs/benchmarks.md">Full Benchmarks</a> ·
   <a href="docs/licensing-and-exit.md">License &amp; Offline Export</a>
 </p>
 
 <p align="center" class="zx-badges-row">
-  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=182032&color=2563EB" alt="Release v2.0.0" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/releases/latest"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=182032&color=2563EB" alt="Latest Release" height="20"></a>
   <a href="https://pypi.org/project/zx-codec/"><img src="https://img.shields.io/pypi/v/zx-codec?style=flat&logo=pypi&logoColor=white&label=PyPI&labelColor=182032&color=3B82F6" alt="PyPI zx-codec" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/verify-wheels.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/verify-wheels.yml?style=flat&logo=githubactions&logoColor=white&label=Wheels&labelColor=182032&color=059669" alt="Wheels CI" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/fuzz-rref.yml?style=flat&logo=githubactions&logoColor=white&label=Fuzzing&labelColor=182032&color=059669" alt="Scheduled Fuzzing" height="20"></a>
@@ -33,10 +33,10 @@ ZX-Codec delivers fully local, bit-exact lossless formats for high-resolution st
 - **Single-file 3D volumetric slicing**: packing a 3.01 GB industrial CT into one 1.91 GB `.z3` gives a PCIe 5.0 coronal slice cold read in **29.3 ms P50** (**26.4×** faster than TIFF stacks, **4.4×–4.7×** faster than Zarr 3) at **28.95 MiB** peak streaming encode RAM, and the same 3D-tiled format supports fast slicing on clinical volumes without full-volume decompression
 - **0 crashes** across **24.08 billion** public C99 reference fuzz runs and **36.71 million** proprietary SIMD fuzz runs
 
-Download `ZX-Codec-Setup-2.0.0-win-x64.exe` from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0), or paste the prompt below into your AI Agent tool (Antigravity, Claude Code, Codex, etc.) to download, verify, and configure automatically:
+Download the latest Windows installer from [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest), or paste the prompt below into your AI Agent tool (Antigravity, Claude Code, Codex, etc.) to download, verify, and configure automatically:
 
 ```text
-Analyze https://github.com/7owel/ZX-Codec and help me install and configure ZX-Codec v2.0.0.
+Analyze https://github.com/7owel/ZX-Codec and help me install and configure the latest release of ZX-Codec.
 ```
 
 ---
@@ -124,10 +124,10 @@ High-resolution vision and video training can lose storage efficiency or stall c
 
 | Workload | Backend | Size / Files | Throughput | GPU (Mean/Med) | Outcome |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| **10K Nebula**<br>A100 · 512 crops | **ZXIL v2.0.0**<br>`tile=512` · 8T | **48.48 MB**<br>**1 file** (3.58×) | CPU **572.18/s**<br>E2E **125.93/s** | **100.0% / 100.0%**<br>**98.4%** ceiling | **-46.3%** / **1.63×** vs Zstd3<br>**-66.0%** / **1.52×** vs LZ4 |
+| **10K Nebula**<br>A100 · 512 crops | **ZXIL v2**<br>`tile=512` · 8T | **48.48 MB**<br>**1 file** (3.58×) | CPU **572.18/s**<br>E2E **125.93/s** | **100.0% / 100.0%**<br>**98.4%** ceiling | **-46.3%** / **1.63×** vs Zstd3<br>**-66.0%** / **1.52×** vs LZ4 |
 | **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 files (1.92×) | CPU 351.51/s<br>E2E 124.97/s | 98.32% / 100.0%<br>97.6% ceiling | Saturates 1× A100 warm<br>512/512 `diff=0` |
 | **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 files (1.22×) | CPU 377.26/s<br>E2E 125.26/s | 97.29% / 100.0%<br>97.8% ceiling | 2.95× size (241 files)<br>512/512 `diff=0` |
-| **4K All-Intra**<br>A100 · 192 frames | **ZXV1 v2.0.0**<br>All-Intra (8w) | **230.50 MB**<br>enc **0.469s** | **95.49 fps**<br>**2.01s** wall | **91.6% / 95.0%**<br>**88.5%** ceiling | 24/24 all-intra · `diff=0`<br>289.7 W · 97.0% peak |
+| **4K All-Intra**<br>A100 · 192 frames | **ZXV1 v2**<br>All-Intra (8w) | **230.50 MB**<br>enc **0.469s** | **95.49 fps**<br>**2.01s** wall | **91.6% / 95.0%**<br>**88.5%** ceiling | 24/24 all-intra · `diff=0`<br>289.7 W · 97.0% peak |
 | **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossless<br>`keyint=1` · 16T | 232.36 MB<br>enc 34.24s | 3.96 fps<br>48.46s wall | 5.17% / 0.0%<br>3.7% ceiling | **ZXV1 24.11×** · **73.0×** enc<br>Smaller · `diff=0.0` |
 | **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossy<br>`crf=18` · `keyint=1` | 21.25 MB<br>enc 23.91s | 15.54 fps<br>12.35s wall | 17.79% / 17.0%<br>14.4% ceiling | **ZXV1 lossless 6.14×**<br>`diff=92` · 42.76dB |
 | **4K GOP Ref**<br>Same-source GOP | PyAV HEVC Lossy<br>`crf=18` · `keyint=24` | 13.99 MB<br>enc 11.06s | 2.51 fps<br>76.39s wall | 3.39% / 0.0%<br>2.3% ceiling | **ZXV1 lossless 38.5×**<br>`diff=144` · 42.83dB |
@@ -206,14 +206,14 @@ Start reproducing immediately with the [Public Fuzzing Reproduction Kit](fuzz_re
 
 ## Python SDK Quickstart
 
-Prebuilt wheels cover **Windows x64** and **Linux x86-64 (compatible with Ubuntu 20.04+ and mainstream distributions)**. Install directly from PyPI via `pip install zx-codec`, or install offline using the matching `.whl` from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0):
+Prebuilt wheels cover **Windows x64** and **Linux x86-64 (compatible with Ubuntu 20.04+ and mainstream distributions)**. Install directly from PyPI via `pip install zx-codec`, or install offline using the matching `.whl` from [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest):
 
 ```bash
 # Install directly from PyPI
 pip install zx-codec
 
 # Or install locally from a downloaded GitHub Releases .whl
-pip install ./zx_codec-2.0.0-py3-none-win_amd64.whl
+pip install ./zx_codec-<version>-py3-none-win_amd64.whl
 ```
 
 Some imaging pipelines clear RGB values beneath fully transparent pixels (`alpha == 0`) on export, causing compositing fringes or lost model features. `zxcodec` preserves every 16-bit channel bit for bit and provides multi-core readers for layers, float32 HDR, camera RAW, and 3D volumes:
@@ -239,7 +239,7 @@ np.testing.assert_array_equal(restored, pixels, strict=True)
 
 ### Perpetual Free Offline Exporter (Zero Format Lock-In)
 
-Long-term archives should never depend on an installed suite, internet connectivity, or license checks. [Releases](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) ships portable single-binary offline exporters for both **Windows x64** (`ZX-Codec-Exporter-2.0.0-win-x64.zip`, **2.28 MiB**) and **Linux x86-64** (`ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz`, **2.29 MiB**): **permanently free, no main suite installation, no network access, and no license activation required**. Featuring both a native trilingual dark GUI (English / 简体 / 繁體) and headless `--cli` batch mode, it exports all 6 ZX formats (`.zxi`, `.zxil`, `.zxf`, `.zxraw`, `.zxv1`, `.z3`) locally back to standard PNG, TIFF, OpenEXR, Adobe DNG, lossless MOV, or frame/slice stacks with SHA-256 verification manifests (see [Licensing & Offline Export](docs/licensing-and-exit.md)).
+Long-term archives should never depend on an installed suite, internet connectivity, or license checks. [Releases](https://github.com/7owel/ZX-Codec/releases/latest) ships portable single-binary offline exporters for both **Windows x64** (`ZX-Codec-Exporter-*-win-x64.zip`, **2.28 MiB**) and **Linux x86-64** (`ZX-Codec-Exporter-*-linux-x86_64.tar.gz`, **2.29 MiB**): **permanently free, no main suite installation, no network access, and no license activation required**. Featuring both a native trilingual dark GUI (English / 简体 / 繁體) and headless `--cli` batch mode, it exports all 6 ZX formats (`.zxi`, `.zxil`, `.zxf`, `.zxraw`, `.zxv1`, `.z3`) locally back to standard PNG, TIFF, OpenEXR, Adobe DNG, lossless MOV, or frame/slice stacks with SHA-256 verification manifests (see [Licensing & Offline Export](docs/licensing-and-exit.md)).
 
 <p align="center">
   <img src="assets/v10/demo3-offline-export-dragdrop-en.webp" alt="Zero-install Windows and Linux trilingual standalone offline exporter batch-recovering all 6 ZX formats to standard industry files locally" width="100%">
@@ -261,7 +261,7 @@ The Windows installer bundles 7 high-resolution samples covering all 6 extension
 
 ### 4K Pro Master Sample Pack (1.43 GB, Optional Download)
 
-To help photographers, post-production artists, 3D teams, and researchers benchmark real full-resolution compression and decode speed directly, we ship `ZX-Codec-4K-Pro-Samples.zip` (1.43 GB / 1.33 GiB) separately on [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) with 8 high-resolution masters spanning 10K Nebula, 120MP satellite, 5-layer P3, 14-channel HDR, 47MP RAW, 4K 10-bit animation clip, 16-bit straight-alpha video (`07_Liquid_Glass_Alpha_1080p30.mov`), and chest CT:
+To help photographers, post-production artists, 3D teams, and researchers benchmark real full-resolution compression and decode speed directly, we ship `ZX-Codec-4K-Pro-Samples.zip` (1.43 GB / 1.33 GiB) separately on [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) with 8 high-resolution masters spanning 10K Nebula, 120MP satellite, 5-layer P3, 14-channel HDR, 47MP RAW, 4K 10-bit animation clip, 16-bit straight-alpha video (`07_Liquid_Glass_Alpha_1080p30.mov`), and chest CT:
 
 | Sample Filename | Size (MiB) | Description & Format |
 | :--- | ---: | :--- |
@@ -274,7 +274,7 @@ To help photographers, post-production artists, 3D teams, and researchers benchm
 | `07_Liquid_Glass_Alpha_1080p30.mov` | 119.96 | 1080p30 60-frame 16-bit straight-alpha master (ZXV1 lossless `.mov` + 24-bit PCM) |
 | `08_Chest_CT.z3` | 66.83 | 389-slice 16-bit de-identified chest CT volume (NIH/NCI IDC CC BY 4.0, technical demo only) |
 
-**Standalone Full-Resolution Industrial CT Volume (Optional Download)**: To inspect the full-scale 3D industrial CT dataset directly, download `ZX-Codec-Battery-CT-Full.z3` (**1.78 GiB / 1.91 GB**, full `1,152 × 1,142 × 1,142` 16-bit voxel resolution, Zenodo `17010124` CC BY 4.0, below GitHub's 2 GiB single-asset limit) separately from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) and double-click in the built-in viewer for ~0.4 s open and millisecond 3-axis orthogonal slicing.
+**Standalone Full-Resolution Industrial CT Volume (Optional Download)**: To inspect the full-scale 3D industrial CT dataset directly, download `ZX-Codec-Battery-CT-Full.z3` (**1.78 GiB / 1.91 GB**, full `1,152 × 1,142 × 1,142` 16-bit voxel resolution, Zenodo `17010124` CC BY 4.0, below GitHub's 2 GiB single-asset limit) separately from [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) and double-click in the built-in viewer for ~0.4 s open and millisecond 3-axis orthogonal slicing.
 
 ---
 
@@ -337,4 +337,4 @@ The open-source libraries, format standards, creative host applications, and pub
 ---
 
 *Full preset summary tables, four-tier cold-disk matrix, test rig specs, release SHA-256 checksums, and sample attributions:*  
-[Format Specs](docs/specs/) · [Benchmarks & Methodology](docs/benchmarks.md) · [GitHub Releases v2.0.0 (with SHA-256 Checksums)](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) · [Licensing & Offline Export](docs/licensing-and-exit.md) · [Sample Credits](CREDITS.md) · Commercial Licensing & OEM: [business@zxcodec.com](mailto:business@zxcodec.com)
+[Format Specs](docs/specs/) · [Benchmarks & Methodology](docs/benchmarks.md) · [GitHub Releases (with SHA-256 Checksums)](https://github.com/7owel/ZX-Codec/releases/latest) · [Licensing & Offline Export](docs/licensing-and-exit.md) · [Sample Credits](CREDITS.md) · Commercial Licensing & OEM: [business@zxcodec.com](mailto:business@zxcodec.com)

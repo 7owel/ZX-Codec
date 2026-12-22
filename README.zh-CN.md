@@ -6,18 +6,18 @@
   </picture>
 </p>
 
-<h1 align="center">ZX-Codec v2.0.0</h1>
+<h1 align="center">ZX-Codec</h1>
 
 <p align="center">
   <a href="README.md">English</a> · <strong>简体中文</strong> ·
   <a href="docs/specs/">格式规范</a> ·
-  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0">发行版下载</a> ·
+  <a href="https://github.com/7owel/ZX-Codec/releases/latest">发行版下载</a> ·
   <a href="docs/benchmarks.md">完整基准</a> ·
   <a href="docs/licensing-and-exit.md">许可与离线导出</a>
 </p>
 
 <p align="center" class="zx-badges-row">
-  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=182032&color=2563EB" alt="Release v2.0.0" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/releases/latest"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=182032&color=2563EB" alt="Latest Release" height="20"></a>
   <a href="https://pypi.org/project/zx-codec/"><img src="https://img.shields.io/pypi/v/zx-codec?style=flat&logo=pypi&logoColor=white&label=PyPI&labelColor=182032&color=3B82F6" alt="PyPI zx-codec" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/verify-wheels.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/verify-wheels.yml?style=flat&logo=githubactions&logoColor=white&label=Wheels&labelColor=182032&color=059669" alt="Wheels CI" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/fuzz-rref.yml?style=flat&logo=githubactions&logoColor=white&label=Fuzzing&labelColor=182032&color=059669" alt="Scheduled Fuzzing" height="20"></a>
@@ -33,10 +33,10 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 - **单文件三维体数据快速切面**：3.01 GB 工业 CT 合并为单个 1.91 GB `.z3` 文件后，PCIe 5.0 冠状面冷读 P50 仅 **29.3 ms**（比原始 TIFF 序列快 **26.4 倍**，比 Zarr 3 快 **4.4×–4.7×**），流式编码峰值内存仅 **28.95 MiB**，临床多卷同样支持免整卷解压按需读取切面
 - **参考解码器 240.80 亿次**与 **SIMD 引擎 3,671 万次**模糊测试均保持 **0 崩溃**
 
-前往 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 下载 Windows 安装程序 `ZX-Codec-Setup-2.0.0-win-x64.exe`，或将下方提示词直接发给你的 AI Agent 工具（Antigravity / Claude Code / Codex / WorkBuddy 等）自动完成下载、校验与配置：
+前往 [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) 下载最新 Windows 安装程序，或将下方提示词直接发给你的 AI Agent 工具（Antigravity / Claude Code / Codex / WorkBuddy 等）自动完成下载、校验与配置：
 
 ```text
-分析 https://github.com/7owel/ZX-Codec 并帮我安装配置 ZX-Codec v2.0.0。
+分析 https://github.com/7owel/ZX-Codec 并帮我安装配置最新版 ZX-Codec。
 ```
 
 ---
@@ -124,10 +124,10 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 
 | 测试素材 | 加载后端 | 体积 / 文件 | 吞吐 | GPU<br>均 / 中 | 实测结论 |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| **10K 星云图**<br>A100 · 512 块 | **ZXIL v2.0.0**<br>`tile=512` · 8T | **48.48 MB**<br>**1 文件** (3.58×) | CPU **572.18/s**<br>端到端 **125.93/s** | **100.0% / 100.0%**<br>占上限 **98.4%** | 较 Zstd3 小 **46.3%** · 快 **1.63×**<br>较 LZ4 小 **66.0%** · 快 **1.52×** |
+| **10K 星云图**<br>A100 · 512 块 | **ZXIL v2**<br>`tile=512` · 8T | **48.48 MB**<br>**1 文件** (3.58×) | CPU **572.18/s**<br>端到端 **125.93/s** | **100.0% / 100.0%**<br>占上限 **98.4%** | 较 Zstd3 小 **46.3%** · 快 **1.63×**<br>较 LZ4 小 **66.0%** · 快 **1.52×** |
 | **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 文件 (1.92×) | CPU 351.51/s<br>端到端 124.97/s | 98.32% / 100.0%<br>占上限 97.6% | 热缓存单卡端到端跑满<br>512/512 逐位 `diff=0` |
 | **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 文件 (1.22×) | CPU 377.26/s<br>端到端 125.26/s | 97.29% / 100.0%<br>占上限 97.8% | 2.95 倍体积（241 文件）<br>512/512 逐位 `diff=0` |
-| **4K 全帧内**<br>A100 · 192 帧 | **ZXV1 v2.0.0**<br>全帧内无损 (8w) | **230.50 MB**<br>编 **0.469s** | **95.49 fps**<br>总耗时 **2.01s** | **91.6% / 95.0%**<br>占上限 **88.5%** | 24/24 全 I 帧 · `diff=0`<br>289.7 W · 峰值 97.0% |
+| **4K 全帧内**<br>A100 · 192 帧 | **ZXV1 v2**<br>全帧内无损 (8w) | **230.50 MB**<br>编 **0.469s** | **95.49 fps**<br>总耗时 **2.01s** | **91.6% / 95.0%**<br>占上限 **88.5%** | 24/24 全 I 帧 · `diff=0`<br>289.7 W · 峰值 97.0% |
 | **4K 全帧内**<br>A100 · 192 帧 | PyAV HEVC<br>无损 · `keyint=1` · 16T | 232.36 MB<br>编 34.24s | 3.96 fps<br>总耗时 48.46s | 5.17% / 0.0%<br>占上限 3.7% | **ZXV1 快 24.11×** · 编码 **73.0×**<br>体积更小 · `diff=0.0` |
 | **4K 全帧内**<br>A100 · 192 帧 | PyAV HEVC<br>有损 · `crf=18` · `keyint=1` | 21.25 MB<br>编 23.91s | 15.54 fps<br>总耗时 12.35s | 17.79% / 17.0%<br>占上限 14.4% | **ZXV1 无损快 6.14×**<br>有损 `diff=92` · 42.76dB |
 | **4K GOP**<br>同源 GOP 批次 | PyAV HEVC<br>有损 · `crf=18` · `keyint=24` | 13.99 MB<br>编 11.06s | 2.51 fps<br>总耗时 76.39s | 3.39% / 0.0%<br>占上限 2.3% | **ZXV1 无损快 38.5×**<br>有损 `diff=144` · 42.83dB |
@@ -206,14 +206,14 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 
 ## Python SDK 快速上手
 
-Python SDK 提供 **Windows x64** 与 **Linux x86-64（兼容 Ubuntu 20.04+ 等主流发行版，预编译 `.whl`）** 双平台包。可直接通过 PyPI 安装，也可以从 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 下载对应平台的 `.whl` 文件本地离线安装：
+Python SDK 提供 **Windows x64** 与 **Linux x86-64（兼容 Ubuntu 20.04+ 等主流发行版，预编译 `.whl`）** 双平台包。可直接通过 PyPI 安装，也可以从 [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) 下载对应平台的 `.whl` 文件本地离线安装：
 
 ```bash
 # 直接通过 PyPI 安装
 pip install zx-codec
 
 # 或从 GitHub Releases 下载对应平台的 .whl 离线安装
-pip install ./zx_codec-2.0.0-py3-none-win_amd64.whl
+pip install ./zx_codec-<version>-py3-none-win_amd64.whl
 ```
 
 部分图像处理流程在保存透明素材时可能默认清空完全透明像素（`alpha == 0`）下的 RGB 数值，导致后期合成边缘溢色或视觉模型特征受损。`zxcodec` 默认按直通透明逐位保留全部 16 位通道，并原生提供多图层、浮点 HDR、RAW 与三维体块读取接口：
@@ -239,7 +239,7 @@ np.testing.assert_array_equal(restored, pixels, strict=True)
 
 ### 永久免费离线导出工具（无格式锁定）
 
-即使不再使用桌面套件，已有归档文件仍可随时纯离线无损导出。我们在 [Releases](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 单独提供绿色单文件双端离线导出工具 `ZX-Codec-Exporter-2.0.0-win-x64.zip`（**2.28 MiB**）与 `ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz`（**2.29 MiB**）：**永久免费、无需安装主程序、无需联网、无需验证授权**，任何时候离线解压即可运行。工具内置原生深色三语界面（简体 / 繁體 / English）与 `--cli` 无头命令行双模，拖入文件或整目录即可将全系 6 大格式（`.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` / `.z3`）原地批量无损导回标准 PNG、TIFF、OpenEXR、Adobe DNG、无损 MOV 或逐帧/切片序列并附 SHA-256 校验清单（详见 [许可与离线导出说明](docs/licensing-and-exit.md)）。
+即使不再使用桌面套件，已有归档文件仍可随时纯离线无损导出。我们在 [Releases](https://github.com/7owel/ZX-Codec/releases/latest) 单独提供绿色单文件双端离线导出工具 `ZX-Codec-Exporter-*-win-x64.zip`（**2.28 MiB**）与 `ZX-Codec-Exporter-*-linux-x86_64.tar.gz`（**2.29 MiB**）：**永久免费、无需安装主程序、无需联网、无需验证授权**，任何时候离线解压即可运行。工具内置原生深色三语界面（简体 / 繁體 / English）与 `--cli` 无头命令行双模，拖入文件或整目录即可将全系 6 大格式（`.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` / `.z3`）原地批量无损导回标准 PNG、TIFF、OpenEXR、Adobe DNG、无损 MOV 或逐帧/切片序列并附 SHA-256 校验清单（详见 [许可与离线导出说明](docs/licensing-and-exit.md)）。
 
 <p align="center">
   <img src="assets/v10/demo3-offline-export-dragdrop-zh.webp" alt="免安装主程序，使用 Windows 与 Linux 双端三语独立离线导出工具批量将全系 6 大 ZX 格式原地无损导回通用行业格式" width="100%">
@@ -261,7 +261,7 @@ Windows 安装器自带 7 份覆盖全部 6 种扩展名的体验样片（安装
 
 ### 4K 专业母带样片包（1.43 GB，可选下载）
 
-为方便摄影、后期、三维渲染与科研用户直接拿全画幅真实母带验证极限压缩比与解码速度，我们在 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 单独提供了 `ZX-Codec-4K-Pro-Samples.zip`（1.43 GB / 1.33 GiB），内含 8 份覆盖 10K 星云、1.2 亿像素卫星、5 层 P3、14 通道 HDR、47MP RAW、4K 10 位动画片段、16 位直通透明母带（`07_Liquid_Glass_Alpha_1080p30.mov`）与胸部 CT 的专业测试母带：
+为方便摄影、后期、三维渲染与科研用户直接拿全画幅真实母带验证极限压缩比与解码速度，我们在 [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) 单独提供了 `ZX-Codec-4K-Pro-Samples.zip`（1.43 GB / 1.33 GiB），内含 8 份覆盖 10K 星云、1.2 亿像素卫星、5 层 P3、14 通道 HDR、47MP RAW、4K 10 位动画片段、16 位直通透明母带（`07_Liquid_Glass_Alpha_1080p30.mov`）与胸部 CT 的专业测试母带：
 
 | 样片文件名 | 大小 (MiB) | 内容与格式说明 |
 | :--- | ---: | :--- |
@@ -274,7 +274,7 @@ Windows 安装器自带 7 份覆盖全部 6 种扩展名的体验样片（安装
 | `07_Liquid_Glass_Alpha_1080p30.mov` | 119.96 | 1080p30 60 帧 16 位直通透明母带（ZXV1 无损封装 `.mov` ＋ 24 位 PCM） |
 | `08_Chest_CT.z3` | 66.83 | 389 层 16 位匿名胸部 CT 三维体数据（NIH/NCI IDC CC BY 4.0，仅供技术演示） |
 
-**独立全尺寸工业 CT 单文件（可选下载）**：如需直接体验完整分辨率工业三维体数据，可在 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 单独下载 `ZX-Codec-Battery-CT-Full.z3`（**1.78 GiB / 1.91 GB**，完整 `1,152 × 1,142 × 1,142` 16 位原始分辨率，数据源 Zenodo `17010124` CC BY 4.0，低于 GitHub 2 GiB 单文件上限），在内置看图器中双击即可体验约 0.4 秒快开与毫秒级三轴正交切面。
+**独立全尺寸工业 CT 单文件（可选下载）**：如需直接体验完整分辨率工业三维体数据，可在 [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) 单独下载 `ZX-Codec-Battery-CT-Full.z3`（**1.78 GiB / 1.91 GB**，完整 `1,152 × 1,142 × 1,142` 16 位原始分辨率，数据源 Zenodo `17010124` CC BY 4.0，低于 GitHub 2 GiB 单文件上限），在内置看图器中双击即可体验约 0.4 秒快开与毫秒级三轴正交切面。
 
 ---
 
@@ -337,4 +337,4 @@ Windows 安装器自带 7 份覆盖全部 6 种扩展名的体验样片（安装
 ---
 
 *完整分档汇总表、四盘冷读矩阵、硬件测试环境、全部发行包 SHA-256 校验值与样片版权署名请参阅：*  
-[格式规范](docs/specs/) · [完整基准与方法论](docs/benchmarks.md) · [GitHub Releases v2.0.0（含全部 SHA-256 校验值）](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) · [许可协议与离线导出](docs/licensing-and-exit.md) · [样片来源与开源署名](CREDITS.md) · 商业授权与 OEM 合作：[business@zxcodec.com](mailto:business@zxcodec.com)
+[格式规范](docs/specs/) · [完整基准与方法论](docs/benchmarks.md) · [GitHub Releases（含全部 SHA-256 校验值）](https://github.com/7owel/ZX-Codec/releases/latest) · [许可协议与离线导出](docs/licensing-and-exit.md) · [样片来源与开源署名](CREDITS.md) · 商业授权与 OEM 合作：[business@zxcodec.com](mailto:business@zxcodec.com)
