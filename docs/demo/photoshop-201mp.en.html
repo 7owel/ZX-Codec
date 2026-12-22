@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Photoshop Demo Upgraded to ZX-Codec v2.0.0 Plug-in</title>
+  <meta name="description" content="The legacy Photoshop 201MP web demo has been retired. ZX-Codec v2.0.0 ships native Adobe Photoshop 2023+ plug-in support.">
+  <link rel="canonical" href="https://github.com/7owel/ZX-Codec">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBjb2xvci1pbnRlcnBvbGF0aW9uPSJzUkdCIj48ZGVmcz48Y2xpcFBhdGggaWQ9ImFwcF9jYXJkIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiByeT0iMjgiLz48L2NsaXBQYXRoPjxsaW5lYXJHcmFkaWVudCBpZD0iYXBwX2JnIiB4MT0iMCIgeTE9IjAiIHgyPSIxMjgiIHkyPSIxMjgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwRTE5MkYiLz48c3RvcCBvZmZzZXQ9IjAuNTIiIHN0b3AtY29sb3I9IiMwOTBFMUIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMzEwMjkiLz48L2xpbmVhckdyYWRpZW50PjxyYWRpYWxHcmFkaWVudCBpZD0iYXBwX2dsb3dfdGwiIGN4PSIyMiIgY3k9IjIwIiByPSI3NiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzM4QkRGOCIgc3RvcC1vcGFjaXR5PSIwLjMyIi8+PHN0b3Agb2Zmc2V0PSIwLjU1IiBzdG9wLWNvbG9yPSIjMjU2M0VCIiBzdG9wLW9wYWNpdHk9IjAuMTAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyNTYzRUIiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJhcHBfZ2xvd19iciIgY3g9IjEwOCIgY3k9IjEwOCIgcj0iNzgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNBNzhCRkEiIHN0b3Atb3BhY2l0eT0iMC4zMCIvPjxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzYzNjZGMSIgc3RvcC1vcGFjaXR5PSIwLjEwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNjM2NkYxIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYXBwX2RpYWciIHgxPSIwIiB5MT0iMCIgeDI9IjEyOCIgeTI9IjEyOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzYwQTVGQSIgc3RvcC1vcGFjaXR5PSIwLjAiLz48c3RvcCBvZmZzZXQ9IjAuNDQiIHN0b3AtY29sb3I9IiM2MEE1RkEiIHN0b3Atb3BhY2l0eT0iMC4wNiIvPjxzdG9wIG9mZnNldD0iMC41NiIgc3RvcC1jb2xvcj0iI0E3OEJGQSIgc3RvcC1vcGFjaXR5PSIwLjA2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQTc4QkZBIiBzdG9wLW9wYWNpdHk9IjAuMCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJhcHBfYm9yZGVyIiB4MT0iMCIgeTE9IjAiIHgyPSIxMjgiIHkyPSIxMjgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM3REQzRkMiIHN0b3Atb3BhY2l0eT0iMC41MiIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjOTRBM0I4IiBzdG9wLW9wYWNpdHk9IjAuMTQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNDNEI1RkQiIHN0b3Atb3BhY2l0eT0iMC40OCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJhcF91cCIgeDE9IjY0IiB5MT0iOS45NzE4IiB4Mj0iNjQiIHkyPSI2NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMC4wMDAwIiBzdG9wLWNvbG9yPSIjRjVGOEZEIi8+PHN0b3Agb2Zmc2V0PSIwLjQwNDAiIHN0b3AtY29sb3I9IiNFREYyRkEiLz48c3RvcCBvZmZzZXQ9IjAuNDA4OCIgc3RvcC1jb2xvcj0iIzk5QUVDOCIvPjxzdG9wIG9mZnNldD0iMC40NDUwIiBzdG9wLWNvbG9yPSIjQjNDNURDIi8+PHN0b3Agb2Zmc2V0PSIxLjAwMDAiIHN0b3AtY29sb3I9IiNDM0QzRTciLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYXBfbG8iIHgxPSI2NCIgeTE9IjExOC4wMjgyIiB4Mj0iNjQiIHkyPSI2NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMC4wMDAwIiBzdG9wLWNvbG9yPSIjRjVGOEZEIi8+PHN0b3Agb2Zmc2V0PSIwLjQwNDAiIHN0b3AtY29sb3I9IiNFREYyRkEiLz48c3RvcCBvZmZzZXQ9IjAuNDA4OCIgc3RvcC1jb2xvcj0iIzk5QUVDOCIvPjxzdG9wIG9mZnNldD0iMC40NDUwIiBzdG9wLWNvbG9yPSIjQjNDNURDIi8+PHN0b3Agb2Zmc2V0PSIxLjAwMDAiIHN0b3AtY29sb3I9IiNDM0QzRTciLz48L2xpbmVhckdyYWRpZW50PjxjbGlwUGF0aCBpZD0iYXBfY2xpcCI+PHBhdGggZD0iTTEwLjgzOTgzNSAyNi40NTU5NCBBMTEuMDQyMjU0IDExLjA0MjI1NCAwIDAgMSAxMC44Mzk4MzUgMTAuODM5ODM1IEExMS4wNDIyNTQgMTEuMDQyMjU0IDAgMCAxIDI2LjQ1NTk0IDEwLjgzOTgzNSBMMTE3LjE2MDE2NSAxMDEuNTQ0MDYgQTExLjA0MjI1NCAxMS4wNDIyNTQgMCAwIDEgMTE3LjE2MDE2NSAxMTcuMTYwMTY1IEExMS4wNDIyNTQgMTEuMDQyMjU0IDAgMCAxIDEwMS41NDQwNiAxMTcuMTYwMTY1IFoiLz48L2NsaXBQYXRoPjxsaW5lYXJHcmFkaWVudCBpZD0iYXBfYXgiIHgxPSI3LjYiIHkxPSI3LjYiIHgyPSIxMjAuNCIgeTI9IjEyMC40IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNDdBNEZGIi8+PHN0b3Agb2Zmc2V0PSIwLjQ2IiBzdG9wLWNvbG9yPSIjNTY3QkZGIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOTg4MEZGIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImFwX3JpbSIgeDE9IjEwIiB5MT0iMTAiIHgyPSIxMTgiIHkyPSIxMTgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNFMEYyRkUiIHN0b3Atb3BhY2l0eT0iMC45MiIvPjxzdG9wIG9mZnNldD0iMC4zOCIgc3RvcC1jb2xvcj0iI0ZGRkZGRiIgc3RvcC1vcGFjaXR5PSIwLjM0Ii8+PHN0b3Agb2Zmc2V0PSIwLjY1IiBzdG9wLWNvbG9yPSIjRkZGRkZGIiBzdG9wLW9wYWNpdHk9IjAuMjIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNEREQ2RkUiIHN0b3Atb3BhY2l0eT0iMC44NiIvPjwvbGluZWFyR3JhZGllbnQ+PGZpbHRlciBpZD0iYXBfc2hhZG93IiB4PSItMTUlIiB5PSItMTUlIiB3aWR0aD0iMTMwJSIgaGVpZ2h0PSIxMzAlIj48ZmVEcm9wU2hhZG93IGR4PSIwIiBkeT0iNCIgc3RkRGV2aWF0aW9uPSI0LjUiIGZsb29kLWNvbG9yPSIjMDIwNjE3IiBmbG9vZC1vcGFjaXR5PSIwLjU4Ii8+PC9maWx0ZXI+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNhcHBfY2FyZCkiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiBmaWxsPSJ1cmwoI2FwcF9iZykiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0idXJsKCNhcHBfZ2xvd190bCkiLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0idXJsKCNhcHBfZ2xvd19icikiLz48cG9seWdvbiBwb2ludHM9IjAsMzQgMzQsMCAxMjgsOTQgOTQsMTI4IiBmaWxsPSJ1cmwoI2FwcF9kaWFnKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY0IDY0KSBzY2FsZSgwLjgxKSB0cmFuc2xhdGUoLTY0IC02NCkiIGZpbHRlcj0idXJsKCNhcF9zaGFkb3cpIj48cGF0aCBkPSJNNDAuMTU2MjY2ODU2NiAxMS45OTE1MDY2MTQ0IEExLjE4MzA5ODU5MTUgMS4xODMwOTg1OTE1IDAgMCAxIDQwLjk5Mjg0Mzg5MzQgOS45NzE4MzA5ODU5IEwxMTAuMzUyMDQxNTQwNCA5Ljk3MTgzMDk4NTkgQTkuNjQ3OTU4NDU5NiA5LjY0Nzk1ODQ1OTYgMCAwIDEgMTE3LjE3NDE3ODM5MTggMjYuNDQxOTI2Mjk3IEw4Ni43MjcwMDk1MDI0IDU2Ljg4OTA5NTE4NjQgQTEuMTgzMDk4NTkxNSAxLjE4MzA5ODU5MTUgMCAwIDEgODUuMDUzODU1NDI4NiA1Ni44ODkwOTUxODY0IEw3MS4xMTA5MDQ4MTM2IDQyLjk0NjE0NDU3MTQgQTEuMTgzMDk4NTkxNSAxLjE4MzA5ODU5MTUgMCAwIDEgNzEuMTEwOTA0ODEzNiA0MS4yNzI5OTA0OTc2IEw3Ny45NzEyNjkwNDk5IDM0LjQxMjYyNjI2MTQgQTEuMzgwMjgxNjkwMSAxLjM4MDI4MTY5MDEgMCAwIDAgNzYuOTk1MjYyNTA2OSAzMi4wNTYzMzgwMjgyIEw2MC43MTExNTM3NTI2IDMyLjA1NjMzODAyODIgQTEuMTgzMDk4NTkxNSAxLjE4MzA5ODU5MTUgMCAwIDEgNTkuODc0NTc2NzE1NyAzMS43MDk4MTY0NzM1IFoiIGZpbGw9InVybCgjYXBfdXApIi8+PHBhdGggZD0iTTg3Ljg0MzczMzE0MzQgMTE2LjAwODQ5MzM4NTYgQTEuMTgzMDk4NTkxNSAxLjE4MzA5ODU5MTUgMCAwIDEgODcuMDA3MTU2MTA2NiAxMTguMDI4MTY5MDE0MSBMMTcuNjQ3OTU4NDU5NiAxMTguMDI4MTY5MDE0MSBBOS42NDc5NTg0NTk2IDkuNjQ3OTU4NDU5NiAwIDAgMSAxMC44MjU4MjE2MDgyIDEwMS41NTgwNzM3MDMgTDQxLjI3Mjk5MDQ5NzYgNzEuMTEwOTA0ODEzNiBBMS4xODMwOTg1OTE1IDEuMTgzMDk4NTkxNSAwIDAgMSA0Mi45NDYxNDQ1NzE0IDcxLjExMDkwNDgxMzYgTDU2Ljg4OTA5NTE4NjQgODUuMDUzODU1NDI4NiBBMS4xODMwOTg1OTE1IDEuMTgzMDk4NTkxNSAwIDAgMSA1Ni44ODkwOTUxODY0IDg2LjcyNzAwOTUwMjQgTDUwLjAyODczMDk1MDEgOTMuNTg3MzczNzM4NiBBMS4zODAyODE2OTAxIDEuMzgwMjgxNjkwMSAwIDAgMCA1MS4wMDQ3Mzc0OTMxIDk1Ljk0MzY2MTk3MTggTDY3LjI4ODg0NjI0NzQgOTUuOTQzNjYxOTcxOCBBMS4xODMwOTg1OTE1IDEuMTgzMDk4NTkxNSAwIDAgMSA2OC4xMjU0MjMyODQzIDk2LjI5MDE4MzUyNjUgWiIgZmlsbD0idXJsKCNhcF9sbykiLz48cGF0aCBkPSJNMTAuODM5ODM1IDI2LjQ1NTk0IEExMS4wNDIyNTQgMTEuMDQyMjU0IDAgMCAxIDEwLjgzOTgzNSAxMC44Mzk4MzUgQTExLjA0MjI1NCAxMS4wNDIyNTQgMCAwIDEgMjYuNDU1OTQgMTAuODM5ODM1IEwxMTcuMTYwMTY1IDEwMS41NDQwNiBBMTEuMDQyMjU0IDExLjA0MjI1NCAwIDAgMSAxMTcuMTYwMTY1IDExNy4xNjAxNjUgQTExLjA0MjI1NCAxMS4wNDIyNTQgMCAwIDEgMTAxLjU0NDA2IDExNy4xNjAxNjUgWiIgZmlsbD0idXJsKCNhcF9heCkiLz48ZyBjbGlwLXBhdGg9InVybCgjYXBfY2xpcCkiPjxjaXJjbGUgY3g9IjI1IiBjeT0iMjMiIHI9IjAuNDIiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9IjAuMjIiLz48Y2lyY2xlIGN4PSIzNyIgY3k9IjM1IiByPSIwLjM4IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjE4Ii8+PGNpcmNsZSBjeD0iNDgiIGN5PSI0NiIgcj0iMC40NSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC4yIi8+PGNpcmNsZSBjeD0iNTkiIGN5PSI2MiIgcj0iMC4zNiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC4xNyIvPjxjaXJjbGUgY3g9IjcxIiBjeT0iNjgiIHI9IjAuNDQiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9IjAuMjEiLz48Y2lyY2xlIGN4PSI4NCIgY3k9IjgyIiByPSIwLjM4IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjE4Ii8+PGNpcmNsZSBjeD0iOTYiIGN5PSI5OCIgcj0iMC40MiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC4yMiIvPjxjaXJjbGUgY3g9IjEwNCIgY3k9IjEwMiIgcj0iMC4zNSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC4xNiIvPjxjaXJjbGUgY3g9IjMxIiBjeT0iMzQiIHI9IjAuMzIiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9IjAuMTQiLz48Y2lyY2xlIGN4PSI2NCIgY3k9IjYxIiByPSIwLjM0IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjE1Ii8+PGNpcmNsZSBjeD0iNzkiIGN5PSI4MSIgcj0iMC4zMiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC4xNCIvPjxjaXJjbGUgY3g9IjkxIiBjeT0iODkiIHI9IjAuMzQiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJNMTAuODM5ODM1IDI2LjQ1NTk0IEExMS4wNDIyNTQgMTEuMDQyMjU0IDAgMCAxIDEwLjgzOTgzNSAxMC44Mzk4MzUgQTExLjA0MjI1NCAxMS4wNDIyNTQgMCAwIDEgMjYuNDU1OTQgMTAuODM5ODM1IEwxMTcuMTYwMTY1IDEwMS41NDQwNiBBMTEuMDQyMjU0IDExLjA0MjI1NCAwIDAgMSAxMTcuMTYwMTY1IDExNy4xNjAxNjUgQTExLjA0MjI1NCAxMS4wNDIyNTQgMCAwIDEgMTAxLjU0NDA2IDExNy4xNjAxNjUgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2FwX3JpbSkiIHN0cm9rZS13aWR0aD0iMS42Ii8+PC9nPjwvZz48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMTI2IiBoZWlnaHQ9IjEyNiIgcng9IjI3IiByeT0iMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNhcHBfYm9yZGVyKSIgc3Ryb2tlLXdpZHRoPSIxLjgiLz48L2c+PC9zdmc+">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var params = new URLSearchParams(window.location.search);
+      var qTheme = params.get('theme');
+      var savedTheme = null;
+      try { savedTheme = localStorage.getItem('zx-pages-theme'); } catch (e) {}
+      var theme = (qTheme === 'dark' || qTheme === 'light') ? qTheme
+        : ((savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : null);
+      if (theme) {
+        if (meta) meta.setAttribute('content', theme);
+        root.setAttribute('data-theme', theme);
+      }
+      var qLang = params.get('lang');
+      var savedLang = null;
+      try { savedLang = localStorage.getItem('zx-pages-lang'); } catch (e) {}
+      var pageDefault = "en";
+      var lang;
+      if (qLang === 'zh' || qLang === 'en') {
+        lang = qLang;
+      } else if (pageDefault === 'zh' || pageDefault === 'en') {
+        lang = pageDefault;
+      } else if (savedLang === 'zh' || savedLang === 'en') {
+        lang = savedLang;
+      } else {
+        var navLang = (navigator.language || (navigator.languages && navigator.languages[0]) || 'en').toLowerCase();
+        lang = navLang.indexOf('zh') === 0 ? 'zh' : 'en';
+      }
+      root.setAttribute('data-lang', lang);
+      root.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
+    })();
+  </script>
+  <style>
+:root {
+  color-scheme: light dark;
+
+  --bg-light: #FAFBFD;
+  --surface-light: #FFFFFF;
+  --surface-subtle-light: #F2F5FA;
+  --border-light: rgba(15, 23, 42, 0.10);
+  --border-strong-light: rgba(15, 23, 42, 0.18);
+  --text-light: #0B1220;
+  --text-2-light: #475569;
+  --text-3-light: #64748B;
+  --accent-light: #1D4ED8;
+  --accent-hover-light: #1E40AF;
+  --accent-soft-light: rgba(29, 78, 216, 0.08);
+  --accent-ring-light: rgba(29, 78, 216, 0.36);
+  --shadow-light: 0 14px 34px -16px rgba(15, 23, 42, 0.10);
+  --glow-a-light: rgba(29, 78, 216, 0.055);
+  --glow-b-light: rgba(79, 70, 229, 0.045);
+
+  --bg-dark: #090D16;
+  --surface-dark: #0E1525;
+  --surface-subtle-dark: #131C30;
+  --border-dark: rgba(148, 174, 214, 0.14);
+  --border-strong-dark: rgba(148, 174, 214, 0.24);
+  --text-dark: #F2F6FC;
+  --text-2-dark: #9EB0C8;
+  --text-3-dark: #7588A4;
+  --accent-dark: #2563EB;
+  --accent-hover-dark: #1D4ED8;
+  --accent-text-dark: #7CB3FF;
+  --accent-soft-dark: rgba(70, 154, 255, 0.11);
+  --accent-ring-dark: rgba(103, 157, 255, 0.55);
+  --shadow-dark: 0 20px 44px -18px rgba(2, 6, 23, 0.65);
+  --glow-a-dark: rgba(70, 154, 255, 0.085);
+  --glow-b-dark: rgba(153, 130, 255, 0.065);
+
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --text: var(--text-light);
+  --text-2: var(--text-2-light);
+  --text-3: var(--text-3-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-text: var(--accent-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-ring: var(--accent-ring-light);
+  --panel-shadow: var(--shadow-light);
+  --glow-a: var(--glow-a-light);
+  --glow-b: var(--glow-b-light);
+  --btn-on-accent: #FFFFFF;
+
+  --sans: "Inter", "SF Pro Display", "Segoe UI Variable", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", ui-monospace, Consolas, monospace;
+
+  accent-color: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --border: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --text: var(--text-dark);
+    --text-2: var(--text-2-dark);
+    --text-3: var(--text-3-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-text: var(--accent-text-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --accent-ring: var(--accent-ring-dark);
+    --panel-shadow: var(--shadow-dark);
+    --glow-a: var(--glow-a-dark);
+    --glow-b: var(--glow-b-dark);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--bg-dark);
+  --surface: var(--surface-dark);
+  --surface-subtle: var(--surface-subtle-dark);
+  --border: var(--border-dark);
+  --border-strong: var(--border-strong-dark);
+  --text: var(--text-dark);
+  --text-2: var(--text-2-dark);
+  --text-3: var(--text-3-dark);
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-hover-dark);
+  --accent-text: var(--accent-text-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-ring: var(--accent-ring-dark);
+  --panel-shadow: var(--shadow-dark);
+  --glow-a: var(--glow-a-dark);
+  --glow-b: var(--glow-b-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --border: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --text: var(--text-light);
+  --text-2: var(--text-2-light);
+  --text-3: var(--text-3-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-text: var(--accent-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-ring: var(--accent-ring-light);
+  --panel-shadow: var(--shadow-light);
+  --glow-a: var(--glow-a-light);
+  --glow-b: var(--glow-b-light);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-image:
+    radial-gradient(640px 380px at 14% 0%, var(--glow-a), transparent 72%),
+    radial-gradient(560px 360px at 88% 8%, var(--glow-b), transparent 74%);
+  background-repeat: no-repeat;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Official mark light/dark swap (zero hidden marks on light or dark ground) */
+.brand-svg-dark { display: none; }
+.brand-svg-light { display: block; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-svg-dark { display: block; }
+  :root:not([data-theme="light"]) .brand-svg-light { display: none; }
+}
+:root[data-theme="dark"] .brand-svg-dark { display: block; }
+:root[data-theme="dark"] .brand-svg-light { display: none; }
+:root[data-theme="light"] .brand-svg-dark { display: none; }
+:root[data-theme="light"] .brand-svg-light { display: block; }
+
+/* Theme toggle icon state */
+.theme-icon-sun { display: none; }
+.theme-icon-moon { display: inline-flex; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-icon-sun { display: inline-flex; }
+  :root:not([data-theme="light"]) .theme-icon-moon { display: none; }
+}
+:root[data-theme="dark"] .theme-icon-sun { display: inline-flex; }
+:root[data-theme="dark"] .theme-icon-moon { display: none; }
+:root[data-theme="light"] .theme-icon-sun { display: none; }
+:root[data-theme="light"] .theme-icon-moon { display: inline-flex; }
+
+/* Bilingual visibility controlled before first paint */
+[data-i18n="zh"] { display: none; }
+[data-i18n="en"] { display: block; }
+span[data-i18n="en"], a[data-i18n="en"] { display: inline; }
+
+:root[data-lang="zh"] [data-i18n="zh"] { display: block; }
+:root[data-lang="zh"] span[data-i18n="zh"],
+:root[data-lang="zh"] a[data-i18n="zh"] { display: inline; }
+:root[data-lang="zh"] [data-i18n="en"] { display: none; }
+
+:root[data-lang="zh"] .cta-group[data-i18n="zh"] { display: flex; }
+:root[data-lang="en"] .cta-group[data-i18n="en"] { display: flex; }
+:root[data-lang="zh"] .cta-group[data-i18n="en"],
+:root[data-lang="en"] .cta-group[data-i18n="zh"] { display: none; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* Top bar */
+.site-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 4px 2px;
+}
+
+.brand-link:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 3px;
+}
+
+.brand-svg {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+}
+
+.brand-name {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.brand-ver {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.lang-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.lang-btn:hover {
+  color: var(--text);
+}
+
+.lang-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(2, 6, 23, 0.14);
+}
+
+.lang-btn:focus-visible,
+.icon-btn:focus-visible,
+.btn:focus-visible,
+.copy-btn:focus-visible,
+.doc-link:focus-visible,
+.footer-links a:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* Main two-column asymmetric composition */
+.main-wrap {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 46px 0 42px;
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.92fr);
+  gap: 42px;
+  align-items: start;
+}
+
+.hero-col {
+  padding-top: 8px;
+}
+
+h1 {
+  margin: 0 0 20px;
+  font-size: clamp(1.95rem, 3.2vw, 2.55rem);
+  font-weight: 750;
+  letter-spacing: -0.028em;
+  line-height: 1.17;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+:root[data-lang="zh"] h1 {
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+}
+
+.lead {
+  margin: 0 0 14px;
+  max-width: 54ch;
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.lead-secondary {
+  margin: 0 0 28px;
+  max-width: 54ch;
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--text-3);
+  text-wrap: pretty;
+}
+
+.cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--btn-on-accent);
+  border: 1px solid transparent;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-subtle);
+  border-color: var(--text-3);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  padding: 0 14px;
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+.ic {
+  flex: 0 0 auto;
+  display: block;
+}
+
+/* Compact pip command bar */
+.cmd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 410px;
+  padding: 9px 10px 9px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.cmd-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-prompt {
+  color: var(--text-3);
+  user-select: none;
+}
+
+.copy-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-2);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.copy-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.copy-btn .ic-check { display: none; }
+.copy-btn[data-copied="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent-ring);
+}
+.copy-btn[data-copied="true"] .ic-copy { display: none; }
+.copy-btn[data-copied="true"] .ic-check { display: block; }
+.copy-btn[data-copied="true"] .copy-lbl-idle { display: none !important; }
+.copy-btn:not([data-copied="true"]) .copy-lbl-done { display: none !important; }
+
+/* Right structured specification & links panel (single elevation, zero nested cards) */
+.info-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.panel-meta {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.spec-list {
+  margin: 0;
+  padding: 0 22px;
+}
+
+.spec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12.5px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.spec-row:last-child {
+  border-bottom: 0;
+}
+
+.spec-copy {
+  min-width: 0;
+}
+
+.spec-copy dt {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.38;
+}
+
+.spec-detail {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-3);
+  text-wrap: pretty;
+}
+
+.spec-metric {
+  margin: 0;
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.panel-links {
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+  padding: 8px 10px;
+}
+
+.doc-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--text);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.doc-link:hover {
+  background: var(--surface);
+}
+
+.doc-link:hover .ic-ext {
+  color: var(--accent-text);
+  transform: translate(1.5px, -1.5px);
+}
+
+.doc-link-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.doc-link-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.doc-link-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.doc-link .ic-ext {
+  color: var(--text-3);
+  transition: transform 140ms ease, color 140ms ease;
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+}
+
+.footer-inner {
+  min-height: 62px;
+  padding: 14px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.footer-corp {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.footer-links a {
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.footer-links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 880px) {
+  .shell {
+    padding: 0 20px;
+  }
+
+  .main-wrap {
+    align-items: flex-start;
+    padding: 30px 0 34px;
+  }
+
+  .layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .hero-col {
+    padding-top: 0;
+  }
+
+  h1 {
+    font-size: 1.72rem;
+    margin-bottom: 16px;
+  }
+
+  .lead {
+    font-size: 15px;
+  }
+
+  .lead-secondary {
+    font-size: 14px;
+    margin-bottom: 22px;
+  }
+
+  .cta-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn {
+    width: 100%;
+  }
+
+  .cmd-bar {
+    max-width: none;
+  }
+
+  .panel-head {
+    flex-direction: column;
+    gap: 4px;
+    padding: 15px 18px 13px;
+  }
+
+  .spec-list {
+    padding: 0 18px;
+  }
+
+  .spec-row {
+    gap: 12px;
+  }
+
+  .panel-links {
+    padding: 6px 8px;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 18px 0 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .header-inner {
+    min-height: 62px;
+    gap: 10px;
+  }
+
+  .brand-link {
+    gap: 8px;
+  }
+
+  .brand-svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-name {
+    font-size: 15.5px;
+  }
+
+  .brand-ver {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+
+  .lang-btn {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .spec-detail {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand-link" href="https://github.com/7owel/ZX-Codec" rel="noopener noreferrer" aria-label="ZX-Codec GitHub Repository">
+        <svg xmlns="http://www.w3.org/2000/svg" class="brand-svg brand-svg-dark" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 128 128" color-interpolation="sRGB">
+  <defs>
+    <linearGradient id="zx_dark_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <linearGradient id="zx_dark_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <clipPath id="zx_dark_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zx_dark_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#47A4FF"/>
+      <stop offset="0.46" stop-color="#567BFF"/>
+      <stop offset="1" stop-color="#9880FF"/>
+    </linearGradient>
+    <linearGradient id="zx_dark_rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.90"/>
+      <stop offset="0.38" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#DDD6FE" stop-opacity="0.84"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zx_dark_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zx_dark_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zx_dark_ax)"/>
+  <g clip-path="url(#zx_dark_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zx_dark_rim)" stroke-width="1.6"/>
+  </g>
+</svg>
+        <svg xmlns="http://www.w3.org/2000/svg" class="brand-svg brand-svg-light" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 128 128" color-interpolation="sRGB">
+  <defs>
+    <linearGradient id="zx_light_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <linearGradient id="zx_light_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <clipPath id="zx_light_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zx_light_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1D64E8"/>
+      <stop offset="0.46" stop-color="#3E4CF0"/>
+      <stop offset="1" stop-color="#7442EB"/>
+    </linearGradient>
+    <linearGradient id="zx_light_inRim" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="0.35" stop-color="#E0F2FE" stop-opacity="0.62"/>
+      <stop offset="0.68" stop-color="#EDE9FE" stop-opacity="0.52"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="zx_light_outRim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E3A8A" stop-opacity="0.62"/>
+      <stop offset="0.5" stop-color="#312E81" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#4C1D95" stop-opacity="0.62"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zx_light_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zx_light_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zx_light_ax)"/>
+  <g clip-path="url(#zx_light_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zx_light_inRim)" stroke-width="4.0"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zx_light_outRim)" stroke-width="1.5"/>
+  </g>
+</svg>
+        <span class="brand-name">ZX-Codec</span>
+        <span class="brand-ver">v2.0.0</span>
+      </a>
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-set-lang="zh" aria-label="切换为简体中文" aria-pressed="false">中文</button>
+          <button type="button" class="lang-btn" data-set-lang="en" aria-label="Switch to English" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle color theme">
+          <span class="theme-icon-sun"><svg class="ic" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 1.8v1.7M9 14.5v1.7M3.9 3.9l1.2 1.2M12.9 12.9l1.2 1.2M1.8 9h1.7M14.5 9h1.7M3.9 14.1l1.2-1.2M12.9 5.1l1.2-1.2"/></svg><span class="sr-only">Switch to light theme</span></span>
+          <span class="theme-icon-moon"><svg class="ic" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.8 10.9A5.9 5.9 0 0 1 7.1 3.2a6.2 6.2 0 1 0 7.7 7.7Z"/></svg><span class="sr-only">Switch to dark theme</span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div class="shell">
+      <div class="layout-grid">
+        <section class="hero-col" aria-labelledby="hero-heading-zh hero-heading-en">
+          <h1 id="hero-heading-zh" data-i18n="zh">Photoshop 演示已升级为 v2.0.0 原生插件</h1>
+          <h1 id="hero-heading-en" data-i18n="en">The Photoshop demo is now a native v2.0.0 plug-in</h1>
+
+          <p class="lead" data-i18n="zh">早期的 v1.0 浏览器端 Photoshop 201MP 演示已下线，现由 ZX-Codec v2.0.0 桌面套件中的 Adobe Photoshop（2023+）原生插件接替，直接支持 .zxi、16 位广色域多图层 .zxil 与 32 位浮点 .zxf 读写。</p>
+          <p class="lead" data-i18n="en">The early v1.0 browser Photoshop 201MP demo has been retired. ZX-Codec v2.0.0 now ships a native Adobe Photoshop (2023+) plug-in supporting .zxi stills, 16-bit Display P3 multi-layer .zxil files, and 32-bit float .zxf.</p>
+
+          <p class="lead-secondary" data-i18n="zh">Windows x64 安装程序可自动识别 Photoshop、DaVinci Resolve、Premiere Pro、After Effects、Media Encoder、Blender 与 Cinema 4D 共 7 款创作软件，macOS 原生版正在开发中。</p>
+          <p class="lead-secondary" data-i18n="en">The Windows x64 installer auto-detects 7 creative host apps (Photoshop, DaVinci Resolve, Premiere Pro, After Effects, Media Encoder, Blender, and Cinema 4D). Native macOS support is in development.</p>
+
+          <div class="cta-group" data-i18n="zh">
+            <a class="btn btn-primary" href="https://github.com/7owel/ZX-Codec" rel="noopener noreferrer"><span>前往 GitHub 仓库</span><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 8h9.5"/><path d="M8.75 3.75 13 8l-4.25 4.25"/></svg></a>
+          <a class="btn btn-secondary" href="https://github.com/7owel/ZX-Codec/releases/latest" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.75v7.5"/><path d="M4.75 7.5 8 10.75l3.25-3.25"/><path d="M2.75 13.25h10.5"/></svg><span>下载 v2.0.0</span></a>
+          <a class="btn btn-ghost" href="https://pypi.org/project/zx-codec/" rel="noopener noreferrer"><span>PyPI</span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+          </div>
+          <div class="cta-group" data-i18n="en">
+            <a class="btn btn-primary" href="https://github.com/7owel/ZX-Codec" rel="noopener noreferrer"><span>GitHub Repository</span><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.25 8h9.5"/><path d="M8.75 3.75 13 8l-4.25 4.25"/></svg></a>
+          <a class="btn btn-secondary" href="https://github.com/7owel/ZX-Codec/releases/latest" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.75v7.5"/><path d="M4.75 7.5 8 10.75l3.25-3.25"/><path d="M2.75 13.25h10.5"/></svg><span>Download v2.0.0</span></a>
+          <a class="btn btn-ghost" href="https://pypi.org/project/zx-codec/" rel="noopener noreferrer"><span>PyPI</span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+          </div>
+
+          <div class="cmd-bar" aria-label="Python package install command">
+            <code class="cmd-code"><span class="cmd-prompt" aria-hidden="true">$</span><span>pip install zx-codec</span></code>
+            <button type="button" class="copy-btn" id="copyPipBtn" data-copy="pip install zx-codec">
+              <svg class="ic ic-copy" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.9A1.4 1.4 0 0 0 9.1 2.5H3.9A1.4 1.4 0 0 0 2.5 3.9v5.2a1.4 1.4 0 0 0 1.4 1.4h1.6"/></svg>
+              <svg class="ic ic-check" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"/></svg>
+              <span class="copy-lbl-idle" data-i18n="zh">复制</span>
+              <span class="copy-lbl-idle" data-i18n="en">Copy</span>
+              <span class="copy-lbl-done" data-i18n="zh">已复制</span>
+              <span class="copy-lbl-done" data-i18n="en">Copied</span>
+            </button>
+          </div>
+        </section>
+
+        <aside class="info-panel" aria-label="ZX-Codec v2.0.0 overview and direct links">
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="zh">v2.0.0 本地套件实测</h2>
+            <h2 class="panel-title" data-i18n="en">v2.0.0 benchmarks</h2>
+            <span class="panel-meta" data-i18n="zh">单遍净空实测 · 3 轮中位数</span>
+            <span class="panel-meta" data-i18n="en">Idle-host suite · 3-run median</span>
+          </div>
+
+          <dl class="spec-list" data-i18n="zh">
+            <div class="spec-row"><div class="spec-copy"><dt>16K 32 位浮点 HDRI 解码</dt><dd class="spec-detail">较 OpenEXR PIZ 快 2.83×，小 5.8%</dd></div><dd class="spec-metric">84.7 ms</dd></div>
+            <div class="spec-row"><div class="spec-copy"><dt>4K 16 位透明视频解码</dt><dd class="spec-detail">较 FFV1 快 6.13×，保留透明区 RGB</dd></div><dd class="spec-metric">334.2 ms</dd></div>
+            <div class="spec-row"><div class="spec-copy"><dt>3.01 GB 工业 CT 冠状切面</dt><dd class="spec-detail">1.91 GB 单文件 .z3，冷读快 TIFF 26.4×</dd></div><dd class="spec-metric">29.3 ms</dd></div>
+            <div class="spec-row"><div class="spec-copy"><dt>公开参考与 SIMD 模糊测试</dt><dd class="spec-detail">C99 240.80 亿次 + SIMD 3,671 万次</dd></div><dd class="spec-metric">0 崩溃</dd></div>
+          </dl>
+          <dl class="spec-list" data-i18n="en">
+            <div class="spec-row"><div class="spec-copy"><dt>16K float32 HDRI decode</dt><dd class="spec-detail">2.83× faster than EXR PIZ (-5.8%)</dd></div><dd class="spec-metric">84.7 ms</dd></div>
+            <div class="spec-row"><div class="spec-copy"><dt>4K 16-bit alpha video decode</dt><dd class="spec-detail">6.13× vs FFV1, exact zero-alpha RGB</dd></div><dd class="spec-metric">334.2 ms</dd></div>
+            <div class="spec-row"><div class="spec-copy"><dt>3.01 GB 3D CT coronal slice</dt><dd class="spec-detail">Single 1.91 GB .z3, 26.4× vs TIFF</dd></div><dd class="spec-metric">29.3 ms</dd></div>
+            <div class="spec-row"><div class="spec-copy"><dt>Reference &amp; SIMD fuzzing</dt><dd class="spec-detail">24.08B C99 + 36.71M SIMD fuzz runs</dd></div><dd class="spec-metric">0 crashes</dd></div>
+          </dl>
+
+          <nav class="panel-links" aria-label="v2.0.0 direct documentation links">
+            <div data-i18n="zh">
+              <a class="doc-link" href="https://github.com/7owel/ZX-Codec/blob/main/README.zh-CN.md" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">简体中文项目总览</span><span class="doc-link-sub">功能、实测表格与 7 款插件完整说明</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            <a class="doc-link" href="https://github.com/7owel/ZX-Codec/tree/main/docs/specs" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">开放位级格式规范</span><span class="doc-link-sub">Apache-2.0 公开文档与 C99 参考解码器</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            <a class="doc-link" href="https://github.com/7owel/ZX-Codec/blob/main/docs/benchmarks.md" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">完整基准与测试方法</span><span class="doc-link-sub">多场景实测、云端 A100 与四档硬盘冷读</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            <a class="doc-link" href="https://github.com/7owel/ZX-Codec/blob/main/docs/licensing-and-exit.md" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">许可范围与离线导出器</span><span class="doc-link-sub">零格式锁定，永久免费导回标准行业文件</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            </div>
+            <div data-i18n="en">
+              <a class="doc-link" href="https://github.com/7owel/ZX-Codec/blob/main/README.md" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">Repository overview (English)</span><span class="doc-link-sub">Full suite features, tables, and 7 host plug-ins</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            <a class="doc-link" href="https://github.com/7owel/ZX-Codec/tree/main/docs/specs" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">Bit-level format specifications</span><span class="doc-link-sub">Apache-2.0 normative docs and C99 reference</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            <a class="doc-link" href="https://github.com/7owel/ZX-Codec/blob/main/docs/benchmarks.md" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">Benchmarks &amp; methodology</span><span class="doc-link-sub">Desktop suite, cloud A100, and 4-tier cold reads</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            <a class="doc-link" href="https://github.com/7owel/ZX-Codec/blob/main/docs/licensing-and-exit.md" rel="noopener noreferrer"><span class="doc-link-text"><span class="doc-link-title">Licensing &amp; offline exporter</span><span class="doc-link-sub">Zero lock-in recovery to PNG, TIFF, EXR, DNG, MOV</span></span><svg class="ic ic-ext" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5"/><path d="M6 5h5v5"/></svg></a>
+            </div>
+          </nav>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-corp">
+        <span data-i18n="zh">帧象（无锡）科技有限公司 · ZhenXiang (Wuxi) Technology Co., Ltd.</span>
+        <span data-i18n="en">ZhenXiang (Wuxi) Technology Co., Ltd.</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/7owel/ZX-Codec" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/7owel/ZX-Codec/releases/latest" rel="noopener noreferrer"><span data-i18n="zh">发行版</span><span data-i18n="en">Releases</span></a>
+        <a href="https://pypi.org/project/zx-codec/" rel="noopener noreferrer">PyPI</a>
+        <a href="mailto:business@zxcodec.com">business@zxcodec.com</a>
+        <a href="mailto:support@zxcodec.com">support@zxcodec.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      var titles = {"zh": "Photoshop 演示已升级为 ZX-Codec v2.0.0 原生插件", "en": "Photoshop Demo Upgraded to ZX-Codec v2.0.0 Plug-in"};
+      var langBtns = document.querySelectorAll('[data-set-lang]');
+      var themeBtn = document.getElementById('themeToggle');
+      var copyBtn = document.getElementById('copyPipBtn');
+      var mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+      function syncLangUI(lang) {
+        root.setAttribute('data-lang', lang);
+        root.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
+        if (titles[lang]) document.title = titles[lang];
+        langBtns.forEach(function (btn) {
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-set-lang') === lang ? 'true' : 'false');
+        });
+      }
+
+      syncLangUI(root.getAttribute('data-lang') === 'zh' ? 'zh' : 'en');
+
+      langBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = btn.getAttribute('data-set-lang');
+          syncLangUI(next);
+          try { localStorage.setItem('zx-pages-lang', next); } catch (e) {}
+        });
+      });
+
+      function currentRenderedTheme() {
+        var explicit = root.getAttribute('data-theme');
+        if (explicit === 'dark' || explicit === 'light') return explicit;
+        return (mql && mql.matches) ? 'dark' : 'light';
+      }
+
+      function applyThemeOverride(theme) {
+        if (theme === 'dark' || theme === 'light') {
+          root.setAttribute('data-theme', theme);
+          if (meta) meta.setAttribute('content', theme);
+        } else {
+          root.removeAttribute('data-theme');
+          if (meta) meta.setAttribute('content', 'light dark');
+        }
+      }
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var sysTheme = (mql && mql.matches) ? 'dark' : 'light';
+          var target = currentRenderedTheme() === 'dark' ? 'light' : 'dark';
+          if (target === sysTheme) {
+            applyThemeOverride(null);
+            try { localStorage.removeItem('zx-pages-theme'); } catch (e) {}
+          } else {
+            applyThemeOverride(target);
+            try { localStorage.setItem('zx-pages-theme', target); } catch (e) {}
+          }
+        });
+      }
+
+      window.addEventListener('storage', function (ev) {
+        if (ev.key === 'zx-pages-theme') applyThemeOverride(ev.newValue);
+        if (ev.key === 'zx-pages-lang' && (ev.newValue === 'zh' || ev.newValue === 'en')) {
+          syncLangUI(ev.newValue);
+        }
+      });
+
+      if (copyBtn) {
+        var timer = null;
+        copyBtn.addEventListener('click', function () {
+          var text = copyBtn.getAttribute('data-copy') || 'pip install zx-codec';
+          function showCopied() {
+            copyBtn.setAttribute('data-copied', 'true');
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(function () {
+              copyBtn.removeAttribute('data-copied');
+            }, 1600);
+          }
+          showCopied();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
