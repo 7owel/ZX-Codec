@@ -17,10 +17,11 @@
 </p>
 
 <p align="center" class="zx-badges-row">
-  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0"><img src="assets/v10/badges/release-v200-en.svg" alt="Release v2.0.0" height="20"></a>
-  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml"><img src="assets/v10/badges/ci-en.svg" alt="Cross-Platform CI: Win / Linux / macOS" height="20"></a>
-  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="assets/v10/badges/fuzz-en.svg" alt="Scheduled Fuzzing: C99 Reference · ASan/UBSan" height="20"></a>
-  <a href="docs/licensing-and-exit.md"><img src="assets/v10/badges/license-en.svg" alt="Specs and C99 Reference Apache-2.0" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=182032&color=2563EB" alt="Release v2.0.0" height="20"></a>
+  <a href="https://pypi.org/project/zx-codec/"><img src="https://img.shields.io/pypi/v/zx-codec?style=flat&logo=pypi&logoColor=white&label=PyPI&labelColor=182032&color=3B82F6" alt="PyPI zx-codec" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/verify-wheels.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/verify-wheels.yml?style=flat&logo=githubactions&logoColor=white&label=Wheels&labelColor=182032&color=059669" alt="Wheels CI" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/fuzz-rref.yml?style=flat&logo=githubactions&logoColor=white&label=Fuzzing&labelColor=182032&color=059669" alt="Scheduled Fuzzing" height="20"></a>
+  <a href="docs/licensing-and-exit.md"><img src="https://img.shields.io/badge/Specs%20%26%20C99-Apache--2.0-6366F1?style=flat&logo=apache&logoColor=white&labelColor=182032" alt="Specs and C99 Apache-2.0" height="20"></a>
 </p>
 
 **Offline lossless codec family and desktop suite for high-bit-depth imaging, straight-alpha video, and 3D volumes.**
@@ -52,15 +53,15 @@ Once installed, ZX files behave like native media across Windows. Explorer rende
 
 | Component | Supported Workflows & Formats | Platform |
 | :--- | :--- | :---: |
-| **Windows Thumbnails & Properties** | Native thumbnails and bit-depth metadata for `.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` | Windows x64 |
-| **Context Menu & QuickLook** | One-click open in Viewer or Player (including `.mov`), instant spacebar preview | Windows x64 |
-| **ZX-Codec Viewer** | Stills, multi-layer P3, float32 HDR, 47MP RAW (1-click byte-exact DNG export on uncompressed sources), 3D CT slices | Windows x64 |
-| **ZX-Codec Player** | Standard and 16-bit straight-alpha video with checkerboard view and lossless `.mov` rewrap | Windows x64 |
-| **Adobe Photoshop (2023+)** | Native read/write for `.zxi`, multi-layer `.zxil`, and float32 `.zxf` preserving 16-bit gamut | Windows x64 |
-| **DaVinci Resolve (v18+)** | Import lossless rewrapped `.mov` and export ZXV1 16-bit straight-alpha masters | Windows x64 |
-| **Premiere Pro / After Effects / Media Encoder** | 3 Adobe video hosts reading and writing `.zxv1` and `.mov` lossless alpha without image sequences | Windows x64 |
-| **Blender (4.2–5.x)** | Imports Beauty pass while preserving remaining channels in the source `.zxf`, exports multi-channel float32 `.zxf` renders | Windows x64 |
-| **Cinema 4D (2025+)** | Native `.zxi` and multi-channel float32 `.zxf` texture and render I/O | Windows x64 |
+| **Windows Thumbnails & Properties** | Native thumbnails and bit-depth metadata for `.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` | Windows x64 |
+| **Context Menu & QuickLook** | One-click open in Viewer or Player (including `.mov`), instant spacebar preview | Windows x64 |
+| **ZX-Codec Viewer** | Stills, multi-layer P3, float32 HDR, 47MP RAW (1-click byte-exact DNG export on uncompressed sources), 3D CT slices | Windows x64 |
+| **ZX-Codec Player** | Standard and 16-bit straight-alpha video with checkerboard view and lossless `.mov` rewrap | Windows x64 |
+| **Adobe Photoshop (2023+)** | Native read/write for `.zxi`, multi-layer `.zxil`, and float32 `.zxf` preserving 16-bit gamut | Windows x64 |
+| **DaVinci Resolve (v18+)** | Import lossless rewrapped `.mov` and export ZXV1 16-bit straight-alpha masters | Windows x64 |
+| **Premiere Pro / After Effects / Media Encoder** | 3 Adobe video hosts reading and writing `.zxv1` and `.mov` lossless alpha without image sequences | Windows x64 |
+| **Blender (4.2–5.x)** | Imports Beauty pass while preserving remaining channels in the source `.zxf`, exports multi-channel float32 `.zxf` renders | Windows x64 |
+| **Cinema 4D (2025+)** | Native `.zxi` and multi-channel float32 `.zxf` texture and render I/O | Windows x64 |
 
 The installer auto-detects all 7 creative apps (Photoshop, DaVinci Resolve, Premiere Pro, After Effects, Media Encoder, Blender, Cinema 4D) plus QuickLook for single-pass setup. **Why lossless `.mov` rewrapping exists**: Premiere Pro and After Effects import `.zxv1` natively. DaVinci Resolve restricts custom video file extensions, so the ZX-Codec Player top toolbar offers one-click lossless rewrapping to `.mov` (no re-encoding, zero quality loss) for direct Resolve import.
 
@@ -95,15 +96,15 @@ Measured in one uninterrupted single-pass idle-host benchmark on AMD Ryzen 9 995
   </picture>
 </p>
 
-| Workload | Raw Size | ZX-Codec Lossless | Key Baseline | Key Delta |
+| Workload | Raw (MB) | ZX-Codec Lossless | Key Baseline | Key Delta |
 | :--- | ---: | :--- | :--- | :--- |
-| **16K Float32 HDRI** | 1,610.6 MB | ZXF Compact: **288.4 MB**<br>Decode **84.7 ms** | OpenEXR PIZ: 306.2 MB<br>Decode 239.7 ms | 5.8% smaller, **2.83×** faster decode |
-| **8K Float32 HDRI** | 402.7 MB | ZXF Compact: **66.8 MB**<br>Decode **22.9 ms** | OpenEXR PIZ: 69.8 MB<br>Decode 55.9 ms | 4.3% smaller, **2.44×** faster decode |
-| **4K 16‑Bit Alpha Video (30f)** | 1,990.7 MB | ZXV1 Native: **261.7 MB**<br>Decode **334.2 ms** | FFV1 v3 MKV: 228.6 MB<br>Decode 2,049.6 ms | **6.13×** faster decode, 3.31× faster encode (FFV1 is 12.7% smaller) |
-| **5‑Layer 4K Display P3 (16‑bit)** | 331.8 MB | ZXIL Compact: **21.1 MB**<br>Decode **44.3 ms** | 5× PNG16: 32.6 MB<br>Decode 385.8 ms | 35% smaller, **8.7×** faster decode than PNG16 |
-| **19 Multi‑Brand Camera DNGs** | 832.3 MB | ZXRAW Compact: **474.0 MB**<br>Encode **10.0 s** | libjxl e7 (4‑plane): 477.6 MB<br>Encode 33.8 s | **43.0%** smaller than source DNG, smaller & **3.37×** faster encode than JXL e7 |
-| **3,693 16‑Bit Clinical Slices (4 Volumes)** | 2,149.2 MB | ZXV3D B48 (48³ 3D tiles): **520.4 MB**<br>Decode **557.5 ms** | Zarr3: 637.6 MB (1,032 ms)<br>JPEG‑LS: 493.0 MB (1,061.8 ms) | Single file 18.4% smaller than Zarr & 27.5% smaller than NIfTI, **1.90×** faster full decode than JPEG‑LS & **10.89×** vs JPEG 2000 (NIfTI requires 4,542 ms full decode) |
-| **10K 8‑Bit Nebula Still** | 173.7 MB | ZXI Fast: **50.0 MB**<br>Decode **32.8 ms** | TIFF Zstd: 113.3 MB (65.1 ms)<br>libjxl e7: 41.3 MB (343.5 ms) | Matches uncompressed TIFF (32.4 ms), **2.0×** vs TIFF Zstd |
+| **16K Float32 HDRI** | 1,610.6 | ZXF Compact<br>**288.4 MB**<br>Decode **84.7ms** | OpenEXR PIZ<br>306.2 MB<br>Decode 239.7ms | 5.8% smaller<br>**2.83×** faster decode |
+| **8K Float32 HDRI** | 402.7 | ZXF Compact<br>**66.8 MB**<br>Decode **22.9ms** | OpenEXR PIZ<br>69.8 MB<br>Decode 55.9ms | 4.3% smaller<br>**2.44×** faster decode |
+| **4K 16-Bit Alpha Video**<br>(30f) | 1,990.7 | ZXV1 Native<br>**261.7 MB**<br>Decode **334.2ms** | FFV1 v3 MKV<br>228.6 MB<br>Decode 2,049.6ms | **6.13×** decode, 3.31× encode<br>(FFV1 is 12.7% smaller) |
+| **5-Layer 4K Display P3**<br>(16-bit) | 331.8 | ZXIL Compact<br>**21.1 MB**<br>Decode **44.3ms** | 5× PNG16<br>32.6 MB<br>Decode 385.8ms | 35% smaller<br>**8.7×** faster decode vs PNG16 |
+| **19 Multi-Brand Camera DNGs** | 832.3 | ZXRAW Compact<br>**474.0 MB**<br>Encode **10.0s** | libjxl e7 (4-plane)<br>477.6 MB<br>Encode 33.8s | **43.0%** smaller vs DNG<br>Smaller & **3.37×** faster vs JXL e7 |
+| **3,693 Clinical Slices**<br>16-bit (4 volumes) | 2,149.2 | ZXV3D B48 (48³ 3D tiles)<br>**520.4 MB**<br>Decode **557.5ms** | Zarr3: 637.6MB (1,032ms)<br>JPEG-LS: 493.0MB (1,061.8ms) | -18.4% vs Zarr, -27.5% vs NIfTI<br>Decode **1.90×** vs JPEG-LS, **10.89×** vs JPEG 2000 (NIfTI 4,542ms) |
+| **10K 8-Bit Nebula Still** | 173.7 | ZXI Fast<br>**50.0 MB**<br>Decode **32.8ms** | TIFF Zstd: 113.3MB (65.1ms)<br>libjxl e7: 41.3MB (343.5ms) | Matches raw TIFF (32.4ms)<br>**2.0×** faster vs TIFF Zstd |
 
 *Note: Desktop host is AMD Ryzen 9 9950X3D (16C/32T), 32 GB RAM, Windows 11 (1.3%–2.0% background CPU), and video rows compare strictly mathematical bit-exact lossless codecs. The 19 multi-brand camera DNG suite includes original captures plus public Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and Blackmagic (BMPCC) DNGs: default ZXRAW preserves 19/19 bit-exact sensor arrays, 5/19 byte-exact uncompressed source DNGs, and 5,175 MiB/s Fast Python reads, while `ExactNoExpand` (the non-expanding archival mode corresponding to offline benchmark CLI `--compact --preserve-exact-container --no-expand`, standalone `zxraw.exe` is not distributed in the 7 public release assets) preserves 19/19 full-file DNG SHA-256 parity by retaining pre-compressed source DNG files verbatim (`originalRetained=true`) without writing an expanded copy.*
 
@@ -123,14 +124,14 @@ High-resolution vision and video training can lose storage efficiency or stall c
 
 | Workload | Backend | Size / Files | Throughput | GPU (Mean/Med) | Outcome |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| **10K Nebula**<br>A100 · 512 crops | **ZXIL v2.0.0**<br>`tile=512` · 8T | **48.48 MB**<br>**1 file** (3.58×) | **572.18 /s** (CPU)<br>**125.93 /s** (E2E) | **100.0% / 100.0%**<br>**98.4%** of ceiling | **-46.3%** / **1.63×** vs Zstd3<br>**-66.0%** / **1.52×** vs LZ4 |
-| **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 files (1.92×) | 351.51 /s (CPU)<br>124.97 /s (E2E) | 98.32% / 100.0%<br>97.6% of ceiling | Saturates 1× A100 warm<br>512/512 `diff=0` |
-| **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 files (1.22×) | 377.26 /s (CPU)<br>125.26 /s (E2E) | 97.29% / 100.0%<br>97.8% of ceiling | 2.95× size (241 files)<br>512/512 `diff=0` |
-| **4K All-Intra**<br>A100 · 192 frames | **ZXV1 v2.0.0**<br>All-Intra (8w) | **230.50 MB**<br>enc **0.469 s** | **95.49 fps**<br>**2.01 s** wall | **91.6% / 95.0%**<br>**88.5%** of ceiling | 24/24 all-intra · `diff=0`<br>289.7 W · 97.0% peak |
-| **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossless<br>`keyint=1` · 16T | 232.36 MB<br>enc 34.24 s | 3.96 fps<br>48.46 s wall | 5.17% / 0.0%<br>3.7% of ceiling | **ZXV1 24.11×** · **73.0×** enc<br>Smaller · diff `0.0` |
-| **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossy<br>`crf=18` keyint=1 | 21.25 MB<br>enc 23.91 s | 15.54 fps<br>12.35 s wall | 17.79% / 17.0%<br>14.4% of ceiling | **ZXV1 lossless 6.14×**<br>`diff=92` · 42.76 dB |
-| **4K GOP Ref**<br>Same-source GOP run | PyAV HEVC Lossy<br>`crf=18` keyint=24 | 13.99 MB<br>enc 11.06 s | 2.51 fps<br>76.39 s wall | 3.39% / 0.0%<br>2.3% of ceiling | **ZXV1 lossless 38.5×**<br>`diff=144` · 42.83 dB |
-| **4K GOP Ref**<br>Same-source GOP run | PyAV HEVC Lossless<br>`keyint=24` · 16T | 224.06 MB<br>enc 18.63 s | 0.51 fps<br>374.69 s wall | 0.61% / 0.0%<br>0.5% of ceiling | **ZXV1 188.7×** (wall ratio)<br>Bit-exact `diff=0` |
+| **10K Nebula**<br>A100 · 512 crops | **ZXIL v2.0.0**<br>`tile=512` · 8T | **48.48 MB**<br>**1 file** (3.58×) | CPU **572.18/s**<br>E2E **125.93/s** | **100.0% / 100.0%**<br>**98.4%** ceiling | **-46.3%** / **1.63×** vs Zstd3<br>**-66.0%** / **1.52×** vs LZ4 |
+| **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 files (1.92×) | CPU 351.51/s<br>E2E 124.97/s | 98.32% / 100.0%<br>97.6% ceiling | Saturates 1× A100 warm<br>512/512 `diff=0` |
+| **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 files (1.22×) | CPU 377.26/s<br>E2E 125.26/s | 97.29% / 100.0%<br>97.8% ceiling | 2.95× size (241 files)<br>512/512 `diff=0` |
+| **4K All-Intra**<br>A100 · 192 frames | **ZXV1 v2.0.0**<br>All-Intra (8w) | **230.50 MB**<br>enc **0.469s** | **95.49 fps**<br>**2.01s** wall | **91.6% / 95.0%**<br>**88.5%** ceiling | 24/24 all-intra · `diff=0`<br>289.7 W · 97.0% peak |
+| **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossless<br>`keyint=1` · 16T | 232.36 MB<br>enc 34.24s | 3.96 fps<br>48.46s wall | 5.17% / 0.0%<br>3.7% ceiling | **ZXV1 24.11×** · **73.0×** enc<br>Smaller · `diff=0.0` |
+| **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossy<br>`crf=18` · `keyint=1` | 21.25 MB<br>enc 23.91s | 15.54 fps<br>12.35s wall | 17.79% / 17.0%<br>14.4% ceiling | **ZXV1 lossless 6.14×**<br>`diff=92` · 42.76dB |
+| **4K GOP Ref**<br>Same-source GOP | PyAV HEVC Lossy<br>`crf=18` · `keyint=24` | 13.99 MB<br>enc 11.06s | 2.51 fps<br>76.39s wall | 3.39% / 0.0%<br>2.3% ceiling | **ZXV1 lossless 38.5×**<br>`diff=144` · 42.83dB |
+| **4K GOP Ref**<br>Same-source GOP | PyAV HEVC Lossless<br>`keyint=24` · 16T | 224.06 MB<br>enc 18.63s | 0.51 fps<br>374.69s wall | 0.61% / 0.0%<br>0.5% ceiling | **ZXV1 188.7×** (wall ratio)<br>Bit-exact `diff=0` |
 
 *Note: A100-40GB (12 vCPU), PyTorch `2.14.1+cu130` (`ConvNeXt-Large` BF16+TF32), lossless `diff=0`. Warm cache saturates 1× A100 on 10K, and A100 NVDEC lacks 4:2:2 10-bit/lossless HEVC (CPU decode). The two `keyint=24` GOP ratios (`38.5×` and `188.7×`) are computed against the same-source GOP batch ZXV1 baseline of `96.68 fps / 1.986 s` (a `1.2%` cross-run variance from the all-intra batch's `95.49 fps / 2.01 s`). See [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading).*
 
@@ -170,12 +171,12 @@ Real production assets sit cold on NVMe scratch drives or spinning archive disks
   </picture>
 </p>
 
-| Format (PCIe 5.0 Cold) | Files | Size | XY Axial | XZ Coronal | YZ Sagittal | `96³×16` ROI |
+| Format (PCIe 5.0 Cold) | Files | Size | XY Axial | XZ Coronal | YZ Sagittal | `96³×16` ROI |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Single-file ZX `.z3`**<br>ZXV3D B48 | **1** | **1.91 GB** | **7.7 ms** | **29.3 ms**<br>**26.4×** vs TIFF | **79.3 ms**<br>**14.7×** vs TIFF | **27.0 ms**<br>**591.8 p/s** |
-| Zarr 3 Zstd<br>`32×128×128` | 2,917 | 2.05 GB | 34.1 ms | 128.4 ms<br>4.4× slower | 140.8 ms<br>1.8× slower | 93.7 ms<br>170.7 p/s |
-| Zarr 3 LZ4<br>`32×128×128` | 2,917 | 2.54 GB | 46.5 ms | 137.9 ms<br>4.7× slower | 156.8 ms<br>2.0× slower | 109.2 ms<br>146.5 p/s |
-| Original TIFF Stack<br>Uncompressed | 1,152 | 3.01 GB | 1.9 ms<br>Z‑contig | 773.8 ms<br>26.4× slower | 1,162.1 ms<br>14.7× slower | 1,139.8 ms<br>14.0 p/s |
+| **Single-file ZX `.z3`**<br>ZXV3D B48 | **1** | **1.91 GB** | **7.7 ms** | **29.3 ms**<br>**26.4×** vs TIFF | **79.3 ms**<br>**14.7×** vs TIFF | **27.0 ms**<br>**591.8 p/s** |
+| Zarr 3 Zstd<br>`32×128×128` | 2,917 | 2.05 GB | 34.1 ms | 128.4 ms<br>4.4× slower | 140.8 ms<br>1.8× slower | 93.7 ms<br>170.7 p/s |
+| Zarr 3 LZ4<br>`32×128×128` | 2,917 | 2.54 GB | 46.5 ms | 137.9 ms<br>4.7× slower | 156.8 ms<br>2.0× slower | 109.2 ms<br>146.5 p/s |
+| Original TIFF Stack<br>Uncompressed | 1,152 | 3.01 GB | 1.9 ms<br>Z-contig | 773.8 ms<br>26.4× slower | 1,162.1 ms<br>14.7× slower | 1,139.8 ms<br>14.0 p/s |
 
 ---
 
@@ -195,7 +196,7 @@ A production codec must stay safe on malformed bitstreams, tight RAM budgets, an
 | :--- | :--- | :--- | :---: |
 | **Public C99 Reference Fuzzing** | [`reference/zxi_c99`](reference/zxi_c99) (Apache-2.0, `zx_zxi_ref.c` SHA-256 `4e3f9a74...`, [`fuzz_repro_kit/`](fuzz_repro_kit/)), Win MSVC ASan + WSL2 Clang ASan/UBSan/LSan | **24.08 billion** total executions (**516.8 million** full/ROI/Zstd decode + 23.56 billion header/framing probes) | **0 crashes** |
 | **Proprietary 5-Engine SIMD Fuzzing** | ZXI / ZXIL, ZXF, ZXV3D, ZXRAW, ZXV1 under Clang 18 ASan + UBSan + LSan | **36.71 million** fuzz executions + **3,120 / 3,120** malformed corpus replay | **0 crashes** |
-| **3.01 GB Volume Streaming RAM Cap** | 10 GiB applied RAM pressure (26.67 GiB host peak) + 873.4 MiB/s disk load + 12 CPU workers (62.4% host CPU P50) | 3.01 GB CT streaming encode peaks at **28.95 MiB** working set (~1% of volume size), 47MP RAW P99 143.3 ms | **0 OOM** |
+| **3.01 GB Volume Streaming RAM Cap** | 10 GiB applied RAM pressure (26.67 GiB host peak) + 873.4 MiB/s disk load + 12 CPU workers (62.4% host CPU P50) | 3.01 GB CT streaming encode peaks at **28.95 MiB** working set (~1% of volume size), 47MP RAW P99 143.3ms | **0 OOM** |
 | **88% CPU Contention Resilience** | 22 background CPU workers sustaining 88.0% host CPU P50 | 3.01 GB CT 96³ reads retain **78.4%** throughput (697.9 patches/s vs Zarr 47.4%–50.0%) | **0 faults** |
 | **Heavy-Load Desktop UI Responsiveness** | 16 background CPU workers during two clips × 60.2 s of 20 Hz hover preview and rapid timeline scrubbing, measuring 1,446 `WM_NULL` UI message-pump main-thread probes per clip | **0 / 1,446** `WM_NULL` UI responses exceeded 33.33 ms per clip, ZXViewer 3D 60-slice scroll P99 **1.13 ms** | **0 UI stalls / 0 response timeouts** |
 
@@ -248,30 +249,30 @@ Long-term archives should never depend on an installed suite, internet connectiv
 
 The Windows installer bundles 7 high-resolution samples covering all 6 extensions (the installer writes English or Chinese sample filenames matching the chosen UI language) for immediate exploration:
 
-| Sample & Filename | Reference Size | ZX Size | Highlights |
+| Sample & Filename | Reference (MB) | ZX (MB) | Highlights |
 | :--- | ---: | ---: | :--- |
-| **Spiral Glass Dome (4K Architecture)**<br>`01_Spiral_Glass_Dome_4K.zxi` | 33.18 MB (RGB8) | 11.70 MB | 2880 × 3840 · 8-bit sRGB architectural photograph |
-| **Five-Layer Display P3 Design (1080p)**<br>`02_Five_Layers_P3_1080p.zxil` | 99.53 MB (RGBA16×6) | 18.84 MB | 5-layer 16-bit Display P3 design + composite preview |
-| **The Lone Monk Multi-Channel HDR (1080p)**<br>`03_Lone_Monk_HDR_1080p.zxf` | 82.94 MB (FP32×10) | 40.65 MB | 10 float32 AOV channels (Combined, Glossy Direct, Normal, Depth) |
-| **Leica SL2 47MP Camera RAW**<br>`04_Leica_SL2_47MP.zxraw` | 88.96 MB (DNG) | 52.09 MB | 8424 × 5632 · 14-bit uncompressed Bayer DNG source + 1-click byte-exact DNG recovery |
-| **Cave Lion Animated Short (1080p)**<br>`05_Cave_Lion_1080p.zxv1` | 74.94 MB (YUV+PCM) | 34.18 MB | 1080p24 · 24 frames · 8-bit 4:2:0 + 24-bit lossless PCM audio |
-| **Liquid Glass Straight Alpha (1080p)**<br>`06_Liquid_Glass_Alpha_1080p.zxv1` | 497.95 MB (RGBA16+PCM) | 62.73 MB | 1080p30 · 30 frames · 16-bit straight alpha + PCM audio |
-| **Industrial Battery 3D CT Volume**<br>`07_Industrial_Battery_CT.z3` | 26.62 MB (UInt16) | 19.86 MB | 152 × 152 × 576 · 16-bit 3D CT three-axis preview volume |
+| **Spiral Glass Dome (4K Architecture)**<br>`01_Spiral_Glass_Dome_4K.zxi` | 33.18<br>(RGB8) | 11.70 | 2880 × 3840 · 8-bit sRGB architectural photograph |
+| **Five-Layer Display P3 Design (1080p)**<br>`02_Five_Layers_P3_1080p.zxil` | 99.53<br>(RGBA16×6) | 18.84 | 5-layer 16-bit Display P3 design + composite preview |
+| **The Lone Monk Multi-Channel HDR (1080p)**<br>`03_Lone_Monk_HDR_1080p.zxf` | 82.94<br>(FP32×10) | 40.65 | 10 float32 AOV channels (Combined, Glossy Direct, Normal, Depth) |
+| **Leica SL2 47MP Camera RAW**<br>`04_Leica_SL2_47MP.zxraw` | 88.96<br>(DNG) | 52.09 | 8424 × 5632 · 14-bit uncompressed Bayer DNG source + 1-click byte-exact DNG recovery |
+| **Cave Lion Animated Short (1080p)**<br>`05_Cave_Lion_1080p.zxv1` | 74.94<br>(YUV+PCM) | 34.18 | 1080p24 · 24 frames · 8-bit 4:2:0 + 24-bit lossless PCM audio |
+| **Liquid Glass Straight Alpha (1080p)**<br>`06_Liquid_Glass_Alpha_1080p.zxv1` | 497.95<br>(RGBA16+PCM) | 62.73 | 1080p30 · 30 frames · 16-bit straight alpha + PCM audio |
+| **Industrial Battery 3D CT Volume**<br>`07_Industrial_Battery_CT.z3` | 26.62<br>(UInt16) | 19.86 | 152 × 152 × 576 · 16-bit 3D CT three-axis preview volume |
 
 ### 4K Pro Master Sample Pack (1.43 GB, Optional Download)
 
 To help photographers, post-production artists, 3D teams, and researchers benchmark real full-resolution compression and decode speed directly, we ship `ZX-Codec-4K-Pro-Samples.zip` (1.43 GB / 1.33 GiB) separately on [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) with 8 high-resolution masters spanning 10K Nebula, 120MP satellite, 5-layer P3, 14-channel HDR, 47MP RAW, 4K 10-bit animation clip, 16-bit straight-alpha video (`07_Liquid_Glass_Alpha_1080p30.mov`), and chest CT:
 
-| Sample Filename | File Size | Description & Format |
+| Sample Filename | Size (MiB) | Description & Format |
 | :--- | ---: | :--- |
-| `01_Carina_10K.zxi` | 46.52 MiB | 10K Carina Nebula high-res still (8-bit RGB, NASA/ESA/CSA/STScI CC BY 4.0) |
-| `02_Tokyo_Bay_120MP.zxi` | 178.14 MiB | 120MP Tokyo Bay Sentinel-2 satellite imagery (8-bit RGB) |
-| `03_Carina_5_Layers_P3.zxil` | 76.33 MiB | 5-layer 16-bit Display P3 high-resolution layered master |
-| `04_The_Lone_Monk_14ch.zxf` | 149.93 MiB | *The Lone Monk* 14-channel FP16/FP32 ray-traced HDR (Blender CC BY 4.0) |
-| `05_Leica_SL2_47MP.zxraw` | 49.68 MiB | 47MP 14-bit uncompressed camera RAW source with byte-exact sanitized DNG recovery |
-| `06_Cave_Lion_4K_24fps.zxv1` | 676.37 MiB | 4K 10-bit 4:2:2 animation clip (*Cave Lion*, 24 fps × 72 frames + 48 kHz stereo PCM) |
-| `07_Liquid_Glass_Alpha_1080p30.mov` | 119.96 MiB | 1080p30 60-frame 16-bit straight-alpha master (ZXV1 lossless `.mov` + 24-bit PCM) |
-| `08_Chest_CT.z3` | 66.83 MiB | 389-slice 16-bit de-identified chest CT volume (NIH/NCI IDC CC BY 4.0, technical demo only) |
+| `01_Carina_10K.zxi` | 46.52 | 10K Carina Nebula high-res still (8-bit RGB, NASA/ESA/CSA/STScI CC BY 4.0) |
+| `02_Tokyo_Bay_120MP.zxi` | 178.14 | 120MP Tokyo Bay Sentinel-2 satellite imagery (8-bit RGB) |
+| `03_Carina_5_Layers_P3.zxil` | 76.33 | 5-layer 16-bit Display P3 high-resolution layered master |
+| `04_The_Lone_Monk_14ch.zxf` | 149.93 | *The Lone Monk* 14-channel FP16/FP32 ray-traced HDR (Blender CC BY 4.0) |
+| `05_Leica_SL2_47MP.zxraw` | 49.68 | 47MP 14-bit uncompressed camera RAW source with byte-exact sanitized DNG recovery |
+| `06_Cave_Lion_4K_24fps.zxv1` | 676.37 | 4K 10-bit 4:2:2 animation clip (*Cave Lion*, 24 fps × 72 frames + 48 kHz stereo PCM) |
+| `07_Liquid_Glass_Alpha_1080p30.mov` | 119.96 | 1080p30 60-frame 16-bit straight-alpha master (ZXV1 lossless `.mov` + 24-bit PCM) |
+| `08_Chest_CT.z3` | 66.83 | 389-slice 16-bit de-identified chest CT volume (NIH/NCI IDC CC BY 4.0, technical demo only) |
 
 **Standalone Full-Resolution Industrial CT Volume (Optional Download)**: To inspect the full-scale 3D industrial CT dataset directly, download `ZX-Codec-Battery-CT-Full.z3` (**1.78 GiB / 1.91 GB**, full `1,152 × 1,142 × 1,142` 16-bit voxel resolution, Zenodo `17010124` CC BY 4.0, below GitHub's 2 GiB single-asset limit) separately from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) and double-click in the built-in viewer for ~0.4 s open and millisecond 3-axis orthogonal slicing.
 

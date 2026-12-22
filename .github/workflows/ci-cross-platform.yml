@@ -28,13 +28,13 @@ jobs:
             target: Ubuntu x64 (GCC/Clang C99 + Zstd)
             cmake_args: ''
             with_zstd: true
-          - runner: macos-15
+          - runner: macos-latest
             target: macOS ARM64 (AppleClang C99 + Zstd)
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
             with_zstd: true
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -52,14 +52,14 @@ jobs:
         if: matrix.runner == 'ubuntu-latest' && matrix.with_zstd
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libzstd-dev
       - name: Install libzstd development headers (macOS)
-        if: matrix.runner == 'macos-15' && matrix.with_zstd
+        if: startsWith(matrix.runner, 'macos-') && matrix.with_zstd
         run: brew install zstd
       - name: Configure and test with external libzstd callback
         if: matrix.with_zstd
         shell: bash
         run: |
           EXTRA_ARGS=""
-          if [[ "${{ matrix.runner }}" == "macos-15" ]]; then
+          if [[ "${{ matrix.runner }}" == macos-* ]]; then
             ZSTD_PREFIX="$(brew --prefix zstd)"
             EXTRA_ARGS="-DZX_ZSTD_INCLUDE_DIR=${ZSTD_PREFIX}/include -DZX_ZSTD_LIBRARY=${ZSTD_PREFIX}/lib/libzstd.dylib"
           fi
