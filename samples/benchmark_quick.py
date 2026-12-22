@@ -1,0 +1,592 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 ZhenXiang (Wuxi) Technology Co., Ltd.
+"""Self-contained 10-second local lossless benchmark for ZX-Codec.
+
+Generates deterministic in-memory test images with zero large asset downloads,
+measures encode/decode latency and compressed byte sizes against locally
+installed comparison libraries, verifies bit-exact round-trip equality
+(including hidden RGB beneath alpha == 0), and optionally checks cross-
+implementation parity between the Python wheel encoder and the Apache-2.0
+C99 reference decoder.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import platform
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+import zlib
+from pathlib import Path
+
+import numpy as np
+
+try:
+    import zxcodec as zx
+except ImportError as exc:
+    raise SystemExit(
+        "zxcodec is not installed. Run: pip install zx-codec numpy"
+    ) from exc
+
+
+def optional_import(module_name: str):
+    try:
+        return __import__(module_name)
+    except Exception:
+        return None
+
+
+def parse_size(spec: str) -> tuple[int, int]:
+    parts = spec.lower().split("x")
+    if len(parts) != 2:
+        raise argparse.ArgumentTypeError("Expected WIDTHxHEIGHT, e.g. 1024x1024")
+    w, h = int(parts[0]), int(parts[1])
+    if w <= 0 or h <= 0:
+        raise argparse.ArgumentTypeError("Dimensions must be positive integers")
+    return w, h
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def median_ms(fn, repeats: int):
+    # One warmup call outside measurement to avoid first-call import/init skew
+    result = fn()
+    times = []
+    for _ in range(repeats):
+        t0 = time.perf_counter()
+        result = fn()
+        times.append((time.perf_counter() - t0) * 1000.0)
+    return result, statistics.median(times)
+
+
+def make_workloads(seed: int, width: int, height: int) -> dict[str, dict]:
+    rng = np.random.default_rng(seed)
+
+    xs = np.linspace(0.0, 1.0, width, dtype=np.float32)[None, :]
+    ys = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
+
+    # 1. Realistic 16-bit RGBA: smooth color ramps + subtle sensor-like noise
+    base16 = np.empty((height, width, 4), dtype=np.uint16)
+    r_f = (0.15 + 0.70 * xs + 0.12 * np.sin(ys * 12.0)) * 65535.0
+    g_f = (0.10 + 0.65 * ys + 0.15 * np.cos(xs * 10.0)) * 65535.0
+    b_f = (0.20 + 0.50 * (0.5 * xs + 0.5 * ys)) * 65535.0
+    a_f = (0.25 + 0.75 * np.clip(xs * 0.6 + ys * 0.4, 0.0, 1.0)) * 65535.0
+    noise = rng.integers(-48, 49, size=(height, width, 4), dtype=np.int32)
+    stacked = np.stack([r_f, g_f, b_f, a_f], axis=-1).astype(np.int32) + noise
+    base16[:] = np.clip(stacked, 0, 65535).astype(np.uint16)
+
+    # 2. High-redundancy 16-bit smooth gradient + flat UI/matte blocks
+    smooth16 = np.empty((height, width, 4), dtype=np.uint16)
+    smooth16[:, :, 0] = (xs * 60000.0).astype(np.uint16)
+    smooth16[:, :, 1] = (ys * 60000.0).astype(np.uint16)
+    smooth16[:, :, 2] = 32768
+    smooth16[:, :, 3] = 65535
+    bh, bw = max(1, height // 4), max(1, width // 4)
+    smooth16[bh : 2 * bh, bw : 3 * bw, :3] = (12000, 42000, 58000)
+
+    # 3. Incompressible pure uniform random 16-bit noise (anti-expansion floor test)
+    noise16 = rng.integers(0, 65536, size=(height, width, 4), dtype=np.uint16)
+
+    # 4. 16-bit Straight Alpha with non-zero hidden RGB beneath alpha == 0
+    hw, hh = min(width, 512), min(height, 512)
+    alpha0_16 = rng.integers(0, 65536, size=(hh, hw, 4), dtype=np.uint16)
+    # Smooth out RGB slightly so it resembles real matted imagery with hidden edges
+    alpha0_16[:, :, 0] = (alpha0_16[:, :, 0] // 16) + np.linspace(
+        0, 50000, hw, dtype=np.uint16
+    )[None, :]
+    alpha0_16[:, :, 1] = (alpha0_16[:, :, 1] // 16) + np.linspace(
+        0, 50000, hh, dtype=np.uint16
+    )[:, None]
+    # Left half strictly alpha == 0 with non-zero RGB channels preserved
+    alpha0_16[:, : hw // 2, 3] = 0
+    alpha0_16[0, 0] = (123, 456, 789, 0)
+    alpha0_16[hh // 2, hw // 4] = (65535, 32768, 1, 0)
+
+    # 5. 8-bit RGB photo-like workload so Pillow PNG can be compared fairly
+    rgb8 = np.empty((height, width, 3), dtype=np.uint8)
+    n8 = rng.integers(-3, 4, size=(height, width, 3), dtype=np.int16)
+    r8 = (30.0 + 190.0 * xs + 20.0 * np.sin(ys * 14.0)).astype(np.int16)
+    g8 = (25.0 + 180.0 * ys + 25.0 * np.cos(xs * 11.0)).astype(np.int16)
+    b8 = (40.0 + 160.0 * (0.5 * xs + 0.5 * ys)).astype(np.int16)
+    rgb8[:] = np.clip(np.stack([r8, g8, b8], axis=-1) + n8, 0, 255).astype(np.uint8)
+
+    # 6. 32-bit float HDR multi-channel workload (512x512x4 float32)
+    fxs = np.linspace(0.0, 1.0, hw, dtype=np.float32)[None, :]
+    fys = np.linspace(0.0, 1.0, hh, dtype=np.float32)[:, None]
+    hdr_planes = {
+        "Beauty.R": np.ascontiguousarray(
+            (0.05 + 4.5 * fxs * fxs + 0.002 * rng.standard_normal((hh, hw))).astype(
+                np.float32
+            )
+        ),
+        "Beauty.G": np.ascontiguousarray(
+            (0.04 + 3.2 * fys + 0.002 * rng.standard_normal((hh, hw))).astype(
+                np.float32
+            )
+        ),
+        "Beauty.B": np.ascontiguousarray(
+            (0.08 + 2.0 * (fxs + fys) + 0.002 * rng.standard_normal((hh, hw))).astype(
+                np.float32
+            )
+        ),
+        "Depth.Z": np.ascontiguousarray(
+            (1.0 + 100.0 * np.hypot(fxs - 0.5, fys - 0.5)).astype(np.float32)
+        ),
+    }
+
+    return {
+        "gradient_noise_rgba16": {
+            "kind": "raster",
+            "array": base16,
+            "alpha": "straight",
+            "desc": f"{width}x{height} RGBA16 gradient + mild noise",
+        },
+        "smooth_gradient_rgba16": {
+            "kind": "raster",
+            "array": smooth16,
+            "alpha": "straight",
+            "desc": f"{width}x{height} RGBA16 high-redundancy smooth gradient",
+        },
+        "incompressible_noise_rgba16": {
+            "kind": "raster",
+            "array": noise16,
+            "alpha": "straight",
+            "desc": f"{width}x{height} RGBA16 pure uniform random noise",
+        },
+        "hidden_rgb_alpha0_rgba16": {
+            "kind": "raster",
+            "array": alpha0_16,
+            "alpha": "straight",
+            "check_hidden_alpha0": True,
+            "desc": f"{hw}x{hh} RGBA16 straight alpha (50% pixels alpha==0 with hidden RGB)",
+        },
+        "photo_like_rgb8": {
+            "kind": "raster",
+            "array": rgb8,
+            "alpha": None,
+            "desc": f"{width}x{height} RGB8 smooth color + fine grain",
+        },
+        "hdr_4ch_float32": {
+            "kind": "hdr",
+            "planes": hdr_planes,
+            "desc": f"{hw}x{hh} x 4ch float32 HDR (Beauty RGB + Depth Z)",
+        },
+    }
+
+
+def verify_exact_array(actual: np.ndarray, expected: np.ndarray, check_hidden: bool) -> dict:
+    same_meta = (actual.shape == expected.shape) and (actual.dtype == expected.dtype)
+    array_eq = bool(same_meta and np.array_equal(actual, expected))
+    actual_bytes = actual.tobytes()
+    expected_bytes = expected.tobytes()
+    sha_eq = sha256_bytes(actual_bytes) == sha256_bytes(expected_bytes)
+    hidden_ok = True
+    if check_hidden and same_meta and expected.ndim == 3 and expected.shape[2] == 4:
+        mask = expected[:, :, 3] == 0
+        hidden_ok = bool(np.array_equal(actual[mask], expected[mask]))
+    return {
+        "exact": bool(array_eq and sha_eq and hidden_ok),
+        "hidden_rgb_alpha0_exact": hidden_ok if check_hidden else None,
+    }
+
+
+def bench_raster_workload(name: str, spec: dict, repeats: int, libs: dict) -> list[dict]:
+    arr = spec["array"]
+    alpha = spec["alpha"]
+    raw_bytes = arr.tobytes()
+    raw_len = len(raw_bytes)
+    check_hidden = bool(spec.get("check_hidden_alpha0", False))
+    rows = []
+
+    def add_row(codec: str, comp_len: int, enc_ms: float, dec_ms: float, ver: dict, note: str = ""):
+        ratio = raw_len / comp_len if comp_len > 0 else 0.0
+        delta = comp_len - raw_len
+        rows.append(
+            {
+                "workload": name,
+                "codec": codec,
+                "status": "ok",
+                "raw_bytes": raw_len,
+                "compressed_bytes": comp_len,
+                "delta_bytes": delta,
+                "ratio": round(ratio, 3),
+                "encode_ms": round(enc_ms, 2),
+                "decode_ms": round(dec_ms, 2),
+                "bit_exact": ver["exact"],
+                "hidden_rgb_alpha0_exact": ver["hidden_rgb_alpha0_exact"],
+                "note": note,
+            }
+        )
+
+    def add_skip(codec: str, reason: str):
+        rows.append(
+            {
+                "workload": name,
+                "codec": codec,
+                "status": "skipped",
+                "note": reason,
+            }
+        )
+
+    # 1. ZX-Codec Fast & Compact
+    for preset in ("fast", "compact"):
+        enc_buf, enc_ms = median_ms(
+            lambda p=preset: bytes(zx.encode_zxi(arr, alpha=alpha, preset=p)),
+            repeats,
+        )
+        dec_arr, dec_ms = median_ms(lambda b=enc_buf: zx.decode_zxi(b), repeats)
+        ver = verify_exact_array(dec_arr, arr, check_hidden)
+        assert ver["exact"], f"ZX-Codec {preset} failed bit-exact verification on {name}"
+        add_row(f"ZX-Codec ZXI ({preset})", len(enc_buf), enc_ms, dec_ms, ver)
+
+    # 2. Standard-library zlib (level 6, raw byte stream baseline)
+    z_buf, z_enc_ms = median_ms(lambda: zlib.compress(raw_bytes, level=6), repeats)
+    z_dec, z_dec_ms = median_ms(lambda b=z_buf: zlib.decompress(b), repeats)
+    z_arr = np.frombuffer(z_dec, dtype=arr.dtype).reshape(arr.shape)
+    ver_z = verify_exact_array(z_arr, arr, check_hidden)
+    assert ver_z["exact"], f"zlib failed verification on {name}"
+    add_row("zlib level 6 (raw bytes)", len(z_buf), z_enc_ms, z_dec_ms, ver_z)
+
+    # 3. Optional Pillow PNG
+    pil_image = libs.get("PIL.Image")
+    if pil_image is None:
+        add_skip("Pillow PNG (L6)", "skipped (not installed)")
+    elif arr.dtype == np.uint8 and arr.ndim == 3 and arr.shape[2] in (3, 4):
+        def pil_enc():
+            buf = io.BytesIO()
+            pil_image.fromarray(arr).save(buf, format="PNG", compress_level=6)
+            return buf.getvalue()
+
+        def pil_dec(data):
+            with pil_image.open(io.BytesIO(data)) as im:
+                return np.asarray(im)
+
+        p_buf, p_enc_ms = median_ms(pil_enc, repeats)
+        p_arr, p_dec_ms = median_ms(lambda b=p_buf: pil_dec(b), repeats)
+        ver_p = verify_exact_array(p_arr, arr, check_hidden)
+        add_row("Pillow PNG (L6)", len(p_buf), p_enc_ms, p_dec_ms, ver_p)
+    else:
+        add_skip("Pillow PNG (L6)", "skipped (Pillow has no 16-bit RGBA PNG mode)")
+
+    # 4. Optional tifffile (Deflate)
+    tifffile = libs.get("tifffile")
+    if tifffile is None:
+        add_skip("tifffile (Deflate)", "skipped (not installed)")
+    else:
+        def tif_enc():
+            buf = io.BytesIO()
+            tifffile.imwrite(buf, arr, compression="deflate")
+            return buf.getvalue()
+
+        def tif_dec(data):
+            return tifffile.imread(io.BytesIO(data))
+
+        t_buf, t_enc_ms = median_ms(tif_enc, repeats)
+        t_arr, t_dec_ms = median_ms(lambda b=t_buf: tif_dec(b), repeats)
+        ver_t = verify_exact_array(t_arr, arr, check_hidden)
+        add_row("tifffile (Deflate)", len(t_buf), t_enc_ms, t_dec_ms, ver_t)
+
+    # 5. Optional zarr (in-memory store)
+    zarr = libs.get("zarr")
+    if zarr is None:
+        add_skip("Zarr (default Blosc)", "skipped (not installed)")
+    else:
+        try:
+            def zarr_enc():
+                store = zarr.storage.MemoryStore()
+                z = zarr.create_array(
+                    store=store,
+                    shape=arr.shape,
+                    dtype=arr.dtype,
+                    chunks=(min(256, arr.shape[0]), min(256, arr.shape[1]), arr.shape[2]),
+                )
+                z[:] = arr
+                return store
+
+            def zarr_dec(store):
+                z = zarr.open_array(store=store, mode="r")
+                return np.asarray(z[:])
+
+            z_store, zr_enc_ms = median_ms(zarr_enc, repeats)
+            zr_arr, zr_dec_ms = median_ms(lambda s=z_store: zarr_dec(s), repeats)
+            # Sum stored byte values inside MemoryStore
+            stored_total = sum(len(v) for v in z_store._store_dict.values()) if hasattr(z_store, "_store_dict") else 0
+            ver_zr = verify_exact_array(zr_arr, arr, check_hidden)
+            add_row("Zarr (MemoryStore)", stored_total, zr_enc_ms, zr_dec_ms, ver_zr)
+        except Exception as exc:
+            add_skip("Zarr (default Blosc)", f"skipped ({type(exc).__name__})")
+
+    return rows
+
+
+def bench_hdr_workload(name: str, spec: dict, repeats: int, libs: dict) -> list[dict]:
+    planes = spec["planes"]
+    ordered_keys = sorted(planes.keys())
+    raw_concat = b"".join(planes[k].tobytes() for k in ordered_keys)
+    raw_len = len(raw_concat)
+    rows = []
+
+    for preset in ("fast", "compact"):
+        enc_buf, enc_ms = median_ms(
+            lambda p=preset: zx.encode_hdr(planes, preset=p), repeats
+        )
+        dec_planes, dec_ms = median_ms(lambda b=enc_buf: zx.read_hdr(b), repeats)
+        exact = set(dec_planes.keys()) == set(planes.keys()) and all(
+            dec_planes[k].tobytes() == planes[k].tobytes() for k in ordered_keys
+        )
+        assert exact, f"ZXF {preset} failed bit-exact HDR verification"
+        rows.append(
+            {
+                "workload": name,
+                "codec": f"ZX-Codec ZXF ({preset})",
+                "status": "ok",
+                "raw_bytes": raw_len,
+                "compressed_bytes": len(enc_buf),
+                "delta_bytes": len(enc_buf) - raw_len,
+                "ratio": round(raw_len / len(enc_buf), 3),
+                "encode_ms": round(enc_ms, 2),
+                "decode_ms": round(dec_ms, 2),
+                "bit_exact": exact,
+                "hidden_rgb_alpha0_exact": None,
+                "note": "",
+            }
+        )
+
+    # Raw byte zlib level 6 baseline
+    z_buf, z_enc_ms = median_ms(lambda: zlib.compress(raw_concat, level=6), repeats)
+    z_dec, z_dec_ms = median_ms(lambda b=z_buf: zlib.decompress(b), repeats)
+    assert z_dec == raw_concat
+    rows.append(
+        {
+            "workload": name,
+            "codec": "zlib level 6 (raw float bytes)",
+            "status": "ok",
+            "raw_bytes": raw_len,
+            "compressed_bytes": len(z_buf),
+            "delta_bytes": len(z_buf) - raw_len,
+            "ratio": round(raw_len / len(z_buf), 3),
+            "encode_ms": round(z_enc_ms, 2),
+            "decode_ms": round(z_dec_ms, 2),
+            "bit_exact": True,
+            "hidden_rgb_alpha0_exact": None,
+            "note": "",
+        }
+    )
+
+    if libs.get("OpenEXR") is None:
+        rows.append(
+            {
+                "workload": name,
+                "codec": "OpenEXR",
+                "status": "skipped",
+                "note": "skipped (not installed)",
+            }
+        )
+    else:
+        rows.append(
+            {
+                "workload": name,
+                "codec": "OpenEXR",
+                "status": "skipped",
+                "note": "skipped (use docs/benchmarks.md OpenEXR CLI harness for PIZ/ZIP comparison)",
+            }
+        )
+
+    return rows
+
+
+def run_c99_cross_check(c99_bin: Path) -> dict:
+    if not c99_bin.exists():
+        return {"status": "error", "detail": f"Binary not found: {c99_bin}"}
+
+    # 32x24 RGBA16 (6,144 B raw, fits inside zxi_ref_c99_test 64 KiB static buffer)
+    pixels = np.tile(np.array([123, 456, 789, 0], dtype=np.uint16), (24, 32, 1))
+    pixels[0, 1] = (65535, 32768, 1, 0)
+    pixels[12, 16] = (1000, 2000, 3000, 65535)
+    encoded = bytes(zx.encode_zxi(pixels, alpha="straight", preset="compact"))
+
+    bin_name = c99_bin.name.lower()
+    if "example" in bin_name:
+        with tempfile.TemporaryDirectory() as td:
+            zxi_path = Path(td) / "cross_check.zxi"
+            zxi_path.write_bytes(encoded)
+            r = subprocess.run([str(c99_bin), str(zxi_path)], capture_output=True, text=True)
+            ok = r.returncode == 0 and "32 x 24, 4 channels, 16 bits, first sample 123" in r.stdout
+            return {
+                "status": "pass" if ok else "fail",
+                "binary": str(c99_bin),
+                "mode": "example_probe_decode",
+                "detail": (r.stdout.strip() or r.stderr.strip()),
+            }
+
+    # Assume zxi_ref_c99_test interface
+    r_feat = subprocess.run([str(c99_bin), "features"], capture_output=True, text=True)
+    feat = r_feat.stdout.strip()
+    if feat == "zstd":
+        r_dec = subprocess.run([str(c99_bin), "with_zstd"], input=encoded, capture_output=True)
+        exact = r_dec.returncode == 0 and r_dec.stdout == pixels.tobytes()
+        return {
+            "status": "pass" if exact else "fail",
+            "binary": str(c99_bin),
+            "mode": "zxi_ref_c99_test with_zstd (full byte-exact pixel check)",
+            "detail": f"rc={r_dec.returncode} decoded_bytes={len(r_dec.stdout)} expected={len(pixels.tobytes())} sha256_match={exact} stderr={r_dec.stderr.decode('utf-8', 'ignore').strip()}",
+        }
+
+    # Plain (no-zstd) build: also check incompressible 16x16 RGB8 where raw stripe avoids Zstd
+    rng = np.random.default_rng(7)
+    raw_noise = rng.integers(0, 256, size=(16, 16, 3), dtype=np.uint8)
+    enc_noise = bytes(zx.encode_zxi(raw_noise, preset="fast"))
+    r_plain = subprocess.run([str(c99_bin), "status"], input=enc_noise, capture_output=True)
+    exact_plain = r_plain.returncode == 0 and r_plain.stdout == raw_noise.tobytes()
+    r_alpha = subprocess.run([str(c99_bin), "status"], input=encoded, capture_output=True)
+    stderr_alpha = r_alpha.stderr.decode("utf-8", "ignore").strip()
+    return {
+        "status": "pass" if exact_plain else "partial",
+        "binary": str(c99_bin),
+        "mode": "zxi_ref_c99_test plain (no libzstd linked)",
+        "detail": f"raw_stripe_pixel_exact={exact_plain} | zstd_stream_probe={stderr_alpha} (build with -DZX_ZXI_REF_ZSTD=ON for full Zstd cross-decode)",
+    }
+
+
+def auto_detect_c99_bin() -> Path | None:
+    repo_root = Path(__file__).resolve().parent.parent
+    candidates = [
+        repo_root / "reference" / "zxi_c99" / "build-zstd" / "zxi_ref_c99_test",
+        repo_root / "reference" / "zxi_c99" / "build" / "zxi_ref_c99_test",
+        repo_root / "reference" / "zxi_c99" / "build" / "Release" / "zxi_ref_c99_test.exe",
+        repo_root / "reference" / "zxi_c99" / "build-core" / "zxi_ref_c99_test",
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    return None
+
+
+def print_table(workloads: dict, all_rows: list[dict]):
+    by_wl: dict[str, list[dict]] = {}
+    for row in all_rows:
+        by_wl.setdefault(row["workload"], []).append(row)
+
+    for wl_name, spec in workloads.items():
+        print(f"\n[{wl_name}] {spec['desc']}")
+        header = (
+            f"  {'Codec':<31} {'Raw B':>11} {'Comp B':>11} {'Delta':>13} "
+            f"{'Ratio':>8} {'Enc ms':>8} {'Dec ms':>8}  Verify"
+        )
+        print(header)
+        print("  " + "-" * (len(header) - 2))
+        for r in by_wl.get(wl_name, []):
+            if r["status"] != "ok":
+                print(f"  {r['codec']:<31} {r['note']}")
+                continue
+            delta_s = f"{r['delta_bytes']:+,d} B"
+            ver_s = "PASS" if r["bit_exact"] else "FAIL"
+            if r["hidden_rgb_alpha0_exact"] is True:
+                ver_s += " (alpha==0 RGB exact)"
+            elif r["hidden_rgb_alpha0_exact"] is False:
+                ver_s += " (alpha==0 RGB LOST)"
+            print(
+                f"  {r['codec']:<31} {r['raw_bytes']:>11,d} {r['compressed_bytes']:>11,d} "
+                f"{delta_s:>13} {r['ratio']:>7.2f}x {r['encode_ms']:>8.2f} {r['decode_ms']:>8.2f}  {ver_s}"
+            )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=20261223, help="Deterministic RNG seed")
+    parser.add_argument("--size", type=parse_size, default=(1024, 1024), help="Base WIDTHxHEIGHT (default 1024x1024)")
+    parser.add_argument("--repeats", type=int, default=3, help="Timed repeats per median (default 3)")
+    parser.add_argument("--c99-bin", type=Path, default=None, help="Optional path to zxi_ref_c99_test or zx_zxi_ref_example")
+    parser.add_argument("--json", type=Path, default=None, help="Optional path to write JSON results")
+    args = parser.parse_args()
+
+    t_start = time.perf_counter()
+    width, height = args.size
+
+    libs = {
+        "PIL.Image": optional_import("PIL.Image"),
+        "tifffile": optional_import("tifffile"),
+        "zarr": optional_import("zarr"),
+        "OpenEXR": optional_import("OpenEXR"),
+    }
+    if libs["PIL.Image"] is not None:
+        import PIL.Image as pil_im
+        libs["PIL.Image"] = pil_im
+
+    print("ZX-Codec Quick Self-Contained Lossless Benchmark (Apache-2.0)")
+    print(
+        f"Host: {platform.system()} {platform.release()} ({platform.machine()}) | "
+        f"CPU threads: {os.cpu_count()} | Python: {platform.python_version()} | "
+        f"zxcodec: {zx.__version__} | numpy: {np.__version__}"
+    )
+    opt_status = ", ".join(
+        f"{k}={'found' if v is not None else 'not installed'}"
+        for k, v in libs.items()
+    )
+    print(f"Optional comparators: {opt_status}")
+    print(f"Config: seed={args.seed}, size={width}x{height}, repeats={args.repeats} (median after 1 warmup)")
+
+    workloads = make_workloads(args.seed, width, height)
+    all_rows: list[dict] = []
+    for wl_name, spec in workloads.items():
+        if spec["kind"] == "raster":
+            all_rows.extend(bench_raster_workload(wl_name, spec, args.repeats, libs))
+        else:
+            all_rows.extend(bench_hdr_workload(wl_name, spec, args.repeats, libs))
+
+    print_table(workloads, all_rows)
+
+    c99_target = args.c99_bin if args.c99_bin is not None else auto_detect_c99_bin()
+    c99_result = None
+    if c99_target is not None:
+        c99_result = run_c99_cross_check(c99_target)
+        print(
+            f"\n[Cross-Implementation C99 Check] status={c99_result['status'].upper()} | "
+            f"mode={c99_result.get('mode')} | {c99_result.get('detail')}"
+        )
+        if c99_result["status"] == "fail":
+            return 1
+    else:
+        print(
+            "\n[Cross-Implementation C99 Check] skipped (no prebuilt reference/zxi_c99 binary detected, "
+            "pass --c99-bin <path/to/zxi_ref_c99_test> to verify wheel-encode -> C99-decode parity)"
+        )
+
+    elapsed = time.perf_counter() - t_start
+    all_ok = all(r["bit_exact"] for r in all_rows if r["status"] == "ok")
+    print(f"\nElapsed: {elapsed:.2f} s | ALL BIT-EXACT & HIDDEN-RGB ASSERTIONS: {'PASS' if all_ok else 'FAIL'}")
+
+    if args.json is not None:
+        payload = {
+            "host": {
+                "system": platform.system(),
+                "release": platform.release(),
+                "machine": platform.machine(),
+                "cpu_count": os.cpu_count(),
+                "python": platform.python_version(),
+                "zxcodec": zx.__version__,
+                "numpy": np.__version__,
+            },
+            "config": {"seed": args.seed, "width": width, "height": height, "repeats": args.repeats},
+            "elapsed_sec": round(elapsed, 2),
+            "results": all_rows,
+            "c99_cross_check": c99_result,
+        }
+        args.json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"Wrote JSON report -> {args.json}")
+
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

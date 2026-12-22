@@ -26,6 +26,8 @@ Always download from the versioned `v2.0.0` release tag and verify the SHA-256 d
 python -m pip install "zx-codec==2.0.0" numpy
 ```
 
+*Mirror note: If a regional or domestic PyPI mirror lags behind right after a new release or returns HTTP `403`, pass `-i https://pypi.org/simple` to install directly from official PyPI (`python -m pip install -i https://pypi.org/simple "zx-codec==2.0.0" numpy`).*
+
 ### Path B: Direct GitHub Releases `.whl` with SHA-256 Verification (Offline / Air-Gapped Ready)
 
 #### Windows x64 (PowerShell)
@@ -48,7 +50,7 @@ echo "77c70561365c61112c3934d3a84d37d8b57f1a00552fff349cd6321fd19f3046  zx_codec
 python3 -m pip install ./zx_codec-2.0.0-py3-none-manylinux_2_28_x86_64.whl numpy
 ```
 
-## 3. Bit-Exact Straight-Alpha Self-Check
+## 3. Bit-Exact Straight-Alpha Self-Check & 10-Second Local Benchmark
 
 ```python
 import numpy as np
@@ -58,9 +60,15 @@ zx.write_zxi("check.zxi", pixels, alpha="straight")
 np.testing.assert_array_equal(zx.read("check.zxi"), pixels, strict=True)
 ```
 
+For a broader 10-second local check with zero large asset downloads (covering byte sizes, encode/decode latencies, incompressible pure-noise anti-expansion, `alpha == 0` RGB preservation, and optional `--c99-bin` cross-implementation decode parity), run [`samples/benchmark_quick.py`](samples/benchmark_quick.py):
+
+```bash
+python samples/benchmark_quick.py --json quick_bench.json
+```
+
 ## 4. Install the Windows Desktop Suite
 
-Verify the SHA-256 checksum of `ZX-Codec-Setup-2.0.0-win-x64.exe` before running it, and review [Licensing and offline export](docs/licensing-and-exit.md) along with the bundled license text inside the installer. Run the verified installer interactively to configure Windows thumbnails, QuickLook, the 7 official creative host plug-ins, and the 7 bundled samples.
+Verify the SHA-256 checksum of `ZX-Codec-Setup-2.0.0-win-x64.exe` before running it, and review [Licensing and offline export](docs/licensing-and-exit.md) along with the bundled license text inside the installer. Run the verified installer interactively to configure Windows thumbnails, QuickLook, the 7 first-party creative host plug-ins, and the 7 bundled samples.
 
 ## 5. Connect Local `zx-mcp`
 

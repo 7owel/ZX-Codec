@@ -24,24 +24,26 @@
   <a href="docs/licensing-and-exit.md"><img src="https://img.shields.io/badge/Specs%20%26%20C99-Apache--2.0-6366F1?style=flat&logo=apache&logoColor=white&labelColor=182032" alt="Specs and C99 Apache-2.0" height="20"></a>
 </p>
 
+> **License boundary:** Format specifications, test vectors, the C99 reference decoder (`reference/zxi_c99`), and ecosystem adapters (`ComfyUI-ZX-Codec`, `zx-mcp`, `samples/benchmark_quick.py`) are open-source under **Apache-2.0**, while the prebuilt Windows desktop suite, 7 first-party host plug-ins, standalone offline exporters, and multi-core SIMD Python wheels are distributed as closed-source **Freeware** (see [License & Offline Export](docs/licensing-and-exit.md)).
+
 **Offline lossless codec family and desktop suite for high-bit-depth imaging, straight-alpha video, and 3D volumes.**
 
-ZX-Codec delivers fully local, bit-exact lossless formats for high-resolution stills, 16-bit multi-layer artwork, camera RAW, standard and 16-bit straight-alpha video, 32-bit float HDR, and industrial/medical 3D scans. Every channel round-trips identically (including hidden RGB beneath fully transparent pixels), backed by a Windows desktop suite, 7 native creative plug-ins, a Python SDK, and a zero-install 6-format standalone offline exporter for Windows and Linux.
+ZX-Codec delivers fully local, bit-exact lossless formats for high-resolution stills, 16-bit multi-layer artwork, camera RAW, standard and 16-bit straight-alpha video, 32-bit float HDR, and industrial/medical 3D scans. Every channel round-trips identically (including hidden RGB beneath fully transparent pixels), backed by a Windows desktop suite, 7 first-party creative plug-ins, a Python SDK, and a zero-install 6-format standalone offline exporter for Windows and Linux.
 
 - **84.7 ms** 16K 32-bit float HDRI decode — **2.83×** faster than OpenEXR PIZ and 5.8% smaller
 - **334.2 ms** 4K 16-bit straight-alpha video decode — **6.13×** faster than FFV1 while preserving zero-alpha RGB bits
-- **Single-file 3D volumetric slicing**: packing a 3.01 GB industrial CT into one 1.91 GB `.z3` gives a PCIe 5.0 coronal slice cold read in **29.3 ms P50** (**26.4×** faster than TIFF stacks, **4.4×–4.7×** faster than Zarr 3) at **28.95 MiB** peak streaming encode RAM, and the same 3D-tiled format supports fast slicing on clinical volumes without full-volume decompression
-- **0 crashes** across **24.08 billion** public C99 reference fuzz runs and **36.71 million** proprietary SIMD fuzz runs
+- **Single-file 3D volumetric slicing**: packing a 3.01 GB industrial CT into one 1.91 GB `.z3` gives a PCIe 5.0 coronal slice cold read in **29.3 ms P50** (**26.4×** faster than traversing 1,152 separate TIFF files via 3D-tiled partial-axis layout, and **4.4×–4.7×** faster than same-mode 3D-tiled Zarr 3) at **28.95 MiB** peak streaming encode RAM, and the same 3D-tiled format supports fast slicing on clinical volumes without full-volume decompression
+- **0 crashes** across **24.08 billion** public C99 reference fuzz runs ([exact-source breakdown](docs/c99-fuzz-summary.md): 516.8M deep decode + 23.56B header probes) and **36.71 million** proprietary SIMD fuzz runs
 
 Download the latest Windows installer from [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest), or paste the prompt below into your AI Agent tool (Antigravity, Claude Code, Codex, etc.) to download, verify, and configure automatically:
 
 ```text
-Analyze https://github.com/7owel/ZX-Codec and help me install and configure the latest release of ZX-Codec.
+Analyze https://github.com/7owel/ZX-Codec and help me install and configure latest ZX-Codec.
 ```
 
 ---
 
-## Desktop Suite & 7 Official Creative Plug-ins
+## Desktop Suite & 7 First-Party Creative Plug-ins
 
 Once installed, ZX files behave like native media across Windows. Explorer renders thumbnails and bit-depth metadata directly, context menus open the viewer or player, and QuickLook previews files on spacebar. The viewer inspects 1:1 pixels, toggles 16-bit Display P3 layers, inspects 10-channel float32 HDR, adjusts 47MP RAW exposure (with one-click byte-exact DNG recovery on uncompressed source DNGs such as the bundled Leica SL2 sample), and scrolls smoothly through 3D CT orthogonal slices.
 
@@ -49,7 +51,7 @@ Once installed, ZX files behave like native media across Windows. Explorer rende
   <img src="assets/v10/demo1-desktop-all-formats-en.webp" alt="ZX-Codec desktop ecosystem showing high-res stills, 5-layer Display P3, float32 HDR, 47MP RAW, 16-bit alpha video, and 3D CT three-axis browsing" width="100%">
 </p>
 
-### Windows Installer Components & 7 Official Host Plug-ins
+### Windows Installer Components & 7 First-Party Host Plug-ins
 
 | Component | Supported Workflows & Formats | Platform |
 | :--- | :--- | :---: |
@@ -68,7 +70,7 @@ The installer auto-detects all 7 creative apps (Photoshop, DaVinci Resolve, Prem
 **Standalone Developer & Community Ecosystem** (not bundled in the Windows desktop installer, installed separately as needed):
 
 - **Python SDK (`zxcodec`)** — Supports **Windows x64 / Linux x86-64** with multi-core APIs for arrays, layers, float32 HDR, camera RAW, 3D volumes, and video
-- **ComfyUI Nodes (`ComfyUI-ZX-Codec`)** — Standalone open-source custom nodes in the repository, copy into `ComfyUI/custom_nodes/` alongside the Python SDK for lossless image, layer, HDR, and video workflows with no external CLI binary required. Both `ZXSaveImage` (16-bit `.zxi`) and `ZXSaveResolveVideo` (default `straight_16_rgba` 16-bit `gbrap16le` `.zxv1` / `.mov`, plus 8-bit and 10-bit profiles) preserve RGB beneath `alpha == 0`. On RTX 5080, exports run **34.5×–56.0× faster** than 16-bit PNG sequences (SeedVR2 `40.5×–56.0×`, Wan 2.1 Alpha `34.5×`, see [docs/benchmarks.md](docs/benchmarks.md)) without default WebP transparent-pixel RGB loss
+- **ComfyUI Nodes (`ComfyUI-ZX-Codec`)** — Standalone open-source custom nodes in the repository, copy into `ComfyUI/custom_nodes/` alongside the Python SDK for lossless image, layer, HDR, and video workflows with no external CLI binary required. Both `ZXSaveImage` (16-bit `.zxi`) and `ZXSaveResolveVideo` (default `straight_16_rgba` 16-bit `gbrap16le` `.zxv1` / `.mov`, plus 8-bit and 10-bit profiles) preserve RGB beneath `alpha == 0`. On RTX 5080, multi-core batched / single-container exports run **34.5×–56.0× faster** than writing per-file 16-bit PNG sequences (SeedVR2 `40.5×–56.0×`, Wan 2.1 Alpha `34.5×`, reflecting container layout and batch-write access-mode differences alongside codec speed, see [docs/benchmarks.md](docs/benchmarks.md)) without default WebP transparent-pixel RGB loss
 
 <p align="center">
   <img src="assets/v10/demo2-installer-7hosts-en.webp" alt="ZX-Codec installer detecting 7 creative apps alongside desktop multi-format workflows" width="100%">
@@ -78,7 +80,9 @@ The installer auto-detects all 7 creative apps (Photoshop, DaVinci Resolve, Prem
 
 ## Multi-Dataset Benchmarks
 
-Measured in one uninterrupted single-pass idle-host benchmark on AMD Ryzen 9 9950X3D (Windows 11), reporting three-run medians. Full hardware specs, background telemetry, and secondary presets are documented in [docs/benchmarks.md](docs/benchmarks.md).
+Measured in one uninterrupted single-pass idle-host benchmark on AMD Ryzen 9 9950X3D (Windows 11), reporting three-run medians. Full hardware specs, encode/decode trade-offs, background telemetry, and secondary presets are documented in [docs/benchmarks.md](docs/benchmarks.md).
+
+**10-Second Local Verification (Zero Large Downloads):** Install `pip install zx-codec numpy` and run [`python samples/benchmark_quick.py`](samples/benchmark_quick.py) to measure byte sizes, encode/decode latencies, incompressible pure-noise anti-expansion, `alpha == 0` hidden RGB integrity, and optional `--c99-bin` cross-implementation decode parity directly on your own machine.
 
 <p align="center">
   <picture>
@@ -106,7 +110,7 @@ Measured in one uninterrupted single-pass idle-host benchmark on AMD Ryzen 9 995
 | **3,693 Clinical Slices**<br>16-bit (4 volumes) | 2,149.2 | ZXV3D B48 (48³ 3D tiles)<br>**520.4 MB**<br>Decode **557.5ms** | Zarr3: 637.6MB (1,032ms)<br>JPEG-LS: 493.0MB (1,061.8ms) | -18.4% vs Zarr, -27.5% vs NIfTI<br>Decode **1.90×** vs JPEG-LS, **10.89×** vs JPEG 2000 (NIfTI 4,542ms) |
 | **10K 8-Bit Nebula Still** | 173.7 | ZXI Fast<br>**50.0 MB**<br>Decode **32.8ms** | TIFF Zstd: 113.3MB (65.1ms)<br>libjxl e7: 41.3MB (343.5ms) | Matches raw TIFF (32.4ms)<br>**2.0×** faster vs TIFF Zstd |
 
-*Note: Desktop host is AMD Ryzen 9 9950X3D (16C/32T), 32 GB RAM, Windows 11 (1.3%–2.0% background CPU), and video rows compare strictly mathematical bit-exact lossless codecs. The 19 multi-brand camera DNG suite includes original captures plus public Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and Blackmagic (BMPCC) DNGs: default ZXRAW preserves 19/19 bit-exact sensor arrays, 5/19 byte-exact uncompressed source DNGs, and 5,175 MiB/s Fast Python reads, while `ExactNoExpand` (the non-expanding archival mode corresponding to offline benchmark CLI `--compact --preserve-exact-container --no-expand`, standalone `zxraw.exe` is not distributed in the 7 public release assets) preserves 19/19 full-file DNG SHA-256 parity by retaining pre-compressed source DNG files verbatim (`originalRetained=true`) without writing an expanded copy.*
+*Note: Desktop host is AMD Ryzen 9 9950X3D (16C/32T), 32 GB RAM, Windows 11 (1.3%–2.0% background CPU), and video rows compare strictly mathematical bit-exact lossless codecs. Full encode and decode times for every preset (such as ZXF Compact's slower encode vs ZXF Fast's faster encode against OpenEXR PIZ, and single layered ZXIL vs 5 separate PNG16 files) are listed side by side in [docs/benchmarks.md](docs/benchmarks.md). On the 19 multi-brand camera DNG suite (original captures plus public Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and BMPCC DNGs): default compression mode (`ZXRAW Compact` / `Fast`) re-encodes sensor planes for **19/19 bit-exact raw sensor pixels** (Fast Python `read_raw` 5,175 MiB/s) and restores byte-exact original containers on the **5/19 uncompressed source DNGs** while stripping embedded previews on the 14/19 pre-compressed source DNGs. Separately, `ExactNoExpand` archival mode (`--compact --preserve-exact-container --no-expand` in the offline benchmark CLI) achieves **19/19 full-file original DNG SHA-256 parity by retaining the 14/19 pre-compressed source container bytes verbatim (`originalRetained=true`, not via re-encoded byte-exact compression)**, and standalone `zxraw.exe` is not currently included in the 7 public base release assets.*
 
 ---
 
@@ -133,7 +137,7 @@ High-resolution vision and video training can lose storage efficiency or stall c
 | **4K GOP Ref**<br>Same-source GOP | PyAV HEVC Lossy<br>`crf=18` · `keyint=24` | 13.99 MB<br>enc 11.06s | 2.51 fps<br>76.39s wall | 3.39% / 0.0%<br>2.3% ceiling | **ZXV1 lossless 38.5×**<br>`diff=144` · 42.83dB |
 | **4K GOP Ref**<br>Same-source GOP | PyAV HEVC Lossless<br>`keyint=24` · 16T | 224.06 MB<br>enc 18.63s | 0.51 fps<br>374.69s wall | 0.61% / 0.0%<br>0.5% ceiling | **ZXV1 188.7×** (wall ratio)<br>Bit-exact `diff=0` |
 
-*Note: A100-40GB (12 vCPU), PyTorch `2.14.1+cu130` (`ConvNeXt-Large` BF16+TF32), lossless `diff=0`. Warm cache saturates 1× A100 on 10K, and A100 NVDEC lacks 4:2:2 10-bit/lossless HEVC (CPU decode). The two `keyint=24` GOP ratios (`38.5×` and `188.7×`) are computed against the same-source GOP batch ZXV1 baseline of `96.68 fps / 1.986 s` (a `1.2%` cross-run variance from the all-intra batch's `95.49 fps / 2.01 s`). See [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading).*
+*Note: A100-40GB (12 vCPU), PyTorch `2.14.1+cu130` (`ConvNeXt-Large` BF16+TF32), lossless `diff=0`. Warm cache saturates 1× A100 on 10K, and A100 NVDEC lacks 4:2:2 10-bit/lossless HEVC (CPU decode). Primary apples-to-apples comparisons are the All-Intra (`keyint=1`) rows (`230.50 MB` vs `232.36 MB`, encode `0.469 s` vs `34.24 s`, decode `2.01 s` vs `48.46 s` = `24.11×` vs lossless all-intra HEVC and `6.14×` vs lossy `crf=18` all-intra). The two `keyint=24` GOP reference rows (`38.5×` and `188.7×`, computed against the same-source GOP batch ZXV1 baseline of `96.68 fps / 1.986 s`, `1.2%` cross-run variance) reflect **All-Intra direct frame indexing vs inter-frame GOP dependency CPU decode (container and access-mode difference)** rather than pure compression-algorithm speedup. See [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading).*
 
 <p align="center">
   <picture>
@@ -161,7 +165,7 @@ Real production assets sit cold on NVMe scratch drives or spinning archive disks
 
 - **Slower storage amplifies compression wins**: Cutting a 10K still from 173.7 MB to 50.0 MB (-71%) widens ZX's cold-read lead over uncompressed TIFF from **1.64×** on PCIe 5.0 NVMe to **3.83×** on a 7200 RPM HDD (0.47 s vs 1.81 s). Cold 16K float32 HDRI opens in **107.9 ms** on PCIe 5.0 (**33.8×** faster than EXR NONE).
 - **Consistent NVMe lead on 4K alpha video**: Across all three NVMe tiers, ZXV1 cold decode stays at **251–264 ms** (**6.39×–6.64×** faster than FFV1 v3), measured with a streaming frame-by-frame reader (`232.3 ms` warm on the same reader, distinct from the full-frame buffered decode of `335.5 ms` MOV / `334.2 ms` Native above). On the 110.9 MiB/s HDD, ZX beats uncompressed NUT by **5.96×** (2.77 s vs 16.53 s), while the smaller FFV1 file finishes in 2.55 s.
-- **Direct 3D orthogonal slicing on `.z3` volumes**: Packing 1,152 lithium-battery CT TIFFs (3.01 GB) into one **1.91 GB** (-36%) 3D-tiled `.z3` file reads individual orthogonal slices directly without full-volume decompression — cutting PCIe 5.0 coronal slice cold read P50 from 773.8 ms to **29.3 ms** (**26.4×** faster than TIFF stacks, **4.4×–4.7×** faster than Zarr 3), hitting **591.8 patches/s** on `96³` 3D training crops (**4.04×** vs Zarr3 LZ4, **3.47×** vs Zstd), and beating raw TIFF stacks on full-volume cold reads across all four drives (**16.00 s** vs 45.43 s on HDD, **2.84×**). The 4-volume 3,693-slice clinical suite (2,149.2 MB raw → 520.4 MB in `.z3`) uses the same single-file 3D-tiled layout rather than NIfTI's 4,542 ms full-volume unpack (general-purpose bit-exact storage engine only, not a certified clinical medical device).
+- **Direct 3D orthogonal slicing on `.z3` volumes**: Packing 1,152 lithium-battery CT TIFFs (3.01 GB) into one **1.91 GB** (-36%) 3D-tiled `.z3` file reads individual orthogonal slices directly without full-volume decompression — cutting PCIe 5.0 coronal slice cold read P50 from 773.8 ms to **29.3 ms** (**26.4×** faster than traversing 1,152 separate TIFF files, reflecting single-file 3D-tiled container layout and partial-axis access mode rather than raw codec math, while Z-contiguous XY slices still favor raw TIFF at `1.9 ms` vs `7.7 ms`). Against same-mode 3D-tiled Zarr 3, `.z3` runs **4.4×–4.7×** faster on coronal slices and hits **591.8 patches/s** on `96³` 3D training crops (**4.04×** vs Zarr3 LZ4, **3.47×** vs Zstd), while beating raw TIFF stacks on full-volume cold reads across all four drives (**16.00 s** vs 45.43 s on HDD, **2.84×**). The 4-volume 3,693-slice clinical suite (2,149.2 MB raw → 520.4 MB in `.z3`) uses the same single-file 3D-tiled layout rather than NIfTI's 4,542 ms full-volume unpack (container access-mode difference, general-purpose bit-exact storage engine only, not a certified clinical medical device).
 
 <p align="center">
   <picture>
@@ -200,7 +204,7 @@ A production codec must stay safe on malformed bitstreams, tight RAM budgets, an
 | **88% CPU Contention Resilience** | 22 background CPU workers sustaining 88.0% host CPU P50 | 3.01 GB CT 96³ reads retain **78.4%** throughput (697.9 patches/s vs Zarr 47.4%–50.0%) | **0 faults** |
 | **Heavy-Load Desktop UI Responsiveness** | 16 background CPU workers during two clips × 60.2 s of 20 Hz hover preview and rapid timeline scrubbing, measuring 1,446 `WM_NULL` UI message-pump main-thread probes per clip | **0 / 1,446** `WM_NULL` UI responses exceeded 33.33 ms per clip, ZXViewer 3D 60-slice scroll P99 **1.13 ms** | **0 UI stalls / 0 response timeouts** |
 
-Start reproducing immediately with the [Public Fuzzing Reproduction Kit](fuzz_repro_kit/README.md) (892 minimized inputs + SHA-256 manifest), paired with GitHub Actions [Cross-Platform CI](https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml) and [Scheduled Linux Fuzzing](https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml).
+See the [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md) for the exact-source 24.08B breakdown (516.8M deep decode + 23.56B header probes), all 6 published harnesses, 892-file minimized corpus distribution, and independent 24-hour stress reproduction commands, alongside the [Public Fuzzing Reproduction Kit](fuzz_repro_kit/README.md), GitHub Actions [Cross-Platform CI](https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml), and [Scheduled Linux Fuzzing](https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml).
 
 ---
 
@@ -230,6 +234,8 @@ zx.write_zxi("straight_alpha_check.zxi", pixels, alpha="straight")
 restored = zx.read("straight_alpha_check.zxi")
 np.testing.assert_array_equal(restored, pixels, strict=True)
 ```
+
+For an automated 10-second local benchmark covering byte sizes, encode/decode speed, pure-noise anti-expansion, `alpha == 0` RGB integrity, and optional `--c99-bin` cross-implementation decode parity with zero large downloads, run `python samples/benchmark_quick.py` (see [`samples/benchmark_quick.py`](samples/benchmark_quick.py)).
 
 *Developer note: The repository also includes a standalone read-only `zx-mcp` script for developers connecting local MCP clients to explicit media folders.*
 

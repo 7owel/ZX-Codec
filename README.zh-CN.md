@@ -24,14 +24,16 @@
   <a href="docs/licensing-and-exit.md"><img src="https://img.shields.io/badge/Specs%20%26%20C99-Apache--2.0-6366F1?style=flat&logo=apache&logoColor=white&labelColor=182032" alt="Specs and C99 Apache-2.0" height="20"></a>
 </p>
 
+> **许可边界**：格式规范、测试向量、C99 参考解码器（`reference/zxi_c99`）与生态适配脚本（`ComfyUI-ZX-Codec`、`zx-mcp`、`samples/benchmark_quick.py`）按 **Apache-2.0** 开源，预编译 Windows 桌面套件、7 款自研宿主插件、独立离线导出器与多核 SIMD Python 轮子按免费闭源（**Freeware**）分发，详见 [许可与离线导出](docs/licensing-and-exit.md)。
+
 **面向高分辨影像、透明通道视频与三维体数据的离线无损编解码器与桌面工具套件。**
 
-ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄影、16 位多图层设计稿、相机 RAW、标准与 16 位直通透明视频、32 位浮点 HDR 以及工业和医学三维体数据。所有通道均保持数学逐位无损（完整保留完全透明像素下的 RGB 数据），并随发行版提供 Windows 桌面套件、7 款创作软件插件、Python SDK 以及 Windows / Linux 双端免安装全系 6 格式独立离线导出工具。
+ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄影、16 位多图层设计稿、相机 RAW、标准与 16 位直通透明视频、32 位浮点 HDR 以及工业和医学三维体数据。所有通道均保持数学逐位无损（完整保留完全透明像素下的 RGB 数据），并随发行版提供 Windows 桌面套件、7 款自研创作宿主插件、Python SDK 以及 Windows / Linux 双端免安装全系 6 格式独立离线导出工具。
 
 - **16K 32 位浮点 HDRI 解码 84.7 ms**，比 OpenEXR PIZ 快 **2.83 倍**，体积更小 5.8%
 - **4K 16 位透明视频解码 334.2 ms**，比 FFV1 快 **6.13 倍**，完整保留透明像素下的 RGB 原始位
-- **单文件三维体数据快速切面**：3.01 GB 工业 CT 合并为单个 1.91 GB `.z3` 文件后，PCIe 5.0 冠状面冷读 P50 仅 **29.3 ms**（比原始 TIFF 序列快 **26.4 倍**，比 Zarr 3 快 **4.4×–4.7×**），流式编码峰值内存仅 **28.95 MiB**，临床多卷同样支持免整卷解压按需读取切面
-- **参考解码器 240.80 亿次**与 **SIMD 引擎 3,671 万次**模糊测试均保持 **0 崩溃**
+- **单文件三维体数据快速切面**：3.01 GB 工业 CT 合并为单个 1.91 GB `.z3` 文件后，PCIe 5.0 冠状面冷读 P50 仅 **29.3 ms**（依靠三维分块按需切面布局比遍历 1,152 份独立 TIFF 文件快 **26.4 倍**，同口径三维分块对照 Zarr 3 快 **4.4×–4.7×**），流式编码峰值内存仅 **28.95 MiB**，临床多卷同样支持免整卷解压按需读取切面
+- **公开 C99 参考解码器 240.80 亿次**（[同源码分账摘要](docs/c99-fuzz-summary.md)：5.168 亿次深解码 ＋ 235.63 亿次帧头探测）与 **专有 SIMD 引擎 3,671 万次**模糊测试均保持 **0 崩溃**
 
 前往 [GitHub Releases](https://github.com/7owel/ZX-Codec/releases/latest) 下载最新 Windows 安装程序，或将下方提示词直接发给你的 AI Agent 工具（Antigravity / Claude Code / Codex / WorkBuddy 等）自动完成下载、校验与配置：
 
@@ -41,7 +43,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 
 ---
 
-## 桌面套件与 7 款官方创作软件插件
+## 桌面套件与 7 款自研创作宿主插件
 
 安装桌面套件后，ZX 文件在 Windows 资源管理器中会直接显示缩略图与色深属性，右键菜单支持调用看图器或播放器打开，按空格可通过 QuickLook 预览。内置看图器支持 1:1 像素核查、5 层 16 位 Display P3 图层切换、10 通道浮点 HDR 检视、47MP 相机 RAW 线性曝光（未压缩原 DNG 样片支持一键逐字节导回），以及三维 CT 三轴正交切片浏览。
 
@@ -49,7 +51,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
   <img src="assets/v10/demo1-desktop-all-formats-zh.webp" alt="ZX-Codec 桌面套件：高分辨摄影、多图层 P3、多通道浮点 HDR、47MP RAW、16 位透明视频与三维 CT 三轴切片浏览" width="100%">
 </p>
 
-### Windows 安装器内置组件与 7 款官方插件
+### Windows 安装器内置组件与 7 款自研宿主插件
 
 | 模块 | 支持功能与文件格式 | 支持平台 |
 | :--- | :--- | :---: |
@@ -68,7 +70,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 **独立开发包与开源生态扩展**（不随 Windows 桌面安装器捆绑，按需单独安装）：
 
 - **Python SDK（`zxcodec`）** — 支持 **Windows x64 / Linux x86-64**，提供多核数组、多图层、浮点 HDR、相机 RAW、三维体块与视频直读接口
-- **ComfyUI 节点扩展（`ComfyUI-ZX-Codec`）** — 随公开代码仓库提供的独立开源节点扩展，配合 Python SDK 放入 `ComfyUI/custom_nodes/` 即可在工作流中读写 ZX 图像、图层、HDR 与无损视频，无需额外命令行程序。`ZXSaveImage`（16 位 `.zxi`）与 `ZXSaveResolveVideo`（默认 `straight_16_rgba` 真 16 位 `gbrap16le` `.zxv1` / `.mov`，另含 8 位与 10 位档）均完整保留 `alpha == 0` 下的隐藏 RGB。在 RTX 5080 实测中，导出速度比 16 位 PNG 序列快 **34.5×–56.0×**（SeedVR2 `40.5×–56.0×`，Wan 2.1 Alpha `34.5×`，详表见 [docs/benchmarks.md](docs/benchmarks.md)），同时避免默认 WebP 导出破坏完全透明区隐藏 RGB
+- **ComfyUI 节点扩展（`ComfyUI-ZX-Codec`）** — 随公开代码仓库提供的独立开源节点扩展，配合 Python SDK 放入 `ComfyUI/custom_nodes/` 即可在工作流中读写 ZX 图像、图层、HDR 与无损视频，无需额外命令行程序。`ZXSaveImage`（16 位 `.zxi`）与 `ZXSaveResolveVideo`（默认 `straight_16_rgba` 真 16 位 `gbrap16le` `.zxv1` / `.mov`，另含 8 位与 10 位档）均完整保留 `alpha == 0` 下的隐藏 RGB。在 RTX 5080 实测中，单容器 / 多核批量导出相对逐文件写入 16 位 PNG 序列提速 **34.5×–56.0×**（SeedVR2 `40.5×–56.0×`，Wan 2.1 Alpha `34.5×`，属于容器结构与批量写入访问模式差异叠加编解码速度的端到端结果，详表见 [docs/benchmarks.md](docs/benchmarks.md)），同时避免默认 WebP 导出破坏完全透明区隐藏 RGB
 
 <p align="center">
   <img src="assets/v10/demo2-installer-7hosts-zh.webp" alt="ZX-Codec 安装程序自动识别 7 款创作软件与桌面多格式工作流演示" width="100%">
@@ -78,7 +80,9 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 
 ## 多场景基准测试
 
-以下基准在 AMD Ryzen 9 9950X3D（Windows 11）上单遍连续完成，每组取三次运行的中位数，详细硬件参数、系统版本、后台占用与全部次要档位数据见 [docs/benchmarks.md](docs/benchmarks.md)。
+以下基准在 AMD Ryzen 9 9950X3D（Windows 11）上单遍连续完成，每组取三次运行的中位数，详细硬件参数、编码/解码完整分档取舍、后台占用与全部次要档位数据见 [docs/benchmarks.md](docs/benchmarks.md)。
+
+**10 秒一键本机验真（无需下载大样片）：** 安装 `pip install zx-codec numpy` 后直接运行 [`python samples/benchmark_quick.py`](samples/benchmark_quick.py)，即可在自己机器上同口径实测压缩体积、编码与解码耗时、纯随机噪声防膨胀、`alpha == 0` 隐藏 RGB 保留，以及可选 `--c99-bin` 的 C99 参考解码器跨实现逐位一致校验。
 
 <p align="center">
   <picture>
@@ -106,7 +110,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 | **4 卷临床 CT/MRI**<br>16 位 · 3,693 层切片 | 2,149.2 | ZXV3D B48（48³ 分块）<br>**520.4 MB**<br>解码 **557.5 ms** | Zarr3：637.6MB（1,032ms）<br>JPEG-LS：493.0MB（1,061.8ms） | 单文件省 18.4%（比 Zarr）/ 27.5%（比 NIfTI）<br>解码快 JPEG-LS **1.90 倍** / JPEG 2000 **10.89 倍**（NIfTI 4,542ms） |
 | **10K 星云图**<br>8 位 RGB | 173.7 | ZXI Fast<br>**50.0 MB**<br>解码 **32.8 ms** | TIFF Zstd：113.3MB（65.1ms）<br>libjxl e7：41.3MB（343.5ms） | 持平未压缩 TIFF（32.4ms）<br>比 TIFF Zstd 快 **2.0 倍** |
 
-*注：桌面测试环境为 AMD Ryzen 9 9950X3D（16 核 32 线程）、32 GB 内存、Windows 11（后台 CPU 占用 1.3%–2.0%），视频行均为严格数学逐位无损格式对照。19 份多品牌真实相机 DNG 原片含自有实拍与佳能、徕卡、哈苏、宾得、理光、适马、BMPCC 等公开原片，默认 ZXRAW 实现 19/19 传感器像素逐位无损、5/19 未压缩原 DNG 逐字节一致，Fast 档读取达 5,175 MiB/s，`ExactNoExpand` 不膨胀归档模式（对应离线基准命令行 `--compact --preserve-exact-container --no-expand`，独立 `zxraw.exe` 不随 7 件公开包分发）在触发 `originalRetained=true` 时直接保留原 DNG 文件、不另生成膨胀副本，实现 19/19 整文件 SHA-256 一致。*
+*注：桌面测试环境为 AMD Ryzen 9 9950X3D（16 核 32 线程）、32 GB 内存、Windows 11（后台 CPU 占用 1.3%–2.0%），视频行均为严格数学逐位无损格式对照，各档位完整编码与解码耗时（含 ZXF Compact 编码偏慢与 ZXF Fast 编码更快、以及单文件多图层 ZXIL 对比 5 份独立 PNG16 的容器形态差异）均在 [docs/benchmarks.md](docs/benchmarks.md) 并列披露。19 份多品牌真实相机 DNG 原片含自有实拍与佳能、徕卡、哈苏、宾得、理光、适马、BMPCC 等公开原片：**默认压缩模式（`ZXRAW Compact` / `Fast`）**实现 **19/19 相机原始传感器像素逐位无损**（Fast 档 Python `read_raw` 达 5,175 MiB/s），仅对 **5/19 未压缩原 DNG** 恢复原容器逐字节一致（另 14/19 已预压缩原 DNG 会剥离内嵌预览图并重建精简单 RAW IFD）。另设 **`ExactNoExpand` 归档模式**（对应离线基准命令行 `--compact --preserve-exact-container --no-expand`），是通过**原样保留 14/19 已预压缩原 DNG 容器字节（`originalRetained=true`，并非重编码压缩）**实现 19/19 整文件 SHA-256 一致，且**独立 `zxraw.exe` 暂未包含在 7 件公开基础发行包内**。*
 
 ---
 
@@ -133,7 +137,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 | **4K GOP**<br>同源 GOP 批次 | PyAV HEVC<br>有损 · `crf=18` · `keyint=24` | 13.99 MB<br>编 11.06s | 2.51 fps<br>总耗时 76.39s | 3.39% / 0.0%<br>占上限 2.3% | **ZXV1 无损快 38.5×**<br>有损 `diff=144` · 42.83dB |
 | **4K GOP**<br>同源 GOP 批次 | PyAV HEVC<br>无损 · `keyint=24` · 16T | 224.06 MB<br>编 18.63s | 0.51 fps<br>总耗时 374.69s | 0.61% / 0.0%<br>占上限 0.5% | **ZXV1 快 188.7×** · 总耗时比<br>同为逐位无损 `diff=0` |
 
-*注：运行于 NVIDIA A100-40GB（12 vCPU）、PyTorch `2.14.1+cu130`（`ConvNeXt-Large` BF16+TF32），无损项全量 `diff=0`。本地热缓存下，10K 裁块测试中三种后端均可跑满单卡算力，而 A100 硬件解码器（NVDEC）不支持 4:2:2 10-bit 及无损 HEVC，因此高精度 4K 测项须由 CPU 解码。表中两行 `keyint=24` 常规 GOP 对照的 `38.5×` 与 `188.7×` 倍数，均按同源序列常规 GOP 批次的 ZXV1 基线 `96.68 fps / 1.986 s` 计算得出（与全帧内批次的 `95.49 fps / 2.01 s` 跨批波动 `1.2%`），详表见 [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading)。*
+*注：运行于 NVIDIA A100-40GB（12 vCPU）、PyTorch `2.14.1+cu130`（`ConvNeXt-Large` BF16+TF32），无损项全量 `diff=0`。本地热缓存下，10K 裁块测试中三种后端均可跑满单卡算力，而 A100 硬件解码器（NVDEC）不支持 4:2:2 10-bit 及无损 HEVC，因此高精度 4K 测项须由 CPU 解码。主对比口径为同属全帧内（`keyint=1`）的三行硬数（`ZXV1` `230.50 MB` / 编 `0.469 s` / 跑 `2.01 s`，对比无损全帧内 HEVC `232.36 MB` / 编 `34.24 s` / 跑 `48.46 s` 快 `24.11×`，对比有损 `crf=18` 全帧内快 `6.14×`）。下方两行 `keyint=24` 常规 GOP 参考对照（`38.5×` 与 `188.7×`，按同源序列常规 GOP 批次 ZXV1 基线 `96.68 fps / 1.986 s` 计算，跨批波动 `1.2%`）反映的是**全帧内随机直读与长 GOP 帧间依赖 CPU 软解的容器结构及访问模式差异**，而非单纯压缩算法倍数，详表见 [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading)。*
 
 <p align="center">
   <picture>
@@ -161,7 +165,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 
 - **存储带宽越低，压缩带来的冷读收益越大**：10K 图像从 173.7 MB 压缩至 50.0 MB（减小 71%），相对未压缩 TIFF 的冷读速度优势从 PCIe 5.0 的 **1.64 倍** 扩大到机械硬盘的 **3.83 倍**（0.47 s 对 1.81 s）。16K 浮点 HDRI 在 PCIe 5.0 冷盘读取仅需 **107.9 ms**，比未压缩 EXR NONE 快 **33.8 倍**。
 - **三档 NVMe 固态盘上 4K 透明视频读取大幅领先对照**：4K 16 位透明视频在三档 NVMe 盘的冷读耗时稳定在 **251–264 ms**，比 FFV1 v3 快 **6.39–6.64 倍**（采用逐帧流式读取测试程序，同程序热读 232.3 ms，与上方主表全帧缓冲解码 ZXV1 MOV 335.5 ms / Native 334.2 ms 测试方式不同）。在 110.9 MiB/s 的机械硬盘上，ZX 冷读 2.77 s 比未压缩 NUT 快 **5.96 倍**，体积更小的 FFV1 为 2.55 s。
-- **`.z3` 单文件免整卷解压直接切面**：3.01 GB 工业锂电池 CT 从 1,152 份零散 TIFF 合并为单个 **1.91 GB**（减小 36%）三维分块 `.z3` 文件后，可按需读取目标切面——PCIe 5.0 冠状面冷读 P50 从 773.8 ms 降至 **29.3 ms**（比原始 TIFF 序列快 **26.4 倍**，比 Zarr 3 快 **4.4×–4.7×**），`96³` 三维训练裁块达 **591.8 块/s**（比 Zarr3 LZ4 快 **4.04 倍**、比 Zstd 快 **3.47 倍**），四档硬盘整卷冷读均领先原目录（机械硬盘由 45.43 s 降至 **16.00 s**，快 **2.84 倍**）。临床 4 卷 3,693 层 16 位体数据（原始 2,149.2 MB → 单文件 `.z3` 合计 520.4 MB）采用相同三维分块布局，无需像 NIfTI（整卷解压 4,542 ms）那样展开全卷（仅作通用底层数学无损存储引擎，非认证医疗诊断器械）。
+- **`.z3` 单文件免整卷解压直接切面**：3.01 GB 工业锂电池 CT 从 1,152 份零散 TIFF 合并为单个 **1.91 GB**（减小 36%）三维分块 `.z3` 文件后，可按需读取目标切面——PCIe 5.0 冠状面冷读 P50 从 773.8 ms 降至 **29.3 ms**（相对遍历 1,152 份独立 2D TIFF 文件快 **26.4 倍**，该倍数源于单文件三维分块容器结构与按需切面访问模式差异，而非单纯压缩算法倍数，例如 Z 轴连续的 XY 轴向切面仍由原始 TIFF 领先 `1.9 ms` 对 `7.7 ms`）。在同为三维分块的同口径对照中，`.z3` 比 Zarr 3 冠状面冷读快 **4.4×–4.7×**、`96³` 三维训练裁块达 **591.8 块/s**（比 Zarr3 LZ4 快 **4.04 倍**、比 Zstd 快 **3.47 倍**），四档硬盘整卷冷读均领先原目录（机械硬盘由 45.43 s 降至 **16.00 s**，快 **2.84 倍**）。临床 4 卷 3,693 层 16 位体数据（原始 2,149.2 MB → 单文件 `.z3` 合计 520.4 MB）采用相同三维分块布局，无需像 NIfTI（整卷解压 4,542 ms）那样展开全卷（属容器访问模式差异，仅作通用底层数学无损存储引擎，非认证医疗诊断器械）。
 
 <p align="center">
   <picture>
@@ -200,7 +204,7 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 | **88% CPU 满载**<br>**吞吐保持** | 22 个单线程后台 CPU 负载持续运行（整机 CPU P50 88.0%） | 3.01 GB CT 96³ 热读保持 **78.4%** 吞吐（697.9 块/s，Zarr 为 47.4%–50.0%） | **0 异常** |
 | **高负载桌面**<br>**界面响应** | 16 个后台 CPU 负载线程下，ZX-Codec 播放器对两部短片各进行 60.2 秒 20 Hz 悬停预览与快速拖拽，每部采集 1,446 次 `WM_NULL` 消息泵主线程响应探针 | 主线程响应超 33.33 ms 均为 **0 / 1,446 次**，看图器 3D 三轴 60 次滚轮切层 P99 **1.13 ms** | **0 界面假死 / 0 响应超时** |
 
-仓库内置 [公开模糊测试复现包](fuzz_repro_kit/README.md)（892 份精简语料、SHA-256 清单与复现脚本），并随仓配置了 [跨平台 CI](https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml) 与 [Linux 定期模糊测试](https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml)。
+完整同源码 240.80 亿次分账构成（5.168 亿次深解码 ＋ 235.63 亿次帧头探测）、6 个公开 harness、892 份精简语料分布及单条 24 小时自主加压复现命令见 [公开 C99 模糊测试分账摘要](docs/c99-fuzz-summary.md)，仓库同时内置 [公开模糊测试复现包](fuzz_repro_kit/README.md)，并随仓配置了 [跨平台 CI](https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml) 与 [Linux 定期模糊测试](https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml)。
 
 ---
 
@@ -211,6 +215,9 @@ Python SDK 提供 **Windows x64** 与 **Linux x86-64（兼容 Ubuntu 20.04+ 等�
 ```bash
 # 直接通过 PyPI 安装
 pip install zx-codec
+
+# 若国内镜像在新版刚发布时出现同步延迟或 403，可直接指定官方源安装
+pip install -i https://pypi.org/simple zx-codec
 
 # 或从 GitHub Releases 下载对应平台的 .whl 离线安装
 pip install ./zx_codec-<version>-py3-none-win_amd64.whl
@@ -230,6 +237,8 @@ zx.write_zxi("straight_alpha_check.zxi", pixels, alpha="straight")
 restored = zx.read("straight_alpha_check.zxi")
 np.testing.assert_array_equal(restored, pixels, strict=True)
 ```
+
+如需在 10 秒内免下载大样片完成本机体积、编解码耗时、纯随机噪声防膨胀、`alpha == 0` 隐藏 RGB 与可选 `--c99-bin` 跨实现一致实测，可直接运行 [`python samples/benchmark_quick.py`](samples/benchmark_quick.py)。
 
 *开发者附注：仓库内另自带独立的 `zx-mcp` 本地只读检查脚本，供需要接入本地 MCP 客户端的开发者按需启用。*
 

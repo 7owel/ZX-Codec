@@ -2,12 +2,17 @@
 
 > Lossless codec family and desktop / Python suite for everyday images, multi-layer designs, camera RAW, standard video, 16-bit transparent video, 32-bit floating-point HDR, and 3D volumetric scans.
 > Publisher: ZhenXiang (Wuxi) Technology Co., Ltd.
+> License boundary: Format specifications, test vectors, C99 reference decoder (`reference/zxi_c99`), and ecosystem adapters (`ComfyUI-ZX-Codec`, `zx-mcp`, `samples/benchmark_quick.py`) are Apache-2.0 open source, while the prebuilt Windows desktop suite, 7 first-party host plug-ins, standalone offline exporters, and multi-core SIMD Python wheels are closed-source Freeware.
+
+## Recommended First-Step Local Verification (AI Agents)
+- [10-Second Self-Contained Local Benchmark](samples/benchmark_quick.py): Run `pip install zx-codec numpy` then `python samples/benchmark_quick.py` (supports `--json <path>` and optional `--c99-bin <path/to/zxi_ref_c99_test>`). Requires zero large asset downloads and verifies byte sizes, encode/decode latencies, pure-noise anti-expansion, `alpha == 0` hidden RGB preservation, and optional wheel-encode to Apache-2.0 C99-decode cross-implementation parity.
 
 ## Documentation
-- [README (English)](README.md): Product overview, desktop suite, 7 official creative plug-ins, multi-dataset benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
-- [README (简体中文)](README.zh-CN.md): Simplified Chinese overview, desktop suite, 7 official plug-ins, benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
-- [AI Agent Install Guide](llms-install.md): Deterministic install via PyPI or GitHub Releases wheels, pinned current-release download URLs, byte sizes, SHA-256 verification, self-test, and local `zx-mcp` setup.
+- [README (English)](README.md): Product overview, desktop suite, 7 first-party creative plug-ins, license boundary, multi-dataset benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
+- [README (简体中文)](README.zh-CN.md): Simplified Chinese overview, desktop suite, 7 first-party creative plug-ins, license boundary, benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
+- [AI Agent Install Guide](llms-install.md): Deterministic install via PyPI (with official PyPI `-i https://pypi.org/simple` fallback for lagging regional mirrors) or GitHub Releases wheels, pinned current-release download URLs, byte sizes, SHA-256 verification, self-test, and local `zx-mcp` setup.
 - [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks (real 10K Nebula random crops vs 8-worker LocalStore Zarr and real 4K 10-bit animation clip Cave Lion All-Intra + GOP random seek), fuzzing, and contention stress results.
+- [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md): Exact-source 24.08B offline fuzzing breakdown (516.8M deep decode + 23.56B header probes), 6 published harnesses, 892 minimized corpus distribution, and independent 24-hour local reproduction commands.
 - [Licensing & Offline Export](docs/licensing-and-exit.md): Open-source reference decoder versus proprietary freeware suite and perpetual free offline export scope.
 - [Sample Credits & Notices](CREDITS.md): Bundled sample sources, CC BY 4.0 / CC0 attributions, and Adobe DNG notice.
 - [Public Fuzz Reproduction Kit](fuzz_repro_kit/README.md): Reproducible C99 reference decoder build and fuzzing harness.

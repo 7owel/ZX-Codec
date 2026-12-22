@@ -1,5 +1,9 @@
+# Enforce LF line endings for fuzz_repro_kit text/source files so Windows clones match kit_sha256_manifest.json
+fuzz_repro_kit/** text eol=lf
+
 # Preserve exact raw bytes for fuzzing corpora and binary conformance vectors under Windows autocrlf
-fuzz_repro_kit/corpus/** binary
+# (Later rules override earlier ones, keeping fuzz_repro_kit/corpus/** strictly binary)
+fuzz_repro_kit/corpus/** binary -eol
 reference/zxi_c99/vectors/** binary
 *.zxi binary
 *.zxil binary

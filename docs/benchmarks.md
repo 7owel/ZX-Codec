@@ -3,6 +3,8 @@
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.**  
 All desktop multi-format and cold-storage tables below are recomputed directly from three-round raw trial arrays (P50 median) recorded on the codec-frozen v2.0.0 candidate build (`81785b1d`), and Section 5 high-load stress metrics (reporting P99 latency where noted) were recorded on candidate build (`2e0b6cfd`). Subsequent final release packaging updated only desktop installer/viewer UI, trilingual license notices, and packaging metadata without modifying core codec algorithms.
 
+> **10-Second Self-Contained Local Verification (Zero Large Downloads):** After `pip install zx-codec numpy`, run `python samples/benchmark_quick.py` ([source](../samples/benchmark_quick.py)) to measure byte sizes, encode/decode medians, pure-noise anti-expansion, `alpha == 0` hidden RGB integrity, and optional `--c99-bin` cross-implementation decode parity directly on your own CPU. For the full public C99 reference decoder fuzzing audit and 24-hour stress reproduction commands, see [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
+
 ---
 
 ## 1. Desktop Test Environment and Cache Boundaries
@@ -88,12 +90,12 @@ All desktop multi-format and cold-storage tables below are recomputed directly f
 | Original DNG Baseline | Baseline | 832.32 | 0.0% | — | — | 5 uncompressed + 14 pre-compressed DNGs |
 | **ZXRAW Compact Auto** | Warm disk | **474.03** | **43.0%** | **10,042.5** | **2,030.7** | 19/19 sensor exact, 5/19 uncomp DNG SHA-256 exact, 14/19 pre-comp strip previews |
 | **ZXRAW Fast Auto** | Warm disk | **591.56** | **28.9%** | **1,890.9** | **1,109.1** | 19/19 sensor exact, 5/19 uncomp DNG exact, Python `read_raw` `241.0 ms` (`5,174.8 MiB/s`) |
-| **ZXRAW Compact ExactNoExpand** | Warm disk | **695.35** | **16.5%** | **10,571.2** | **576.5** | 19/19 full-file DNG SHA-256 exact (14/19 pre-comp retained verbatim via `originalRetained=true`, 0% expansion) |
+| **ZXRAW Compact ExactNoExpand** | Warm disk | **695.35** | **16.5%** | **10,571.2** | **576.5** | 19/19 full-file DNG SHA-256 exact (5/19 uncompressed re-encoded, 14/19 pre-comp container bytes retained verbatim via `originalRetained=true`, 0% expansion) |
 | libjxl e7 (4-plane sensor) | In-memory | 477.58 | 42.6% | 33,812.4 | 2,751.7 | Sensor pixels only (no DNG tags) |
 | libjxl e7 (1-plane sensor) | In-memory | 571.75 | 31.3% | 18,591.2 | 1,510.1 | Sensor pixels only (no DNG tags) |
 | TIFF Zstd Sensor | Warm disk | 795.77 | 4.4% | 960.1 | 572.6 | Sensor pixels only (no DNG tags) |
 
-*Dual-mode container note: Default `ZXRAW Compact` / `Fast` preserves bit-exact Bayer sensor pixels on 19/19 files and restores exact original container SHA-256 on the 5/19 uncompressed source DNGs (including the bundled Leica SL2 sample), while rebuilding a compact single RAW IFD without embedded camera previews on the 14/19 pre-compressed source DNGs. `ExactNoExpand` archival mode (corresponding to offline benchmark CLI `--compact --preserve-exact-container --no-expand`, where standalone `zxraw.exe` is not distributed in the 7 public release assets) achieves 19/19 full-file original DNG SHA-256 parity by retaining the 14/19 pre-compressed source DNGs verbatim (`originalRetained=true`) without writing an expanded copy.*
+*Dual-mode container note: Default compression mode (`ZXRAW Compact` / `Fast`) re-encodes sensor planes for **19/19 bit-exact Bayer sensor pixels** and restores byte-exact original containers on the **5/19 uncompressed source DNGs** (including the bundled Leica SL2 sample), while stripping embedded camera previews and rebuilding a compact single RAW IFD on the 14/19 pre-compressed source DNGs. Separately, `ExactNoExpand` archival mode (`--compact --preserve-exact-container --no-expand` in the offline benchmark CLI) achieves **19/19 full-file original DNG SHA-256 parity by retaining the 14/19 pre-compressed source container bytes verbatim (`originalRetained=true`, not via re-encoded byte-exact compression)** without writing an expanded copy, and standalone `zxraw.exe` is not currently included in the 7 public base release assets.*
 
 ### 2.5 4-Volume Clinical 3D CT & MRI Aggregate (3,693 Slices, `2,149.16 MB` Raw 16-Bit Voxels, No DICOM Headers)
 
@@ -121,7 +123,7 @@ Measured on the Windows desktop rig (AMD Ryzen 9 9950X3D + NVIDIA GeForce RTX 50
 | **Wan 2.1 Alpha 14B** (`33` frames RGBA, vs PNG16) | `ZXSaveResolveVideo` (16-bit straight-alpha `.mov`, `0.287 s`) | 16-bit PNG sequence (`9.889 s`) | **34.5×** (`34.46×`) | `0.0 MiB` VRAM delta, bit-exact 16-bit straight-alpha (`max_abs_err = 0`) |
 | **Wan 2.1 Alpha 14B** (`33` frames RGBA, vs animated WebP) | `ZXSaveResolveVideo` (16-bit straight-alpha `.mov`, `0.287 s`) | `SaveAnimatedWEBP` lossless (`6.596 s`, Pillow default) | **23.0×** (`22.98×`) | Avoids Pillow default WebP clearing RGB under `alpha == 0`, `0.0 MiB` VRAM delta |
 
-*Node precision note: Both `ZXSaveImage` (16-bit `uint16` `.zxi` sequences) and `ZXSaveResolveVideo` (default `straight_16_rgba` profile encoding 16-bit `gbrap16le` / `gbrp16le` directly via `zxcodec.write_video` with pure-Python `.mov` wrapping, alongside `straight_8_rgba` and 10-bit `lossless_intermediate`) preserve RGB beneath `alpha == 0` with no external CLI binary required.*
+*Node precision & access-mode note: Both `ZXSaveImage` (16-bit `uint16` `.zxi` sequences) and `ZXSaveResolveVideo` (default `straight_16_rgba` profile encoding 16-bit `gbrap16le` / `gbrp16le` directly via `zxcodec.write_video` with pure-Python `.mov` wrapping, alongside `straight_8_rgba` and 10-bit `lossless_intermediate`) preserve RGB beneath `alpha == 0` with no external CLI binary required. The `34.5×–56.0×` speedup against 16-bit PNG sequences reflects end-to-end **multi-core batched / single-container video export vs per-file 16-bit PNG writes** (container layout and write access-mode difference alongside codec throughput), rather than a pure single-frame compression-algorithm ratio.*
 
 ---
 
@@ -193,7 +195,7 @@ Measured on the Windows desktop rig (AMD Ryzen 9 9950X3D + NVIDIA GeForce RTX 50
 | 3.01 GB CT `96³ × 16` ROI (`ZXV3D B48` vs `TIFF` / `Zarr3 LZ4`) | **11.84×** TIFF / **0.98×** Zarr | **37.61×** TIFF / **2.92×** Zarr | **42.16×** TIFF / **4.04×** Zarr |
 | 4K 16-bit RGBA still (`ZXI Fast` vs `TIFF Uncompressed`) | **1.60×** (`472.6` vs `755.8 ms`) | **1.70×** (`27.6` vs `46.7 ms`) | **1.12×** (`20.5` vs `23.0 ms`) |
 
-*Physical boundary notes: Original uncompressed TIFF stacks are contiguous along the Z axis and lead single XY axial cold slice reads (`1.9 ms` vs `7.7 ms` on PCIe 5.0). ZXV3D leads full-volume cold reads on all four drives and leads XZ coronal, YZ sagittal, and `96³ × 16` ROI cold reads across PCIe 5.0, 4.0, and 3.0 NVMe SSDs. On the 7200 RPM spinning HDD, Zarr 3 measured faster than ZXV3D on cold YZ slices and 16-patch local reads, and the smaller FFV1 file finished slightly ahead of ZXV1 on HDD (`2.55 s` vs `2.77 s`).*
+*Physical boundary & access-mode notes: Original uncompressed TIFF stacks are contiguous along the Z axis and lead single XY axial cold slice reads (`1.9 ms` vs `7.7 ms` on PCIe 5.0). The large cross-axis and ROI ratios of single-file `.z3` against 1,152 separate uncompressed TIFF files (`26.4×` XZ, `14.7×` YZ, `42.16×` `96³ × 16` ROI on PCIe 5.0) primarily reflect **single-file 3D-tiled container layout and partial-axis access mode vs 2D file-per-slice cold-disk traversal**, rather than pure compression-algorithm speedup. For same-access-mode 3D-tiled storage, compare `ZXV3D B48` directly against `Zarr 3` (`4.4×–4.7×` on coronal slices and `3.47×–4.04×` on `96³ × 16` ROI on PCIe 5.0) alongside the full-volume cold-read figures across all four drives. On the 7200 RPM spinning HDD, Zarr 3 measured faster than ZXV3D on cold YZ slices and 16-patch local reads, and the smaller FFV1 file finished slightly ahead of ZXV1 on HDD (`2.55 s` vs `2.77 s`).*
 
 ---
 
@@ -232,11 +234,13 @@ Measured on the Windows desktop rig (AMD Ryzen 9 9950X3D + NVIDIA GeForce RTX 50
 | *Prior ref: `PyAV HEVC GOP` Lossless (`keyint=24`)* | *`8w × 2T (16T)` + 2-slot pinned H2D* | *`224.06 MB` (`3.55×`, enc `18.63 s`)* | *`0` (1/24 I)* | *`374.69 s`* | *`0.51 fps` (`0.5%`)* | *`0.61% / 0.0% / 58.0%`* | *`52.1 W / 171.0 W`* | ***`ZXV1` is `188.7×` (`188.67×`) faster (wall ratio)*** |
 | *Prior ref: `PyAV HEVC GOP` Lossy (`crf=18, keyint=24`)* | *`8w × 2T (16T)` + 2-slot pinned H2D* | *`13.99 MB` (`56.91×`, enc `11.06 s`)* | *`144` (`42.83 dB`)* | *`76.39 s`* | *`2.51 fps` (`2.3%`)* | *`3.39% / 0.0% / 59.0%`* | *`59.0 W / 168.6 W`* | ***`ZXV1` lossless is `38.5×` (`38.46×`) faster*** |
 
-*Hardware & cross-run note: NVIDIA A100 hardware NVDEC does not support 4:2:2 10-bit (`yuv422p10le`) or lossless HEVC decoding, so high-precision 10-bit 4:2:2 training workloads must decode on CPU. Even when HEVC switches to all-intra (`keyint=1`, 24/24 intra frames) to eliminate inter-frame GOP seek overhead completely, lossless `ZXV1` still runs `24.11×` faster than lossless all-intra HEVC (`73.0×` faster encode, smaller file) and `6.14×` faster than lossy `CRF=18` all-intra HEVC. The prior-run `keyint=24` GOP rows used the exact same 24-frame source slice and random seek schedule on an identical A100-SXM4-40GB instance (`ZXV1` anchor `96.68 fps / 1.986 s` vs `95.49 fps / 2.011 s`, `1.2%` run-to-run variance), with exact wall-time ratios `188.7×` (`374.6948 / 1.986`) and `38.5×` (`76.3866 / 1.986`).*
+*Hardware, access-mode & cross-run note: NVIDIA A100 hardware NVDEC does not support 4:2:2 10-bit (`yuv422p10le`) or lossless HEVC decoding, so high-precision 10-bit 4:2:2 training workloads must decode on CPU. The primary apples-to-apples comparisons are the All-Intra (`keyint=1`, 24/24 intra frames) rows where inter-frame GOP seek overhead is eliminated completely: lossless `ZXV1` (`230.50 MB`, encode `0.469 s`, wall `2.01 s`) runs `24.11×` faster than lossless all-intra HEVC (`232.36 MB`, encode `34.24 s`, wall `48.46 s`, `73.0×` faster encode) and `6.14×` faster than lossy `CRF=18` all-intra HEVC (`21.25 MB`, encode `23.91 s`, wall `12.35 s`). The prior-run `keyint=24` GOP rows (`188.7×` / `38.5×`, using the exact same 24-frame slice and random seek schedule against the same-batch `ZXV1` anchor `96.68 fps / 1.986 s`, `1.2%` run-to-run variance) reflect **All-Intra direct frame indexing vs inter-frame GOP dependency CPU decode (container and access-mode difference)** rather than pure compression-algorithm speedup.*
 
 ---
 
 ## 5. Fuzzing & High-Load Contention Verification
+
+Full exact-source accounting for the 24.08 billion public C99 reference fuzz executions (97.85% header/framing probes + 516.8 million deep full/ROI/Zstd decodes), all 6 published harnesses, 892 minimized corpus file counts, and independent 24-hour local reproduction commands are documented in [Public C99 Reference Decoder Offline Fuzzing Summary](c99-fuzz-summary.md).
 
 | Scope | License | Campaigns | Total executions | Observed crashes |
 | :--- | :--- | :--- | ---: | :---: |
