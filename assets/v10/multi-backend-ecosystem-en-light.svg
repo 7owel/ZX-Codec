@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 580" width="1560" height="580">
+  <defs>
+    <linearGradient id="bg_mb_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FAFBFD"/>
+      <stop offset="100%" stop-color="#F3F6FC"/>
+    </linearGradient>
+    <radialGradient id="ambient_mb_en_light" cx="0.16" cy="0.08" r="0.62">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.07"/>
+      <stop offset="52%" stop-color="#6D44F5" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#F3F6FC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientV_mb_en_light" cx="0.86" cy="0.14" r="0.54">
+      <stop offset="0%" stop-color="#6D44F5" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#F3F6FC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zxBar_mb_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="32%" stop-color="#395CEF"/>
+      <stop offset="68%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxUnifiedBar_mb_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="52%" stop-color="#414CE8"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxPillStroke_mb_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="verBar_mb_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="leftWash_mb_en_light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.045"/>
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="verWash_mb_en_light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.04"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="flowUp_mb_en_light" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <clipPath id="clipLeft_mb_en_light">
+      <rect x="44" y="136" width="476" height="380" rx="14"/>
+    </clipPath>
+    <clipPath id="clipT1_mb_en_light">
+      <rect x="692" y="136" width="824" height="148" rx="14"/>
+    </clipPath>
+  </defs>
+  <style>
+    text { font-family: 'Inter', 'Noto Sans SC', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums; }
+    .mono { font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'Inter', monospace; }
+  </style>
+  <rect width="1560" height="580" rx="18" fill="url(#bg_mb_en_light)"/>
+  <rect width="1560" height="580" rx="18" fill="url(#ambient_mb_en_light)"/>
+  <rect width="1560" height="580" rx="18" fill="url(#ambientV_mb_en_light)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="578.5" rx="17.25" fill="none" stroke="#C2D1E6" stroke-width="1.5"/>
+  <rect x="44" y="27" width="44" height="3.5" rx="1.75" fill="url(#zxBar_mb_en_light)"/>
+  <text x="98" y="33" font-size="12" font-weight="600" letter-spacing="1.5" fill="#2B4CE0">MULTI-BACKEND ARCHITECTURE · ZERO VRAM DECODE</text>
+  <text x="44" y="69" font-size="25.0" font-weight="700" fill="#0B1220">Pure CPU Parallel Lossless Decode · <tspan fill="url(#zxBar_mb_en_light)">Zero VRAM</tspan> &amp; Multi-Backend Architecture</text>
+  <text x="44" y="97" font-size="14" fill="#475569">No NVIDIA NVDEC dependency · Hardware-verified platforms and built-in PyTorch device adapters</text>
+  <text x="1466" y="57" text-anchor="end" font-size="17" font-weight="700" fill="#0B1220">ZX-Codec v2.0.0</text>
+  <text x="1466" y="77" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.6" fill="#475569">Zero-VRAM Multi-Backend</text>
+
+  <g transform="translate(1476,34) scale(0.343750)">
+<defs>
+    <linearGradient id="zxlogo_mb_en_light_zx_light_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_mb_en_light_zx_light_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <clipPath id="zxlogo_mb_en_light_zx_light_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_mb_en_light_zx_light_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1D64E8"/>
+      <stop offset="0.46" stop-color="#3E4CF0"/>
+      <stop offset="1" stop-color="#7442EB"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_mb_en_light_zx_light_inRim" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="0.35" stop-color="#E0F2FE" stop-opacity="0.62"/>
+      <stop offset="0.68" stop-color="#EDE9FE" stop-opacity="0.52"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_mb_en_light_zx_light_outRim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E3A8A" stop-opacity="0.62"/>
+      <stop offset="0.5" stop-color="#312E81" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#4C1D95" stop-opacity="0.62"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_mb_en_light_zx_light_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_mb_en_light_zx_light_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_mb_en_light_zx_light_ax)"/>
+  <g clip-path="url(#zxlogo_mb_en_light_zx_light_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_mb_en_light_zx_light_inRim)" stroke-width="4.0"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_mb_en_light_zx_light_outRim)" stroke-width="1.5"/>
+  </g>
+  </g>
+  <line x1="44" y1="116" x2="1516" y2="116" stroke="#C2D1E6" stroke-width="1"/>
+  <rect x="44" y="136" width="476" height="380" rx="14" fill="#FFFFFF"/>
+  <g clip-path="url(#clipLeft_mb_en_light)">
+    <rect x="44" y="136" width="476" height="380" fill="url(#leftWash_mb_en_light)"/>
+    <rect x="44" y="136" width="476" height="4" fill="url(#zxUnifiedBar_mb_en_light)"/>
+  </g>
+  <rect x="44" y="136" width="476" height="380" rx="14" fill="none" stroke="#2563EB" stroke-width="1.25"/>
+  <text x="66" y="164" font-size="11" font-weight="700" letter-spacing="1.3" fill="#2B4CE0">CORE ENGINE · PURE CPU</text>
+  <text x="66" y="189" font-size="15.8" font-weight="700" fill="#0B1220">ZX-Codec Pure CPU Multi-Core Lossless Engine</text>
+  <rect x="66" y="208" width="432" height="86" rx="10" fill="#F7F9FD" stroke="#C2D1E6" stroke-width="1"/>
+  <rect x="80" y="233" width="36" height="36" rx="9" fill="#EDF3FF" stroke="#C7D8FA" stroke-width="1.1"/>
+  <rect x="89" y="242" width="18" height="18" rx="3.5" fill="none" stroke="#1D4ED8" stroke-width="1.6"/>
+  <line x1="94" y1="238.5" x2="94" y2="242" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="94" y1="260" x2="94" y2="263.5" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="85.5" y1="247" x2="89" y2="247" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="107" y1="247" x2="110.5" y2="247" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="102" y1="238.5" x2="102" y2="242" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="102" y1="260" x2="102" y2="263.5" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="85.5" y1="255" x2="89" y2="255" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="107" y1="255" x2="110.5" y2="255" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="98" y="255.3" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1D4ED8">0</text>
+  <text x="130" y="236" font-size="14" font-weight="700" fill="#0B1220">0 GPU VRAM Overhead</text>
+  <rect x="426" y="220" width="60" height="20" rx="10" fill="#EEF2FF" stroke="#C7D8FA" stroke-width="0.9"/>
+  <text x="456.0" y="233.5" text-anchor="middle" font-size="10.2" font-weight="600" fill="#24348F">0 VRAM</text>
+  <text x="130" y="258" font-size="12" fill="#475569">CPU decode stays in host RAM without</text>
+  <text x="130" y="277" font-size="12" fill="#475569">using GPU hardware decoders or VRAM</text>
+  <rect x="66" y="308" width="432" height="86" rx="10" fill="#F7F9FD" stroke="#C2D1E6" stroke-width="1"/>
+  <rect x="80" y="333" width="36" height="36" rx="9" fill="#EDF3FF" stroke="#C7D8FA" stroke-width="1.1"/>
+  <rect x="91" y="344" width="5.5" height="5.5" rx="1.4" fill="none" stroke="#1D4ED8" stroke-width="1.5"/>
+  <rect x="91" y="352.5" width="5.5" height="5.5" rx="1.4" fill="none" stroke="#1D4ED8" stroke-width="1.5"/>
+  <rect x="99.5" y="344" width="5.5" height="5.5" rx="1.4" fill="none" stroke="#1D4ED8" stroke-width="1.5"/>
+  <rect x="99.5" y="352.5" width="5.5" height="5.5" rx="1.4" fill="none" stroke="#1D4ED8" stroke-width="1.5"/>
+  <line x1="93.8" y1="339.5" x2="93.8" y2="342" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="93.8" y1="360" x2="93.8" y2="362.5" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="86.5" y1="346.8" x2="89" y2="346.8" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="107" y1="346.8" x2="109.5" y2="346.8" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="102.2" y1="339.5" x2="102.2" y2="342" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="102.2" y1="360" x2="102.2" y2="362.5" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="86.5" y1="355.2" x2="89" y2="355.2" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="107" y1="355.2" x2="109.5" y2="355.2" stroke="#1D4ED8" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="130" y="336" font-size="14" font-weight="700" fill="#0B1220">No NVDEC Hardware Lock-In</text>
+  <rect x="408" y="320" width="78" height="20" rx="10" fill="#EEF2FF" stroke="#C7D8FA" stroke-width="0.9"/>
+  <text x="447.0" y="333.5" text-anchor="middle" font-size="10.2" font-weight="600" fill="#24348F">CPU-Native</text>
+  <text x="130" y="358" font-size="12" fill="#475569">4:2:2 10-bit, 16-bit RGBA, 32f HDR &amp; 3D</text>
+  <text x="130" y="377" font-size="12" fill="#475569">decodes on x86-64 CPU without NVDEC</text>
+  <rect x="66" y="408" width="432" height="86" rx="10" fill="#F7F9FD" stroke="#C2D1E6" stroke-width="1"/>
+  <rect x="80" y="433" width="36" height="36" rx="9" fill="#EDF3FF" stroke="#C7D8FA" stroke-width="1.1"/>
+  <circle cx="88.5" cy="445" r="1.7" fill="#1D4ED8"/>
+  <circle cx="88.5" cy="451" r="1.7" fill="#1D4ED8"/>
+  <circle cx="88.5" cy="457" r="1.7" fill="#1D4ED8"/>
+  <circle cx="94" cy="445" r="1.7" fill="#1D4ED8"/>
+  <circle cx="94" cy="451" r="1.7" fill="#1D4ED8"/>
+  <circle cx="94" cy="457" r="1.7" fill="#1D4ED8"/>
+  <path d="M 99,451 H 107.5 M 104.2,447.4 L 108,451 L 104.2,454.6" fill="none" stroke="#1D4ED8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="130" y="436" font-size="14" font-weight="700" fill="#0B1220">Async Pinned Tensor Output</text>
+  <rect x="378" y="420" width="108" height="20" rx="10" fill="#EEF2FF" stroke="#C7D8FA" stroke-width="0.9"/>
+  <text x="432.0" y="433.5" text-anchor="middle" font-size="10.2" font-weight="600" fill="#24348F">PyTorch / NumPy</text>
+  <text x="130" y="458" font-size="12" fill="#475569">Outputs PyTorch / NumPy CPU tensors,</text>
+  <text x="130" y="477" font-size="12" fill="#475569">supporting async pinned H2D where available</text>
+  <rect x="520" y="308.9" width="21" height="2.2" fill="url(#zxBar_mb_en_light)"/>
+  <circle cx="520" cy="310" r="4.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.8"/>
+  <path d="M 608,283 V 222 Q 608,210 620,210 H 683" fill="none" stroke="url(#flowUp_mb_en_light)" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="691,210 681,204.5 681,215.5" fill="#059669"/>
+  <path d="M 608,337 V 397 Q 608,409 620,409 H 683" fill="none" stroke="#7E96B8" stroke-width="1.9" stroke-dasharray="5 4" stroke-linecap="round"/>
+  <polygon points="691,409 681,404 681,414" fill="#7E96B8"/>
+  <rect x="541" y="283" width="134" height="54" rx="12" fill="#FFFFFF" stroke="url(#zxPillStroke_mb_en_light)" stroke-width="1.4"/>
+  <text x="608" y="305" text-anchor="middle" font-size="11.3" font-weight="700" fill="#0B1220">Pinned CPU Tensor</text>
+  <text x="608" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="url(#zxBar_mb_en_light)">→ Async H2D</text>
+  <rect x="692" y="136" width="824" height="148" rx="14" fill="#FFFFFF"/>
+  <g clip-path="url(#clipT1_mb_en_light)">
+    <rect x="692" y="136" width="824" height="148" fill="url(#verWash_mb_en_light)"/>
+    <rect x="692" y="136" width="824" height="3.5" fill="url(#verBar_mb_en_light)"/>
+  </g>
+  <rect x="692" y="136" width="824" height="148" rx="14" fill="none" stroke="#86CBB7" stroke-width="1.3"/>
+  <rect x="712" y="152" width="134" height="24" rx="12" fill="#E6F7F1" stroke="#52BA9B" stroke-width="1.1"/>
+  <circle cx="725" cy="164" r="3.8" fill="#059669"/>
+  <text x="735" y="168.3" font-size="11.5" font-weight="700" fill="#047857">Hardware Verified</text>
+  <text x="858" y="169" font-size="15.2" font-weight="700" fill="#0B1220">Hardware-Verified Platforms</text>
+  <text x="1496" y="168" text-anchor="end" font-size="11.5" font-weight="600" fill="#047857">Bit-Exact diff=0 Verified</text>
+  <rect x="712" y="188" width="252" height="80" rx="10" fill="#F4FBF8" stroke="#B9E4D5" stroke-width="1.1"/>
+  <rect x="724" y="206" width="3.5" height="44" rx="1.75" fill="#059669"/>
+  <circle cx="942" cy="210" r="9" fill="#D5F2E8" stroke="#52BA9B" stroke-width="0.9"/>
+  <path d="M 938.4,210.2 L 940.9,212.8 L 946,207.4" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="736" y="222" font-size="15.5" font-weight="700" fill="#0B1220">NVIDIA CUDA</text>
+  <text x="736" y="246" font-size="11.8" font-weight="500" fill="#334155">A100 · RTX 5080 · Blackwell G4</text>
+  <rect x="978" y="188" width="252" height="80" rx="10" fill="#F4FBF8" stroke="#B9E4D5" stroke-width="1.1"/>
+  <rect x="990" y="206" width="3.5" height="44" rx="1.75" fill="#059669"/>
+  <circle cx="1208" cy="210" r="9" fill="#D5F2E8" stroke="#52BA9B" stroke-width="0.9"/>
+  <path d="M 1204.4,210.2 L 1206.9,212.8 L 1212,207.4" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1002" y="222" font-size="15.5" font-weight="700" fill="#0B1220">AMD Radeon</text>
+  <text x="1002" y="246" font-size="11.8" font-weight="500" fill="#334155">RX 9070 XT · Windows</text>
+  <rect x="1244" y="188" width="252" height="80" rx="10" fill="#F4FBF8" stroke="#B9E4D5" stroke-width="1.1"/>
+  <rect x="1256" y="206" width="3.5" height="44" rx="1.75" fill="#059669"/>
+  <circle cx="1474" cy="210" r="9" fill="#D5F2E8" stroke="#52BA9B" stroke-width="0.9"/>
+  <path d="M 1470.4,210.2 L 1472.9,212.8 L 1478,207.4" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1268" y="222" font-size="15.5" font-weight="700" fill="#0B1220">x86-64 CPU</text>
+  <text x="1268" y="246" font-size="11.8" font-weight="500" fill="#334155">Windows · Linux Wheels</text>
+  <rect x="692" y="302" width="824" height="214" rx="14" fill="#FFFFFF"/>
+  <rect x="692" y="302" width="824" height="214" rx="14" fill="none" stroke="#8CA3C4" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <circle cx="718" cy="329" r="4.2" fill="none" stroke="#334A6E" stroke-width="1.7"/>
+  <text x="730" y="333.5" font-size="13.4" font-weight="700" fill="#0B1220">Built-in PyTorch Adapters · Unit-Tested, Open for Joint Hardware Verification</text>
+  <rect x="1376" y="317" width="120" height="23" rx="11.5" fill="#EEF3FA" stroke="#9CB3D4" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="1436.0" y="332.2" text-anchor="middle" font-size="10.8" font-weight="600" fill="#334A6E">Unit-Tested Only</text>
+  <rect x="712" y="354" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="805.5" y="380" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">AMD ROCm</text>
+  <rect x="759.5" y="390" width="92" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="805.5" y="403.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">ROCm / HIP</text>
+  <rect x="911" y="354" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="1004.5" y="380" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Intel XPU</text>
+  <rect x="962.5" y="390" width="84" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="1004.5" y="403.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">torch.xpu</text>
+  <rect x="1110" y="354" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="1203.5" y="380" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Apple MPS</text>
+  <rect x="1154.0" y="390" width="99" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="1203.5" y="403.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">Metal / MPS</text>
+  <rect x="1309" y="354" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="1402.5" y="380" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Ascend NPU</text>
+  <rect x="1360.5" y="390" width="84" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="1402.5" y="403.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">torch_npu</text>
+  <rect x="712" y="434" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="805.5" y="460" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Hygon DCU</text>
+  <rect x="759.5" y="470" width="92" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="805.5" y="483.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">ROCm / HIP</text>
+  <rect x="911" y="434" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="1004.5" y="460" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Moore Threads MUSA</text>
+  <rect x="958.5" y="470" width="92" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="1004.5" y="483.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">torch_musa</text>
+  <rect x="1110" y="434" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="1203.5" y="460" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Cambricon MLU</text>
+  <rect x="1161.5" y="470" width="84" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="1203.5" y="483.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">torch_mlu</text>
+  <rect x="1309" y="434" width="187" height="66" rx="9" fill="#F8FAFD" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="1402.5" y="460" text-anchor="middle" font-size="13.0" font-weight="700" fill="#0B1220">Enflame GCU</text>
+  <rect x="1360.5" y="470" width="84" height="20" rx="5.5" fill="#EAF0F9" stroke="#C9D8EC" stroke-width="0.9"/>
+  <text class="mono" x="1402.5" y="483.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2E4E80">torch_gcu</text>
+  <line x1="44" y1="534" x2="1516" y2="534" stroke="#C2D1E6" stroke-width="1"/>
+  <text x="44" y="560" font-size="11.8" fill="#52637A">Note: Bottom 8 items are built-in Python SDK PyTorch device-dispatch interfaces (unit-tested, awaiting hardware runs). Joint verification welcome.</text>
+  <text x="1516" y="560" text-anchor="end" font-size="11.8" font-weight="500" fill="#52637A">ZX-Codec v2.0.0 · Multi-Backend SDK</text>
+</svg>

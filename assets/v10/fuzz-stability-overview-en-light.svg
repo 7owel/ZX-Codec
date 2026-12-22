@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 552" width="1560" height="552">
+
+  <defs>
+    <linearGradient id="bg_c5_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FAFBFD"/>
+      <stop offset="100%" stop-color="#F3F6FC"/>
+    </linearGradient>
+    <radialGradient id="ambient_c5_en_light" cx="0.16" cy="0.08" r="0.62">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.07"/>
+      <stop offset="52%" stop-color="#6D44F5" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#F3F6FC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientV_c5_en_light" cx="0.86" cy="0.14" r="0.54">
+      <stop offset="0%" stop-color="#6D44F5" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#F3F6FC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zxBar_c5_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="32%" stop-color="#395CEF"/>
+      <stop offset="68%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxUnifiedBar_c5_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="52%" stop-color="#414CE8"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxPillStroke_c5_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxDotFast_c5_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="zxDotComp_c5_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <radialGradient id="haloFast_c5_en_light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.46"/>
+      <stop offset="58%" stop-color="#4F46E5" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6D44F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haloComp_c5_en_light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#6D44F5" stop-opacity="0.48"/>
+      <stop offset="58%" stop-color="#4F46E5" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6D44F5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: 'Inter', 'Noto Sans SC', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1560" height="552" rx="18" fill="url(#bg_c5_en_light)"/>
+  <rect width="1560" height="552" rx="18" fill="url(#ambient_c5_en_light)"/>
+  <rect width="1560" height="552" rx="18" fill="url(#ambientV_c5_en_light)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="550.5" rx="17.25" fill="none" stroke="#D4DFEE" stroke-width="1.5"/>
+  <rect x="44" y="28" width="44" height="3.5" rx="1.75" fill="url(#zxBar_c5_en_light)"/>
+  <text x="98" y="34" font-size="12.5" font-weight="600" letter-spacing="1.6" fill="#2B4CE0">CRASH SAFETY &amp; RUNTIME STABILITY · ZERO CRASHES OBSERVED</text>
+  <text x="44" y="72" font-size="30" font-weight="700" fill="#0B1220">Crash Safety &amp; Stability: <tspan fill="url(#zxBar_c5_en_light)">24.08 Billion</tspan> Fuzz Runs, 28.95 MiB Streaming RAM</text>
+  <text x="44" y="100" font-size="14.5" fill="#475569">Left: Malformed-input crash safety (public C99 &amp; proprietary SIMD reported separately) · Right: Low memory &amp; heavy-load stability</text>
+  <text x="1466" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#0B1220">ZX-Codec</text>
+  <text x="1466" y="78" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.8" fill="#475569">ASAN · UBSAN · LSAN · STRESS</text>
+
+  <g transform="translate(1476,34) scale(0.343750)">
+<defs>
+    <linearGradient id="zxlogo_c5_en_light_zx_light_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c5_en_light_zx_light_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <clipPath id="zxlogo_c5_en_light_zx_light_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_c5_en_light_zx_light_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1D64E8"/>
+      <stop offset="0.46" stop-color="#3E4CF0"/>
+      <stop offset="1" stop-color="#7442EB"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c5_en_light_zx_light_inRim" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="0.35" stop-color="#E0F2FE" stop-opacity="0.62"/>
+      <stop offset="0.68" stop-color="#EDE9FE" stop-opacity="0.52"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c5_en_light_zx_light_outRim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E3A8A" stop-opacity="0.62"/>
+      <stop offset="0.5" stop-color="#312E81" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#4C1D95" stop-opacity="0.62"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_c5_en_light_zx_light_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_c5_en_light_zx_light_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_c5_en_light_zx_light_ax)"/>
+  <g clip-path="url(#zxlogo_c5_en_light_zx_light_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c5_en_light_zx_light_inRim)" stroke-width="4.0"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c5_en_light_zx_light_outRim)" stroke-width="1.5"/>
+  </g>
+  </g>
+  <line x1="44" y1="118" x2="1516" y2="118" stroke="#D4DFEE" stroke-width="1"/>
+  <line x1="44" y1="506" x2="1516" y2="506" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="44" y="532" font-size="12" fill="#52637A">Public fuzz_repro_kit includes 892 minimized corpus inputs, SHA-256 manifest, and Clang scripts · Cross-platform CI included</text>
+  <text x="1516" y="532" text-anchor="end" font-size="12" fill="#52637A">Full breakdown in docs/benchmarks.md</text>
+  <rect x="44" y="136" width="724" height="356" rx="16" fill="#F6F9FE" stroke="#BDCEF0" stroke-width="1.3"/>
+  <rect x="60" y="150" width="272" height="28" rx="14" fill="#EEF2FF" stroke="url(#zxPillStroke_c5_en_light)" stroke-width="1.2"/>
+  <text x="196.0" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#24348F">01 · Crash Safety (Fuzz Testing)</text>
+  <text x="750" y="169" text-anchor="end" font-size="11.5" fill="#475569">Public reference &amp; proprietary SIMD reported separately · 0 crashes</text>
+  <rect x="60" y="190" width="338" height="286" rx="12" fill="#FFFFFF" stroke="#D4DFEE" stroke-width="1"/>
+  <rect x="61" y="191" width="336" height="3.5" rx="1.75" fill="url(#zxBar_c5_en_light)"/>
+  <text x="78" y="222" font-size="14.5" font-weight="700" fill="#0B1220">Public C99 Reference Decoder</text>
+  <text x="78" y="240" font-size="11.2" fill="#52637A">Apache-2.0 · zx_zxi_ref.c SHA 4e3f9a74</text>
+  <text x="78" y="290" font-size="29" font-weight="700" fill="url(#zxBar_c5_en_light)">24.08B</text>
+  <rect x="297.2" y="268" width="84.8" height="24" rx="12" fill="#EEF2FF" stroke="url(#zxPillStroke_c5_en_light)" stroke-width="1.1"/>
+  <text x="339.6" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#24348F">0 Crashes</text>
+  <line x1="78" y1="314" x2="380" y2="314" stroke="#EBF0F8" stroke-width="1"/>
+  <circle cx="82" cy="338" r="2.8" fill="#1D4ED8"/>
+  <text x="92" y="342" font-size="11.8" fill="#334155">Deep full / ROI / Zstd decode: 516.8M</text>
+  <circle cx="82" cy="379" r="2.8" fill="#4F46E5"/>
+  <text x="92" y="383" font-size="11.8" fill="#334155">Fast framing &amp; header probes: 23.56B</text>
+  <circle cx="82" cy="420" r="2.8" fill="#6D44F5"/>
+  <text x="92" y="424" font-size="11.8" fill="#334155">Win MSVC ASan + WSL2 Clang Sanitizers</text>
+  <rect x="414" y="190" width="338" height="286" rx="12" fill="#FFFFFF" stroke="#D4DFEE" stroke-width="1"/>
+  <rect x="415" y="191" width="336" height="3.5" rx="1.75" fill="url(#zxBar_c5_en_light)"/>
+  <text x="432" y="222" font-size="14.5" font-weight="700" fill="#0B1220">5 Proprietary SIMD Decoders</text>
+  <text x="432" y="240" font-size="11.2" fill="#52637A">ZXI / ZXF / ZXV3D / ZXRAW / ZXV1</text>
+  <text x="432" y="290" font-size="29" font-weight="700" fill="url(#zxBar_c5_en_light)">36.71M</text>
+  <rect x="651.2" y="268" width="84.8" height="24" rx="12" fill="#EEF2FF" stroke="url(#zxPillStroke_c5_en_light)" stroke-width="1.1"/>
+  <text x="693.6" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#24348F">0 Crashes</text>
+  <line x1="432" y1="314" x2="734" y2="314" stroke="#EBF0F8" stroke-width="1"/>
+  <circle cx="436" cy="338" r="2.8" fill="#1D4ED8"/>
+  <text x="446" y="342" font-size="11.8" fill="#334155">3,120 / 3,120 malformed corpus replayed</text>
+  <circle cx="436" cy="379" r="2.8" fill="#4F46E5"/>
+  <text x="446" y="383" font-size="11.8" fill="#334155">Clang 18 ASan + UBSan + LSan clean</text>
+  <circle cx="436" cy="420" r="2.8" fill="#6D44F5"/>
+  <text x="446" y="424" font-size="11.8" fill="#334155">Truncated frames, bad dims &amp; corrupt tiles</text>
+  <rect x="792" y="136" width="724" height="356" rx="16" fill="#F6F9FE" stroke="#BDCEF0" stroke-width="1.3"/>
+  <rect x="808" y="150" width="309" height="28" rx="14" fill="#F3F0FF" stroke="url(#zxPillStroke_c5_en_light)" stroke-width="1.2"/>
+  <text x="962.5" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#4328A8">02 · Low Memory &amp; High-Load Stability</text>
+  <text x="1498" y="169" text-anchor="end" font-size="11.5" fill="#475569">Tight RAM, 88% CPU load &amp; 0 UI stalls / 0 timeouts</text>
+  <rect x="808" y="190" width="338" height="286" rx="12" fill="#FFFFFF" stroke="#D4DFEE" stroke-width="1"/>
+  <rect x="809" y="191" width="336" height="3.5" rx="1.75" fill="url(#zxBar_c5_en_light)"/>
+  <text x="826" y="222" font-size="14.5" font-weight="700" fill="#0B1220">Streaming RAM &amp; 88% CPU Load</text>
+  <text x="826" y="240" font-size="11.2" fill="#52637A">12T encode stress &amp; 22T ROI load (separate)</text>
+  <text x="826" y="290" font-size="29" font-weight="700" fill="url(#zxBar_c5_en_light)">28.95 MiB</text>
+  <rect x="1009.2" y="268" width="120.8" height="24" rx="12" fill="#F3F0FF" stroke="url(#zxPillStroke_c5_en_light)" stroke-width="1.1"/>
+  <text x="1069.6" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#4328A8">78.4% ROI Kept</text>
+  <line x1="826" y1="314" x2="1128" y2="314" stroke="#EBF0F8" stroke-width="1"/>
+  <circle cx="830" cy="338" r="2.8" fill="#1D4ED8"/>
+  <text x="840" y="342" font-size="11.8" fill="#334155">12T stress: 3.01 GB CT encode ~1% RAM</text>
+  <circle cx="830" cy="379" r="2.8" fill="#4F46E5"/>
+  <text x="840" y="383" font-size="11.8" fill="#334155">22T 88% CPU: CT 96³ ROI 697.9 p/s (Zarr 47–50%)</text>
+  <circle cx="830" cy="420" r="2.8" fill="#6D44F5"/>
+  <text x="840" y="424" font-size="11.8" fill="#334155">12T mixed load: 47MP RAW read P99 143.3 ms</text>
+  <rect x="1162" y="190" width="338" height="286" rx="12" fill="#FFFFFF" stroke="#D4DFEE" stroke-width="1"/>
+  <rect x="1163" y="191" width="336" height="3.5" rx="1.75" fill="url(#zxBar_c5_en_light)"/>
+  <text x="1180" y="222" font-size="14.5" font-weight="700" fill="#0B1220">Desktop 60s UI Response</text>
+  <text x="1180" y="240" font-size="11.2" fill="#52637A">16 CPU workers · WM_NULL &amp; 3D Viewer</text>
+  <text x="1180" y="290" font-size="29" font-weight="700" fill="url(#zxBar_c5_en_light)">0 Stalls</text>
+  <rect x="1392.0" y="268" width="92.0" height="24" rx="12" fill="#F3F0FF" stroke="url(#zxPillStroke_c5_en_light)" stroke-width="1.1"/>
+  <text x="1438.0" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#4328A8">0 Timeouts</text>
+  <line x1="1180" y1="314" x2="1482" y2="314" stroke="#EBF0F8" stroke-width="1"/>
+  <circle cx="1184" cy="338" r="2.8" fill="#1D4ED8"/>
+  <text x="1194" y="342" font-size="11.8" fill="#334155">20 Hz hover preview &amp; rapid scrub stress</text>
+  <circle cx="1184" cy="379" r="2.8" fill="#4F46E5"/>
+  <text x="1194" y="383" font-size="11.8" fill="#334155">2×1,446 WM_NULL UI probes: 0 &gt; 33.33 ms</text>
+  <circle cx="1184" cy="420" r="2.8" fill="#6D44F5"/>
+  <text x="1194" y="424" font-size="11.8" fill="#334155">Viewer 3D 60× wheel scroll P99 1.13 ms</text>
+</svg>

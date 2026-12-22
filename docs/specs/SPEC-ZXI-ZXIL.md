@@ -2,7 +2,7 @@
 
 English normative text · [简体中文](SPEC-ZXI-ZXIL.zh-CN.md)
 
-This document defines the `ZXI27S` striped lossless raster and `ZXIL` layered document formats, including the `TW2` and `Z8MP` tile substreams. File extensions are advisory; readers identify the wire syntax by header signature.
+This document defines the `ZXI27S` striped lossless raster and `ZXIL` layered document formats, including the `TW2` and `Z8MP` tile substreams. File extensions are advisory, and readers identify the wire syntax by header signature.
 
 ## 1. Conventions
 
@@ -182,42 +182,42 @@ Readers accept header and stride ≥64, skip compatible extra bytes and use the 
 
 Logical rectangle is nonempty and within the canvas. A nonempty stored rectangle lies inside the logical rectangle. A layer name is nonempty UTF-8 with no NUL. An all-zero editable layer retains its logical bounds and attributes, with zero stored rect, offset and length. Restore logical pixels outside the stored rect to zero in **every component**. Cropping is permitted only where every component is zero. A pixel with hidden nonzero RGB behind alpha zero keeps its original coordinates and samples.
 
-An editable layer's raster uses straight RGBA. Preview name length is zero, with its name offset inside or at the end of the name pool. Preview origin is (0,0), visible=1, opacity=65,535, blend=0, stored=logical, and it can be smaller than the canvas. The payload is entirely contained in the declared extent, with width/height equal to stored rectangle, matching precision and channels. It carries no ICC. RGBA declares straight alpha, RGB declares none. Writers emit `ZXI27S` child rasters; readers also accept §4.2 `ZXTI` for compatible RGB8 child rasters. The shared ICC applies to each raster, including the preview.
+An editable layer's raster uses straight RGBA. Preview name length is zero, with its name offset inside or at the end of the name pool. Preview origin is (0,0), visible=1, opacity=65,535, blend=0, stored=logical, and it can be smaller than the canvas. The payload is entirely contained in the declared extent, with width/height equal to stored rectangle, matching precision and channels. It carries no ICC. RGBA declares straight alpha, RGB declares none. Writers emit `ZXI27S` child rasters, and readers also accept §4.2 `ZXTI` for compatible RGB8 child rasters. The shared ICC applies to each raster, including the preview.
 
 Blending and opacity describe editing properties. The embedded preview is supplied by the writer's caller. The wire format does not force a numerical compositor or preview resampler.
 
 ### 6.1 ZXIL v2 / v2.2 tiled mipmap container
 
-Current production writers (Photoshop `ZXI.8bi`, `zxi-tile`, `zx-codec`, and `ComfyUI-ZX-Codec`) emit and read — and **ZX Studio 2.4** reads in the browser — the tiled random-access **ZXIL v2** (`revision = 2`) and **ZXIL v2.2** (`revision = 0x20002`, minor 2 / major 2) container, which stores per-layer mip pyramids and fixed square tiles for constant-time viewport and ROI cropping. This subsection defines the container header, layer directory, name/metadata block, and tile index framing; per-mode tile entropy payloads are implemented by the shipped `zx-codec` / `zxi-tile` binaries.
+Current production writers (Photoshop `ZXI.8bi`, `zxi-tile`, `zx-codec`, and `ComfyUI-ZX-Codec`) emit and read — and **ZX Studio 2.4** reads in the browser — the tiled random-access **ZXIL v2** (`revision = 2`) and **ZXIL v2.2** (`revision = 0x20002`, minor 2 / major 2) container, which stores per-layer mip pyramids and fixed square tiles for constant-time viewport and ROI cropping. This subsection defines the container header, layer directory, name/metadata block, and tile index framing, while per-mode tile entropy payloads are implemented by the shipped `zx-codec` / `zxi-tile` binaries.
 
 | Offset | Type | Field |
 |---:|---|---|
 | 0 | 4 bytes | ASCII `ZXIL` |
 | 4 | u32 | Version word: `2` (v2.0) or `0x00020002` (v2.2) |
 | 8 | u32 | Header byte length, `64` |
-| 12 | u32 | Feature flags: `0` for v2.0; `1` (predicted/dependent tiles) or `3` (+ full-canvas editing composite) for v2.2 |
+| 12 | u32 | Feature flags: `0` for v2.0, `1` (predicted/dependent tiles) or `3` (+ full-canvas editing composite) for v2.2 |
 | 16, 20 | u32 each | Canvas width, height, 1–300,000 |
 | 24 | u32 | Editable layer count `L`, 1–65,535 |
 | 28 | u32 | Preview flag `P`, `0` or `1` (`1` required when `flags & 2`) |
 | 32 | u32 | Tile edge `T`, one of `256`, `512`, or `1024` |
 | 36 | u32 | UTF-8 layer name pool + optional edit-tree tail byte count `N` (when an optional `ZXE1` edit-tree / extended-attribute block is present at the end of `N`, the final `4` bytes of the `N`-byte span store little-endian `u32 tree_size` preceded by the `ZXE1` payload) |
 | 40 | u32 | Shared ICC byte count `I` |
-| 44 | u32 | Base layer index (`0` in v2.0; `< L` in v2.2 for dependent composite tiles) |
+| 44 | u32 | Base layer index (`0` in v2.0, `< L` in v2.2 for dependent composite tiles) |
 | 48 | u64 | Total tile record count `K` across all layers, optional preview, and mip levels |
 | 56 | u64 | Exact total file byte length (MUST equal EOF) |
 
 Immediately after byte `64` follow:
-1. `(L + P)` layer records of `64` bytes each: `x: i32`, `y: i32`, `w: u32`, `h: u32`, `channels: u32` (`3` or `4`), `sample_type: u32` (`1 = uint8`, `2 = uint16`, `3 = float16`), `opacity: u32` (`0–65535`), `blend: u32` (`0–3` baseline; extended Photoshop blend modes in optional `ZXE1` edit-tree metadata), `visible: u32` (`0` or `1`), `mip_levels: u32`, `name_offset: u32`, `name_length: u32`, `first_tile_index: u64`, `reserved: u64` (`0`).
+1. `(L + P)` layer records of `64` bytes each: `x: i32`, `y: i32`, `w: u32`, `h: u32`, `channels: u32` (`3` or `4`), `sample_type: u32` (`1 = uint8`, `2 = uint16`, `3 = float16`), `opacity: u32` (`0–65535`), `blend: u32` (`0–3` baseline, extended Photoshop blend modes in optional `ZXE1` edit-tree metadata), `visible: u32` (`0` or `1`), `mip_levels: u32`, `name_offset: u32`, `name_length: u32`, `first_tile_index: u64`, `reserved: u64` (`0`).
 2. `N` bytes of UTF-8 name pool (optionally followed inside `N` by a `ZXE1` edit-tree payload and its trailing `u32 tree_size`) and `I` bytes of shared ICC profile.
 3. `K` tile directory entries of `16` bytes each: `offset: u64`, `length: u32`, `mode: u32`. Tile payloads are packed contiguously immediately after the directory and end exactly at EOF.
 
-Each layer (and the optional preview at index `L`) stores a mip pyramid starting at level `0` `(w, h)` and halving with `ceil(mw/2), ceil(mh/2)` until `max(mw, mh) <= 512`. Level tile grid dimensions are `ceil(mw/T) × ceil(mh/T)` in row-major order. Base v2.0 tile modes are `0, 1, 2, 8, 9, 10, 11, 16, 20, 21` (literal, Zstd, bitplane/predictor, and float16 byte-shuffled variants); v2.2 adds integer predicted tile modes `32–36` and base-layer residual/copy composite tile modes `40–45` (valid only at preview level `0` matching canvas bounds).
+Each layer (and the optional preview at index `L`) stores a mip pyramid starting at level `0` `(w, h)` and halving with `ceil(mw/2), ceil(mh/2)` until `max(mw, mh) <= 512`. Level tile grid dimensions are `ceil(mw/T) × ceil(mh/T)` in row-major order. Base v2.0 tile modes are `0, 1, 2, 8, 9, 10, 11, 16, 20, 21` (literal, Zstd, bitplane/predictor, and float16 byte-shuffled variants), while v2.2 adds integer predicted tile modes `32–36` and base-layer residual/copy composite tile modes `40–45` (valid only at preview level `0` matching canvas bounds).
 
 ## 7. Small legal files and vectors
 
 | File | Availability | Description |
 |---|---|---|
-| `samples/vectors/minimum.zxi` | **Downloadable in repo** | Complete 44-byte RGB8 (18, 52, 86), family 3 tag 0 literal; decoded by both `verify_samples.py` and `zxi_strip` |
+| `samples/vectors/minimum.zxi` | **Downloadable in repo** | Complete 44-byte RGB8 (18, 52, 86), family 3 tag 0 literal, decoded by both `verify_samples.py` and `reference/zxi_c99` |
 | `samples/vectors/minimum16.zxi` | **Downloadable in repo** | 49-byte RGBA16 (1, 256, 65535, 0), family 0 literal preserving hidden RGB under zero alpha |
 | `samples/vectors/layer-study.zxil` | **Downloadable in repo** | 640×400 8-bit 4-layer + preview ZXIL v1.0 conformance file verified across all stripes |
 | `minimum.zxil` / `layered16.zxil` | **Specification examples only** | Illustrative minimal / 16-bit ZXIL v1 layouts described below for implementers |
@@ -230,6 +230,6 @@ Complete 44-byte `minimum.zxi`, RGB8 sample (18,52,86):
 04 00 00 00 00 00 00 00  00 12 34 56
 ```
 
-`minimum16.zxi` is 49 bytes, family 0, 1×1 RGBA16 (1,256,65535,0). Specification-only examples: `minimum.zxil` is 129 bytes (1×1 canvas, one empty editable layer named A, one name byte at 128, no raster payload); `layered16.zxil` contains preview at 333 (77 B), Base at 410 (189 B), the stored 2×2 patch for the layer named U+7A97 at 599 (73 B), and a zero-length third layer with logical bounds (2,1,4,4), stored bounds (3,2,2,2), and first stored sample group (65535,1481,29285,0).
+`minimum16.zxi` is 49 bytes, family 0, 1×1 RGBA16 (1,256,65535,0). Specification-only examples: `minimum.zxil` is 129 bytes (1×1 canvas, one empty editable layer named A, one name byte at 128, no raster payload), and `layered16.zxil` contains preview at 333 (77 B), Base at 410 (189 B), the stored 2×2 patch for the layer named U+7A97 at 599 (73 B), and a zero-length third layer with logical bounds (2,1,4,4), stored bounds (3,2,2,2), and first stored sample group (65535,1481,29285,0).
 
-For downloadable conformance files and verifier commands, see [`samples/README.md`](../../samples/README.md) and the [verification guide](../TESTING.md).
+For downloadable conformance files and verifier commands, see [`samples/README.md`](../../samples/README.md).

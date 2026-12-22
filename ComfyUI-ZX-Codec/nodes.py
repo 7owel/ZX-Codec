@@ -189,6 +189,8 @@ class ZXSaveImage:
                 alpha = (1.0 - m_i) if invert_comfy_mask else m_i
                 rgba = np.concatenate([rgb, alpha[..., None]], axis=-1)
                 q_arr = np.rint(rgba * scale).astype(dtype)
+            elif imgs.shape[-1] >= 4:
+                q_arr = np.rint(imgs[i, :, :, :4] * scale).astype(dtype)
             else:
                 q_arr = np.rint(rgb * scale).astype(dtype)
             dst = _reserve_numbered_path(out_dir, filename_prefix, ".zxi")
@@ -243,7 +245,7 @@ class ZXLoadImage:
 
 
 class ZXSaveLayeredPhotoshop:
-    """Save a ComfyUI image batch as a multi-layer `.zxil v2` workfile that opens natively in Photoshop 2026."""
+    """Save a ComfyUI image batch as a multi-layer `.zxil v2` workfile that opens natively in Photoshop (2023+)."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -342,7 +344,7 @@ class ZXSaveLayeredPhotoshop:
 
 
 class ZXSaveBlenderHDR:
-    """Save linear FP32/FP16 Beauty + optional Depth/Normal/Alpha passes to `.zxf` (`ZXF2`) for Blender 5.2+."""
+    """Save linear FP32/FP16 Beauty + optional Depth/Normal/Alpha passes to `.zxf` (`ZXF2`) for Blender (4.2–5.x)."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -477,7 +479,7 @@ class ZXLoadBlenderHDR:
 
 
 class ZXSaveResolveVideo:
-    """Export ComfyUI frame batches directly to DaVinci Resolve `.zxv1` / `.mov` (`Edit 4:2:2`, `Grade 4:4:4`, `Alpha 4:4:4:4`)."""
+    """Export ComfyUI frame batches to lossless `.zxv1` / `.mov` (`straight_16_rgba`, `straight_8_rgba`, `lossless_intermediate`) via the `zx-codec` wheel."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -486,7 +488,7 @@ class ZXSaveResolveVideo:
                 "images": ("IMAGE",),
                 "filename_prefix": ("STRING", {"default": "ZX/resolve_clip"}),
                 "fps": ("INT", {"default": 30, "min": 1, "max": 240}),
-                "profile": (["edit_422", "grade_444", "alpha_4444_keep", "alpha_4444_extend", "lossless_intermediate"], {"default": "alpha_4444_keep"}),
+                "profile": (["straight_16_rgba", "straight_8_rgba", "lossless_intermediate"], {"default": "straight_16_rgba"}),
                 "mux_resolve_mov": ("BOOLEAN", {"default": True}),
                 "threads": _thread_input(),
             },
@@ -502,12 +504,15 @@ class ZXSaveResolveVideo:
     OUTPUT_NODE = True
     CATEGORY = "ZX Codec/DaVinci Resolve"
 
-    def save_video(self, images, filename_prefix="ZX/resolve_clip", fps=30, profile="alpha_4444_keep", mux_resolve_mov=True, threads=4, alpha_masks=None, invert_comfy_mask=True):
-        imgs = np.clip(to_numpy(images)[:, :, :, :3], 0.0, 1.0)
+    def save_video(self, images, filename_prefix="ZX/resolve_clip", fps=30, profile="straight_16_rgba", mux_resolve_mov=True, threads=4, alpha_masks=None, invert_comfy_mask=True):
+        raw_imgs = np.clip(to_numpy(images).astype(np.float32, copy=False), 0.0, 1.0)
+        imgs = raw_imgs[:, :, :, :3]
         alphas = None
         if alpha_masks is not None:
-            m = np.clip(to_numpy(alpha_masks), 0.0, 1.0)
+            m = np.clip(to_numpy(alpha_masks).astype(np.float32, copy=False), 0.0, 1.0)
             alphas = (1.0 - m) if invert_comfy_mask else m
+        elif raw_imgs.shape[-1] >= 4:
+            alphas = raw_imgs[:, :, :, 3]
         if mux_resolve_mov:
             dst, mov_dst = _reserve_numbered_pair(_default_output_dir(), filename_prefix, ".zxv1", ".mov")
         else:
@@ -524,7 +529,7 @@ class ZXSaveResolveVideo:
 
 
 class ZXLoadVideoFrames:
-    """Load local ZXV1 / ZVL2 frame batches into preallocated CPU tensors."""
+    """Load local `.zxv1` or `.mov` frame batches into preallocated CPU/CUDA tensors."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -547,8 +552,7 @@ class ZXLoadVideoFrames:
 
     @classmethod
     def IS_CHANGED(cls, file_path, **kwargs):
-        stat = Path(file_path).stat()
-        return stat.st_mtime_ns, stat.st_size
+        return _file_fingerprint(file_path)
 
     def load_frames(self, file_path, frame_indices="0", workers=4, device="cpu", invert_alpha_to_mask=True):
         try:
@@ -637,6 +641,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ZXSaveBlenderHDR": "ZX Save Blender Multi-Pass HDR (.zxf)",
     "ZXLoadBlenderHDR": "ZX Load Blender Multi-Pass HDR (.zxf)",
     "ZXSaveResolveVideo": "ZX Save DaVinci Resolve Video (.zxv1 / .mov)",
-    "ZXLoadVideoFrames": "ZX Load Video Frames (.zxv1 / ZVL2)",
+    "ZXLoadVideoFrames": "ZX Load Video Frames (.zxv1 / .mov)",
     "ZXLoadRemoteImage": "ZX Load Remote Image / ROI (HTTP)",
 }

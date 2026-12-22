@@ -1,0 +1,44 @@
+name: Continuous Fuzzing (R_ref C99 ASan+UBSan+LSan)
+
+on:
+  push:
+    paths:
+      - 'reference/zxi_c99/**'
+      - 'fuzz_repro_kit/**'
+      - '.github/workflows/fuzz-rref.yml'
+  pull_request:
+    paths:
+      - 'reference/zxi_c99/**'
+      - 'fuzz_repro_kit/**'
+      - '.github/workflows/fuzz-rref.yml'
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      fuzz_seconds_per_target:
+        description: LibFuzzer seconds per target after strict zero-skip corpus replay
+        required: false
+        type: string
+        default: '15'
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz-rref-linux-clang:
+    name: Ubuntu Clang ASan+UBSan+LSan (zero-skip replay + smoke fuzz)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Clang and libzstd-dev
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang libzstd-dev python3
+      - name: Verify frozen corpus manifest, zero-skip replay, and continuous smoke fuzzing
+        shell: bash
+        env:
+          FUZZ_SEC: ${{ inputs.fuzz_seconds_per_target || '15' }}
+        run: |
+          chmod +x fuzz_repro_kit/repro_linux_clang.sh
+          ./fuzz_repro_kit/repro_linux_clang.sh "${GITHUB_WORKSPACE}/reference/zxi_c99" "${FUZZ_SEC}"

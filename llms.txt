@@ -1,0 +1,32 @@
+# ZX-Codec v2.0.0
+
+> Lossless codec family and desktop / Python suite for everyday images, multi-layer designs, camera RAW, standard video, 16-bit transparent video, 32-bit floating-point HDR, and 3D volumetric scans.
+> Publisher: ZhenXiang (Wuxi) Technology Co., Ltd.
+
+## Documentation
+- [README (English)](README.md): Product overview, desktop suite, 7 official creative plug-ins, multi-dataset benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
+- [README (简体中文)](README.zh-CN.md): Simplified Chinese overview, desktop suite, 7 official plug-ins, benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
+- [AI Agent Install Guide](llms-install.md): Deterministic install via PyPI or GitHub Releases wheels, SHA-256 verification, self-test, and local `zx-mcp` setup.
+- [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks (real 10K Nebula random crops vs 8-worker LocalStore Zarr and real 4K 10-bit animation clip Cave Lion All-Intra + GOP random seek), fuzzing, and contention stress results.
+- [Licensing & Offline Export](docs/licensing-and-exit.md): Open-source reference decoder versus proprietary freeware suite and perpetual free offline export scope.
+- [Sample Credits & Notices](CREDITS.md): Bundled sample sources, CC BY 4.0 / CC0 attributions, and Adobe DNG notice.
+- [Public Fuzz Reproduction Kit](fuzz_repro_kit/README.md): Reproducible C99 reference decoder build and fuzzing harness.
+
+## Bit-Level Format Specifications (Apache-2.0)
+- [Format Specifications Index](docs/specs/README.md): Bilingual overview of all public ZX-Codec bit-level specifications.
+- [ZXI & ZXIL Specification (English)](docs/specs/SPEC-ZXI-ZXIL.md): Normative bit-level specification for `ZXI27S` lossless raster and `ZXIL` layered formats.
+- [ZXI & ZXIL Specification (简体中文)](docs/specs/SPEC-ZXI-ZXIL.zh-CN.md): Simplified Chinese bit-level specification for ZXI and ZXIL.
+- [ZX Photo Specification (English)](docs/specs/SPEC-ZX-Photo.md): Normative bit-level specification for `ZXP1` and `ZXL2`.
+- [ZX Photo Specification (简体中文)](docs/specs/SPEC-ZX-Photo.zh-CN.md): Simplified Chinese bit-level specification for ZX Photo.
+- [ZXV1 Intermediate Specification (English)](docs/specs/SPEC-ZXV1.md): Normative bit-level specification for `ZXV1INT` all-intra video and straight-alpha preservation.
+- [ZXV1 Intermediate Specification (简体中文)](docs/specs/SPEC-ZXV1.zh-CN.md): Simplified Chinese bit-level specification for ZXV1 Intermediate.
+
+## Versioned v2.0.0 Release Assets
+- Windows x64 Installer (`269,529,088 B`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/ZX-Codec-Setup-2.0.0-win-x64.exe
+- Standalone Offline Exporter Windows x64 (`2,393,521 B`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/ZX-Codec-Exporter-2.0.0-win-x64.zip
+- Standalone Offline Exporter Linux x86-64 (`2,398,350 B`, Ubuntu 20.04+ / `glibc >= 2.28`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz
+- Python Windows x64 Wheel (`4,140,574 B`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/zx_codec-2.0.0-py3-none-win_amd64.whl
+- Python Linux x86-64 Wheel (`5,013,995 B`, Ubuntu 20.04+ / `glibc >= 2.28`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/zx_codec-2.0.0-py3-none-manylinux_2_28_x86_64.whl
+- 4K Pro Samples (`1,430,009,531 B`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/ZX-Codec-4K-Pro-Samples.zip
+- Full Industrial CT Volume Optional (`1,911,919,596 B`): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/ZX-Codec-Battery-CT-Full.z3
+- Release Checksums Manifest (`SHA256SUMS.txt`, covers strictly the 7 public release assets listed above): https://github.com/7owel/ZX-Codec/releases/download/v2.0.0/SHA256SUMS.txt

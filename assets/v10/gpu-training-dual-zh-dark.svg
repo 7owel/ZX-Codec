@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 860" width="1560" height="860">
+
+  <defs>
+    <linearGradient id="bg_c3_zh_dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E1A30"/>
+      <stop offset="45%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+    <radialGradient id="ambient_c3_zh_dark" cx="0.16" cy="0.08" r="0.62">
+      <stop offset="0%" stop-color="#469AFF" stop-opacity="0.20"/>
+      <stop offset="52%" stop-color="#9982FF" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#090D16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientV_c3_zh_dark" cx="0.86" cy="0.14" r="0.54">
+      <stop offset="0%" stop-color="#9982FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090D16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zxBar_c3_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="32%" stop-color="#679DFF"/>
+      <stop offset="68%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="zxUnifiedBar_c3_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="52%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="zxPillStroke_c3_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="kpiPop_c3_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="55%" stop-color="#5BA8FF"/>
+      <stop offset="100%" stop-color="#A594FF"/>
+    </linearGradient>
+    <linearGradient id="kpiWash_c3_zh_dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#469AFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0D1628" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="kpiClipL_c3_zh_dark">
+      <rect x="44" y="132" width="724" height="108" rx="12"/>
+    </clipPath>
+    <clipPath id="kpiClipR_c3_zh_dark">
+      <rect x="792" y="132" width="724" height="108" rx="12"/>
+    </clipPath>
+    <clipPath id="panelClipA_c3_zh_dark">
+      <rect x="44" y="278" width="724" height="518" rx="14"/>
+    </clipPath>
+    <clipPath id="panelClipB_c3_zh_dark">
+      <rect x="792" y="278" width="724" height="518" rx="14"/>
+    </clipPath>
+  </defs>
+  <style>
+    text { font-family: 'Inter', 'Noto Sans SC', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1560" height="860" rx="18" fill="url(#bg_c3_zh_dark)"/>
+  <rect width="1560" height="860" rx="18" fill="url(#ambient_c3_zh_dark)"/>
+  <rect width="1560" height="860" rx="18" fill="url(#ambientV_c3_zh_dark)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="858.5" rx="17.25" fill="none" stroke="#1E2E4D" stroke-width="1.5"/>
+  <rect x="44" y="28" width="44" height="3.5" rx="1.75" fill="url(#zxBar_c3_zh_dark)"/>
+  <text x="98" y="34" font-size="12.5" font-weight="600" letter-spacing="1.6" fill="#82CFFF">云端 A100 数据加载实测 · PYTORCH CONVNEXT-LARGE</text>
+  <text x="44" y="72" font-size="30" font-weight="700" fill="#F2F7FF">云端 A100 训练加载：10K CPU 解码快 <tspan fill="url(#zxBar_c3_zh_dark)">1.63×</tspan>，4K 全帧内快 <tspan fill="url(#zxBar_c3_zh_dark)">24.11×</tspan></text>
+  <text x="44" y="100" font-size="14.5" fill="#9BB0CE">真实公开素材 · PyTorch ConvNeXt-Large (BF16 + TF32) · 左 10K 星云图对照 8 线程 Zarr，右 4K 动画片段全帧内与 GOP 对照</text>
+  <text x="1466" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#F2F7FF">ZX-Codec</text>
+  <text x="1466" y="78" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.8" fill="#9BB0CE">NVIDIA A100-SXM4-40GB · 12 vCPU</text>
+
+  <g transform="translate(1476,34) scale(0.343750)">
+<defs>
+    <linearGradient id="zxlogo_c3_zh_dark_zx_dark_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c3_zh_dark_zx_dark_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <clipPath id="zxlogo_c3_zh_dark_zx_dark_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_c3_zh_dark_zx_dark_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#47A4FF"/>
+      <stop offset="0.46" stop-color="#567BFF"/>
+      <stop offset="1" stop-color="#9880FF"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c3_zh_dark_zx_dark_rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.90"/>
+      <stop offset="0.38" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#DDD6FE" stop-opacity="0.84"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_c3_zh_dark_zx_dark_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_c3_zh_dark_zx_dark_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_c3_zh_dark_zx_dark_ax)"/>
+  <g clip-path="url(#zxlogo_c3_zh_dark_zx_dark_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c3_zh_dark_zx_dark_rim)" stroke-width="1.6"/>
+  </g>
+  </g>
+  <line x1="44" y1="118" x2="1516" y2="118" stroke="#1E2E4D" stroke-width="1"/>
+  <line x1="44" y1="814" x2="1516" y2="814" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="44" y="840" font-size="12" fill="#8096B5">Linux x86-64 预编译 wheel · PyTorch 2.14.1 + CUDA 13.0 · 全部无损项逐位 diff=0（10K 512/512 全验零 · 4K 24/24 全帧内校验）</text>
+  <text x="1516" y="840" text-anchor="end" font-size="12" fill="#8096B5">完整遥测、热缓存实测与算力上限记录见 docs/benchmarks.md</text>
+  <rect x="44" y="132" width="724" height="108" rx="12" fill="#0D1628"/>
+  <g clip-path="url(#kpiClipL_c3_zh_dark)">
+    <rect x="44" y="132" width="724" height="108" fill="url(#kpiWash_c3_zh_dark)"/>
+    <rect x="44" y="132" width="724" height="3.5" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  </g>
+  <rect x="44" y="132" width="724" height="108" rx="12" fill="none" stroke="#3A6AC2" stroke-width="1.2"/>
+  <text x="68" y="159" font-size="12.5" font-weight="600" fill="#9BB0CE">10K 星云图随机裁块 · 512 块全验零 (diff=0)</text>
+  <text x="68" y="198" font-size="15" font-weight="500" fill="#7E93B0">Zarr-Zstd3 90.30 MB (241 文件)</text>
+  <text x="309" y="196.5" text-anchor="middle" font-size="16" font-weight="600" fill="#6E84A4">→</text>
+  <text x="328" y="198" font-size="30" font-weight="800" letter-spacing="-0.4" fill="url(#kpiPop_c3_zh_dark)">48.48 MB</text>
+  <rect x="488" y="174" width="146" height="27" rx="13.5" fill="#11284C" stroke="#3B82F6" stroke-width="1.2"/>
+  <text x="561.0" y="192" text-anchor="middle" font-size="12.2" font-weight="700" fill="#93E4FF">单文件 · 省 46.3%</text>
+  <text x="68" y="225" font-size="12" font-weight="500" fill="#C2D0E6">纯 CPU 8T 裁块 572.18 块/s（快 Zstd3 1.63× / LZ4 1.52×）· 较 LZ4 省 66.0%</text>
+  <rect x="792" y="132" width="724" height="108" rx="12" fill="#0D1628"/>
+  <g clip-path="url(#kpiClipR_c3_zh_dark)">
+    <rect x="792" y="132" width="724" height="108" fill="url(#kpiWash_c3_zh_dark)"/>
+    <rect x="792" y="132" width="724" height="3.5" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  </g>
+  <rect x="792" y="132" width="724" height="108" rx="12" fill="none" stroke="#3A6AC2" stroke-width="1.2"/>
+  <text x="816" y="159" font-size="12.5" font-weight="600" fill="#9BB0CE">4K 10 位动画片段 (Cave Lion) · 全帧内随机寻帧</text>
+  <text x="816" y="198" font-size="15" font-weight="500" fill="#7E93B0">HEVC 无损 3.96 fps</text>
+  <text x="966" y="196.5" text-anchor="middle" font-size="16" font-weight="600" fill="#6E84A4">→</text>
+  <text x="986" y="198" font-size="30" font-weight="800" letter-spacing="-0.4" fill="url(#kpiPop_c3_zh_dark)">95.49 fps</text>
+  <rect x="1138" y="174" width="100" height="27" rx="13.5" fill="#11284C" stroke="#3B82F6" stroke-width="1.2"/>
+  <text x="1188.0" y="192" text-anchor="middle" font-size="12.2" font-weight="700" fill="#93E4FF">快 24.11×</text>
+  <text x="816" y="225" font-size="12" font-weight="500" fill="#C2D0E6">编码快 73.0×（0.469 s 对 34.24 s）· 胜有损全帧内 6.14× · 胜 GOP 无损 188.7×</text>
+  <rect x="44" y="254" width="14" height="10" rx="3" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  <text x="65" y="263" font-size="12" font-weight="600" fill="#F2F7FF">ZX-Codec 无损（ZXIL / ZXV1）</text>
+  <rect x="282" y="254" width="14" height="10" rx="3" fill="#293D60"/>
+  <text x="303" y="263" font-size="12" font-weight="500" fill="#C2D0E6">对照后端（Zarr 3.4.2 LocalStore / PyAV HEVC）</text>
+  <line x1="602" y1="253" x2="602" y2="265" stroke="#82CFFF" stroke-width="2" stroke-dasharray="3 2"/>
+  <text x="612" y="263" font-size="12" font-weight="500" fill="#9BB0CE">4K 纯显存算力上限（b=8 · 107.95 fps）</text>
+  <rect x="44" y="278" width="724" height="518" rx="14" fill="#0D1628"/>
+  <g clip-path="url(#panelClipA_c3_zh_dark)">
+    <rect x="44" y="278" width="724" height="4" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  </g>
+  <rect x="44" y="278" width="724" height="518" rx="14" fill="none" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="68" y="312" font-size="16" font-weight="700" fill="#F2F7FF">A · 真实 10K 星云图随机裁块（512 块全验零）</text>
+  <text x="68" y="332" font-size="11.8" fill="#9BB0CE">NASA Webb Carina 10000×5791（原始 173.73 MB）· 8 线程 Zarr 对照 · 全量 diff=0</text>
+  <rect x="542.0" y="294" width="204" height="26" rx="13" fill="#111F3D" stroke="url(#zxPillStroke_c3_zh_dark)" stroke-width="1.2"/>
+  <text x="644.0" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#CBEBFF">1 文件 vs 241 文件 · 省 46.3%</text>
+  <rect x="68" y="348" width="676" height="175" rx="10" fill="#0A111F" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="82" y="372" font-size="12.5" font-weight="700" fill="#F2F7FF">01 · 单文件体积与碎片数（越短越小 · 原图 173.73 MB）</text>
+  <text x="730" y="372" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">省 46.3% vs Zstd3 · 省 66.0% vs LZ4</text>
+  <text x="82" y="411" font-size="12.2" font-weight="700" fill="#F2F7FF">ZXIL v2.0.0 (tile=512)</text>
+  <path d="M 256.00,396.00 H 523.00 Q 528.00,396.00 528.00,401.00 V 413.00 Q 528.00,418.00 523.00,418.00 H 256.00 Z" fill="#111B2E"/>
+  <path d="M 256.00,396.00 H 326.90 Q 331.90,396.00 331.90,401.00 V 413.00 Q 331.90,418.00 326.90,418.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  <text x="520.0" y="411" text-anchor="end" font-size="11" font-weight="700" fill="#CBEBFF">省 46.3% / 66.0%</text>
+  <text x="616" y="411.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_zh_dark)">48.48 MB</text>
+  <text x="730" y="411.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#F2F7FF">1 文件 · 3.58×</text>
+  <text x="82" y="453" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore Zstd3</text>
+  <path d="M 256.00,438.00 H 523.00 Q 528.00,438.00 528.00,443.00 V 455.00 Q 528.00,460.00 523.00,460.00 H 256.00 Z" fill="#111B2E"/>
+  <path d="M 256.00,438.00 H 392.38 Q 397.38,438.00 397.38,443.00 V 455.00 Q 397.38,460.00 392.38,460.00 H 256.00 Z" fill="#293D60"/>
+  <text x="520.0" y="453" text-anchor="end" font-size="11" font-weight="500" fill="#9BB0CE">体积 1.86×</text>
+  <text x="616" y="453.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">90.30 MB</text>
+  <text x="730" y="453.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">241 文件 · 1.92×</text>
+  <text x="82" y="495" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore LZ4</text>
+  <path d="M 256.00,480.00 H 523.00 Q 528.00,480.00 528.00,485.00 V 497.00 Q 528.00,502.00 523.00,502.00 H 256.00 Z" fill="#111B2E"/>
+  <path d="M 256.00,480.00 H 474.55 Q 479.55,480.00 479.55,485.00 V 497.00 Q 479.55,502.00 474.55,502.00 H 256.00 Z" fill="#293D60"/>
+  <text x="616" y="495.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">142.78 MB</text>
+  <text x="730" y="495.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">241 文件 · 1.22×</text>
+  <line x1="256" y1="390" x2="256" y2="506" stroke="#38507A" stroke-width="1.2"/>
+  <rect x="68" y="539" width="676" height="175" rx="10" fill="#0A111F" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="82" y="563" font-size="12.5" font-weight="700" fill="#F2F7FF">02 · 纯 CPU 随机裁块解码吞吐（8 线程 · 512 块 · 越长越快）</text>
+  <text x="730" y="563" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">快 Zstd3 1.63× · 快 LZ4 1.52×</text>
+  <text x="82" y="602" font-size="12.2" font-weight="700" fill="#F2F7FF">ZXIL v2.0.0 (8T)</text>
+  <path d="M 256.00,587.00 H 523.00 Q 528.00,587.00 528.00,592.00 V 604.00 Q 528.00,609.00 523.00,609.00 H 256.00 Z" fill="#111B2E"/>
+  <path d="M 256.00,587.00 H 490.44 Q 495.44,587.00 495.44,592.00 V 604.00 Q 495.44,609.00 490.44,609.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  <text x="658" y="602.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_zh_dark)">572.18 块/s</text>
+  <text x="730" y="602.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#F2F7FF">0.895 s</text>
+  <text x="82" y="644" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore Zstd3</text>
+  <path d="M 256.00,629.00 H 523.00 Q 528.00,629.00 528.00,634.00 V 646.00 Q 528.00,651.00 523.00,651.00 H 256.00 Z" fill="#111B2E"/>
+  <path d="M 256.00,629.00 H 398.09 Q 403.09,629.00 403.09,634.00 V 646.00 Q 403.09,651.00 398.09,651.00 H 256.00 Z" fill="#293D60"/>
+  <text x="520.0" y="644" text-anchor="end" font-size="10.8" font-weight="700" fill="#CBEBFF">ZXIL 领先 1.63×</text>
+  <text x="658" y="644.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">351.51 块/s</text>
+  <text x="730" y="644.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">1.457 s</text>
+  <text x="82" y="686" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore LZ4</text>
+  <path d="M 256.00,671.00 H 523.00 Q 528.00,671.00 528.00,676.00 V 688.00 Q 528.00,693.00 523.00,693.00 H 256.00 Z" fill="#111B2E"/>
+  <path d="M 256.00,671.00 H 408.87 Q 413.87,671.00 413.87,676.00 V 688.00 Q 413.87,693.00 408.87,693.00 H 256.00 Z" fill="#293D60"/>
+  <text x="520.0" y="686" text-anchor="end" font-size="10.8" font-weight="700" fill="#CBEBFF">ZXIL 领先 1.52×</text>
+  <text x="658" y="686.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">377.26 块/s</text>
+  <text x="730" y="686.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">1.357 s</text>
+  <line x1="256" y1="581" x2="256" y2="697" stroke="#38507A" stroke-width="1.2"/>
+  <rect x="68" y="728" width="676" height="54" rx="8" fill="#121E3A"/>
+  <text x="82" y="750" font-size="11.5" font-weight="600" fill="#CBEBFF">热缓存端到端说明：单卡 A100 三者均达算力上限 97.6%–98.4%（125.93 vs 124.97 / 125.26 块/s）</text>
+  <text x="82" y="770" font-size="11.2" fill="#9BB0CE">核心收益：单文件免目录碎片（1 vs 241 文件）、体积减 46.3%/66.0%、纯 CPU 解码快 1.63×/1.52×（多卡余量更大）</text>
+  <rect x="792" y="278" width="724" height="518" rx="14" fill="#0D1628"/>
+  <g clip-path="url(#panelClipB_c3_zh_dark)">
+    <rect x="792" y="278" width="724" height="4" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  </g>
+  <rect x="792" y="278" width="724" height="518" rx="14" fill="none" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="816" y="312" font-size="16" font-weight="700" fill="#F2F7FF">B · A100 真实 4K 10 位动画片段随机寻帧</text>
+  <text x="816" y="332" font-size="11.8" fill="#9BB0CE">Cave Lion (CC BY 4.0) 4:2:2 · 24 步 192 帧 · 全帧内 keyint=1 同机对照 ＋ 常规 keyint=24 参照</text>
+  <rect x="1298.0" y="294" width="196" height="26" rx="13" fill="#111F3D" stroke="url(#zxPillStroke_c3_zh_dark)" stroke-width="1.2"/>
+  <text x="1396.0" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#CBEBFF">全帧内 24.11× · GOP 188.7×</text>
+  <rect x="816" y="348" width="676" height="366" rx="10" fill="#0A111F" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="830" y="371" font-size="12.5" font-weight="700" fill="#F2F7FF">同机全帧内对照（A100 40GB · b=8 · 24/24 全 I 帧）</text>
+  <text x="1478" y="371" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">纯显存上限 107.95 fps（97.9% GPU · 302.9 W）</text>
+  <text x="830" y="391" font-size="10.8" fill="#8096B5">线性随机寻帧吞吐（0 → 107.95 fps 算力上限 · 2 槽锁页异步预取）</text>
+  <text x="1344" y="391" text-anchor="end" font-size="10.8" fill="#8096B5">吞吐</text>
+  <text x="1478" y="391" text-anchor="end" font-size="10.8" fill="#8096B5">GPU 均 / 中</text>
+  <text x="830" y="417" font-size="11.8" font-weight="700" fill="#F2F7FF">ZXV1 v2.0.0 全帧内无损 (8w)</text>
+  <text x="1478" y="417" text-anchor="end" font-size="10.4" font-weight="600" fill="#82CFFF">230.50 MB (3.45×) · 编 0.469 s · 总耗时 2.01 s · 289.7 W · diff=0</text>
+  <path d="M 830.00,423.00 H 1233.00 Q 1238.00,423.00 1238.00,428.00 V 440.00 Q 1238.00,445.00 1233.00,445.00 H 830.00 Z" fill="#111B2E"/>
+  <path d="M 830.00,423.00 H 1185.91 Q 1190.91,423.00 1190.91,428.00 V 440.00 Q 1190.91,445.00 1185.91,445.00 H 830.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  <line x1="830" y1="423" x2="830" y2="445" stroke="#38507A" stroke-width="1.2"/>
+  <line x1="1238" y1="423" x2="1238" y2="445" stroke="#82CFFF" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+  <text x="1344" y="438.5" text-anchor="end" font-size="13.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">95.49 fps</text>
+  <text x="1478" y="438.5" text-anchor="end" font-size="12.2" font-weight="700" fill="#F2F7FF">91.6% / 95.0%</text>
+  <text x="830" y="475" font-size="11.8" font-weight="600" fill="#C2D0E6">PyAV HEVC All-Intra 有损 (CRF=18, keyint=1)</text>
+  <text x="1478" y="475" text-anchor="end" font-size="10.4" font-weight="400" fill="#9BB0CE">21.25 MB · 编 23.91 s · 总耗时 12.35 s · diff=92 / 42.76 dB · 16T</text>
+  <path d="M 830.00,481.00 H 1233.00 Q 1238.00,481.00 1238.00,486.00 V 498.00 Q 1238.00,503.00 1233.00,503.00 H 830.00 Z" fill="#111B2E"/>
+  <path d="M 830.00,481.00 H 883.73 Q 888.73,481.00 888.73,486.00 V 498.00 Q 888.73,503.00 883.73,503.00 H 830.00 Z" fill="#293D60"/>
+  <line x1="830" y1="481" x2="830" y2="503" stroke="#38507A" stroke-width="1.2"/>
+  <line x1="1238" y1="481" x2="1238" y2="503" stroke="#82CFFF" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+  <text x="1222.0" y="496" text-anchor="end" font-size="11.0" font-weight="700" fill="#CBEBFF">ZXV1 无损领先 6.14×</text>
+  <text x="1344" y="496.5" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">15.54 fps</text>
+  <text x="1478" y="496.5" text-anchor="end" font-size="12.2" font-weight="500" fill="#C2D0E6">17.79% / 17.0%</text>
+  <text x="830" y="533" font-size="11.8" font-weight="600" fill="#C2D0E6">PyAV HEVC All-Intra 无损 (keyint=1)</text>
+  <text x="1478" y="533" text-anchor="end" font-size="10.4" font-weight="400" fill="#9BB0CE">232.36 MB (3.43×) · 编 34.24 s · 总耗时 48.46 s · diff=0 · 16T</text>
+  <path d="M 830.00,539.00 H 1233.00 Q 1238.00,539.00 1238.00,544.00 V 556.00 Q 1238.00,561.00 1233.00,561.00 H 830.00 Z" fill="#111B2E"/>
+  <path d="M 830.00,539.00 H 839.97 Q 844.97,539.00 844.97,544.00 V 556.00 Q 844.97,561.00 839.97,561.00 H 830.00 Z" fill="#293D60"/>
+  <line x1="830" y1="539" x2="830" y2="561" stroke="#38507A" stroke-width="1.2"/>
+  <line x1="1238" y1="539" x2="1238" y2="561" stroke="#82CFFF" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+  <text x="1222.0" y="554" text-anchor="end" font-size="11.0" font-weight="700" fill="#CBEBFF">ZXV1 领先 24.11× · 编码快 73.0×</text>
+  <text x="1344" y="554.5" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">3.96 fps</text>
+  <text x="1478" y="554.5" text-anchor="end" font-size="12.2" font-weight="500" fill="#C2D0E6">5.17% / 0.0%</text>
+  <line x1="830" y1="582" x2="1478" y2="582" stroke="#203354" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="830" y="597" font-size="10.8" font-weight="600" fill="#8096B5">常规 GOP 对照（keyint=24 · 当组 ZXV1 基线 96.68 fps）</text>
+  <text x="830" y="618" font-size="11.8" font-weight="600" fill="#C2D0E6">PyAV HEVC GOP 有损 (CRF=18, keyint=24)</text>
+  <text x="1478" y="618" text-anchor="end" font-size="10.4" font-weight="400" fill="#9BB0CE">13.99 MB · 总耗时 76.39 s · diff=144 / 42.83 dB · 16T</text>
+  <path d="M 830.00,624.00 H 1233.00 Q 1238.00,624.00 1238.00,629.00 V 641.00 Q 1238.00,646.00 1233.00,646.00 H 830.00 Z" fill="#111B2E"/>
+  <path d="M 830.00,624.00 H 834.49 Q 839.49,624.00 839.49,629.00 V 641.00 Q 839.49,646.00 834.49,646.00 H 830.00 Z" fill="#293D60"/>
+  <line x1="830" y1="624" x2="830" y2="646" stroke="#38507A" stroke-width="1.2"/>
+  <line x1="1238" y1="624" x2="1238" y2="646" stroke="#82CFFF" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+  <text x="1222.0" y="639" text-anchor="end" font-size="11.0" font-weight="700" fill="#CBEBFF">ZXV1 无损领先 38.5×</text>
+  <text x="1344" y="639.5" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">2.51 fps</text>
+  <text x="1478" y="639.5" text-anchor="end" font-size="12.2" font-weight="500" fill="#C2D0E6">3.39% / 0.0%</text>
+  <text x="830" y="674" font-size="11.8" font-weight="600" fill="#C2D0E6">PyAV HEVC GOP 无损 (keyint=24)</text>
+  <text x="1478" y="674" text-anchor="end" font-size="10.4" font-weight="400" fill="#9BB0CE">224.06 MB (3.55×) · 总耗时 374.69 s · diff=0 · 16T</text>
+  <path d="M 830.00,680.00 H 1233.00 Q 1238.00,680.00 1238.00,685.00 V 697.00 Q 1238.00,702.00 1233.00,702.00 H 830.00 Z" fill="#111B2E"/>
+  <path d="M 830.00,680.00 H 830.80 Q 831.93,680.00 831.93,681.13 V 700.87 Q 831.93,702.00 830.80,702.00 H 830.00 Z" fill="#293D60"/>
+  <line x1="830" y1="680" x2="830" y2="702" stroke="#38507A" stroke-width="1.2"/>
+  <line x1="1238" y1="680" x2="1238" y2="702" stroke="#82CFFF" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+  <text x="1222.0" y="695" text-anchor="end" font-size="11.0" font-weight="700" fill="#CBEBFF">ZXV1 领先 188.7×（同为逐位无损）</text>
+  <text x="1344" y="695.5" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">0.51 fps</text>
+  <text x="1478" y="695.5" text-anchor="end" font-size="12.2" font-weight="500" fill="#C2D0E6">0.61% / 0.0%</text>
+  <rect x="816" y="728" width="676" height="54" rx="8" fill="#121E3A"/>
+  <text x="830" y="750" font-size="11.5" font-weight="600" fill="#CBEBFF">A100 硬件 NVDEC 不支持 4:2:2 10 位与无损 HEVC，高精度训练须走 CPU 解码 · BF16 张量差 0.0</text>
+  <text x="830" y="770" font-size="11.2" fill="#9BB0CE">同源 24 帧 Cave Lion（原始 796.26 MB）· 均配 2 槽锁页异步预取 · ZXV1 8w 对 PyAV 8w×2T (16T)</text>
+</svg>

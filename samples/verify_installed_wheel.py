@@ -1,15 +1,13 @@
-"""Exercise the installed ZX Codec binary with deterministic synthetic samples."""
+"""Exercise the installed ZX-Codec public wheel with deterministic synthetic samples."""
 
 import argparse
 from base64 import b64decode
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib
 from importlib.metadata import distribution
 import json
 from pathlib import Path
 import platform
-import re
 from tempfile import TemporaryDirectory
-from threading import Thread
 
 import numpy as np
 import pyzx
@@ -38,6 +36,42 @@ PHOTO_FIXTURE = (
     "AAAAAOseDQCfLgEAny4BAJ8uAQClFgEApRYBAKUWAQClFgEAAAAAAAEAAAAjAAAAAA=="
 )
 
+DENIED_COMMERCIAL_SYMBOLS = (
+    "build_zxf_companion",
+    "open_zxf_companion",
+    "ZXKVOffloadStore",
+    "KVCacheReader",
+    "LatentReader",
+    "encode_kv_cache_bytes",
+    "write_kv_cache",
+    "read_kv_cache",
+    "write_latent",
+    "read_latent",
+    "CloudBillingProfile",
+    "CLOUD_PROFILES",
+    "TransferCostEstimate",
+    "estimate_transfer_cost",
+    "get_cloud_profile",
+    "LMCacheZXBackendAdapter",
+    "VLLMZXConnectorPrototype",
+    "compute_prefix_chunk_hashes",
+    "write_volume",
+    "encode_volume",
+    "VolumeWriter",
+    "write_raw",
+    "encode_raw",
+    "RawWriter",
+)
+
+DENIED_COMMERCIAL_MODULES = (
+    "_companion",
+    "_sparse_cache",
+    "_latent",
+    "kv_offload",
+    "_commercial_hooks",
+    "_kv_native",
+)
+
 
 def exact(actual, expected):
     assert actual.shape == expected.shape
@@ -57,6 +91,23 @@ def check_install(version, architecture):
     return machine
 
 
+def check_commercial_isolation():
+    for symbol in DENIED_COMMERCIAL_SYMBOLS:
+        assert not hasattr(zx, symbol), f"Commercial or excluded symbol exposed: {symbol}"
+        assert symbol not in zx.__all__, f"Commercial or excluded symbol in __all__: {symbol}"
+    for mod_name in DENIED_COMMERCIAL_MODULES:
+        for prefix in ("zxcodec.", "pyzx."):
+            target = prefix + mod_name
+            try:
+                importlib.import_module(target)
+            except ModuleNotFoundError as exc:
+                assert exc.name == target, (target, exc.name)
+            else:
+                raise AssertionError(f"Excluded commercial module was importable: {target}")
+    assert zx.VolumeReader is not None
+    assert zx.RawReader is not None
+
+
 def check_rasters(directory):
     rgb = np.arange(11 * 13 * 3, dtype=np.uint8).reshape(11, 13, 3)
     rgba = np.arange(11 * 13 * 4, dtype=np.uint16).reshape(11, 13, 4) * 83
@@ -64,6 +115,7 @@ def check_rasters(directory):
     zxi = directory / "image.zxi"
     zx.write_zxi(zxi, rgba, alpha="straight")
     exact(zx.read(zxi), rgba)
+    exact(zx.decode_zxi(zx.encode_zxi(rgba, alpha="straight")), rgba)
 
     zxil = directory / "layers.zxil"
     # ZXIL uses a shared sample depth for both layers.
@@ -72,6 +124,13 @@ def check_rasters(directory):
     with zx.RasterReader(zxil) as layers:
         exact(layers.read(layer=0), background)
         exact(layers.read(layer=1), rgba)
+    exact(zx.read_roi(zxil, 2, 1, 7, 5, layer=0), background[1:6, 2:9])
+
+    stream_path = directory / "stream.zxil"
+    with zx.ZXILStreamWriter(stream_path, 13, channels=3, expected_height=11) as writer:
+        writer.append_rows(rgb[:5])
+        writer.append_rows(rgb[5:])
+    exact(zx.read(stream_path), rgb)
 
 
 def check_reference_reads(directory):
@@ -89,7 +148,7 @@ def check_reference_reads(directory):
     exact(zx.imread(photo), np.broadcast_to(rgb16, (24, 32, 3)))
 
 
-def check_hdr_and_companion(directory):
+def check_hdr(directory):
     samples = np.arange(67 * 35, dtype=np.float32).reshape(67, 35) / 16
     planes = {
         "Beauty.R": samples.astype(np.float16),
@@ -106,57 +165,9 @@ def check_hdr_and_companion(directory):
     for name, expected in planes.items():
         exact(decoded[name], expected)
 
-    sidecar = directory / "channels.range.bin"
-    names = ["Z", "N.X", "N.Y", "N.Z"]
-    info = zx.build_zxf_companion(source, sidecar, channels=names)
-    payload = sidecar.read_bytes()
-    ranges = []
-
-    class RangeHandler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            match = re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range", ""))
-            if self.path != "/channels" or match is None:
-                self.send_error(400)
-                return
-            start, end = map(int, match.groups())
-            if not 0 <= start <= end < len(payload):
-                self.send_error(416)
-                return
-            content = payload[start:end + 1]
-            self.send_response(206)
-            self.send_header("Content-Range", f"bytes {start}-{end}/{len(payload)}")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            ranges.append((start, end))
-            self.wfile.write(content)
-
-        def log_message(self, *_args):
-            pass
-
-    results = {}
-    with ThreadingHTTPServer(("127.0.0.1", 0), RangeHandler) as server:
-        worker = Thread(target=server.serve_forever)
-        worker.start()
-        try:
-            url = f"http://127.0.0.1:{server.server_port}/channels"
-            for selection in (["Z"], ["N.X", "N.Y", "N.Z"]):
-                offset = len(ranges)
-                with zx.open_zxf_companion(url, source_digest=info["source_digest"], timeout=10) as reader:
-                    result = reader.read(selection, threads=2)
-                    assert list(result) == selection
-                    for name in selection:
-                        exact(result[name], planes[name])
-                    calls = ranges[offset:]
-                    assert len(calls) == reader.stats["requests"] == 4, calls
-                    assert calls[0] == (0, 0), calls
-                    assert sum(end - start + 1 for start, end in calls) == reader.stats["payload_bytes"]
-                    reader.read(selection, threads=2)
-                    assert len(ranges) == offset + 4
-                    results[",".join(selection)] = len(calls)
-        finally:
-            server.shutdown()
-            worker.join()
-    return results
+    encoded = zx.encode_hdr({"Z": planes["Z"]})
+    exact(zx.read_hdr(encoded)["Z"], planes["Z"])
+    return sorted(planes)
 
 
 def check_video(directory):
@@ -191,19 +202,22 @@ def main():
     parser.add_argument("architecture", choices=("x64", "arm64"))
     args = parser.parse_args()
     machine = check_install(args.version, args.architecture)
+    check_commercial_isolation()
     with TemporaryDirectory() as temporary:
         directory = Path(temporary)
         check_rasters(directory)
         check_reference_reads(directory)
-        requests = check_hdr_and_companion(directory)
+        hdr_channels = check_hdr(directory)
         video_bytes = check_video(directory)
     print(json.dumps({
         "version": args.version,
         "machine": machine,
         "read_write": ["ZXI", "ZXIL", "ZXF2", "ZXV1"],
         "reference_read": ["ZX-RAW", "ZX-Photo"],
-        "companion_http_206_per_cold_read": requests,
+        "reader_symbols_verified": ["RawReader", "VolumeReader"],
+        "hdr_channels": hdr_channels,
         "video_batch_exact_bytes": video_bytes,
+        "commercial_isolation": "verified",
     }))
 
 

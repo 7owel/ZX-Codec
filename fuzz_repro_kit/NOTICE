@@ -1,0 +1,7 @@
+ZX scalar reference decoder
+Copyright (c) 2026-2027 ZhenXiang (Wuxi) Technology Co., Ltd.
+
+This distribution covers only the pure scalar reference decoder.
+It does not include the commercial encoder or the high-speed parallel
+decoder. No trademark rights are granted except as provided in section 6
+of the Apache License, Version 2.0.

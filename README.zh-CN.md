@@ -1,204 +1,339 @@
-<div align="center">
-  <img src="assets/zx-codec-mark.svg" alt="ZX-Codec" width="80" />
-  <h1>ZX-Codec 1.0</h1>
-  <p>面向 PyTorch 多模态/具身机器人训练与高分辨率后期工作流的全帧内图像与视频引擎（无损静态/HDR/RAW/16-bit Alpha 及近无损调色档）。</p>
-  <p>
-    <a href="README.md"><strong>English</strong></a> ·
-    <a href="#quick-install"><strong>快速安装</strong></a> ·
-    <a href="#overview">实测概览</a> ·
-    <a href="#python">Python 与训练读取</a> ·
-    <a href="#creator">创作软件与桌面工具</a> ·
-    <a href="#downloads">分包下载</a> ·
-    <a href="https://7owel.github.io/ZX-Codec/demo/">在线演示（ZX Studio 2.4）</a> ·
-    <a href="docs/TECHNICAL_REPORT.zh-CN.md">技术白皮书</a> ·
-    <a href="docs/BENCHMARKS.zh-CN.md">完整实测表</a>
-  </p>
-  <p>
-    <a href="https://github.com/7owel/ZX-Codec/releases/tag/v1.0.1"><img src="https://img.shields.io/badge/正式版-v1.0.1-2EA043?style=flat&logo=github&logoColor=white&labelColor=334155" alt="GitHub Release v1.0.1" /></a>
-    <a href="https://pypi.org/project/zx-codec/1.0.1/"><img src="https://img.shields.io/badge/PyPI-zx--codec_1.0.1-006DAD?style=flat&logo=pypi&logoColor=white&labelColor=334155" alt="PyPI zx-codec 1.0.1" /></a>
-    <a href="#python"><img src="https://img.shields.io/badge/支持平台-Win_%7C_Linux_x64_%7C_ARM64_%7C_macOS-0284C7?style=flat&logo=python&logoColor=white&labelColor=334155" alt="4-Platform Wheels (x86-64 + ARM64)" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/规范与参考码-Apache_2.0-D97706?style=flat&logo=apache&logoColor=white&labelColor=334155" alt="Apache-2.0" /></a>
-    <a href="https://7owel.github.io/ZX-Codec/demo/"><img src="https://img.shields.io/badge/WebAssembly-ZX_Studio_2.4-654FF0?style=flat&logo=webassembly&logoColor=white&labelColor=334155" alt="ZX Studio 2.4" /></a>
-  </p>
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/brand/zx-mark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/brand/zx-mark-light.svg">
+    <img src="assets/v10/brand/zx-mark-dark.svg" alt="ZX-Codec 官方图形标识" width="76" height="76">
+  </picture>
+</p>
 
-> **适用定位与第三方插件说明**：ZX-Codec 提供面向本地工作站与 GPU 训练集群的**无损图像、多通道浮点 HDR、相机 RAW 与 16 位直通透明工作格式**（`ZXI`、`ZXIL`、`ZXF2`、`ZX-RAW`、`ZXV1` 无损/Straight16），同时配套近无损全帧内调色档（`Grade444`）与桌面选片用的有损 `ZX-Photo`，不用于替代网页端有损分发的 JPG、WebP 或 AVIF。仓库提供的 Photoshop、After Effects、Premiere Pro、Media Encoder、Lightroom Classic、DaVinci Resolve、Blender、Cinema 4D 与 ComfyUI 插件均基于公开 SDK 或 OpenImageIO 独立开发，属于**非官方第三方社区插件**，与各软件厂商无官方授权或隶属关系。
+<h1 align="center">ZX-Codec v2.0.0</h1>
 
----
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong> ·
+  <a href="docs/specs/">格式规范</a> ·
+  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0">发行版下载</a> ·
+  <a href="docs/benchmarks.md">完整基准</a> ·
+  <a href="docs/licensing-and-exit.md">许可与离线导出</a>
+</p>
 
-<a id="quick-install"></a>
+<p align="center" class="zx-badges-row">
+  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0"><img src="assets/v10/badges/release-v200-zh.svg" alt="发行版 v2.0.0" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml"><img src="assets/v10/badges/ci-zh.svg" alt="跨平台 CI：Win / Linux / macOS" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="assets/v10/badges/fuzz-zh.svg" alt="定期模糊测试：C99 参考解码器 · ASan/UBSan" height="20"></a>
+  <a href="docs/licensing-and-exit.md"><img src="assets/v10/badges/license-zh.svg" alt="规范与参考实现 Apache-2.0" height="20"></a>
+</p>
 
-## 快速安装（`v1.0.1`）
+**面向高分辨影像、透明通道视频与三维体数据的离线无损编解码器与桌面工具套件。**
 
-**方式 A · 复制这段话发给 Claude Code、Cursor、Codex、Antigravity 等本地 AI Agent（推荐新手，自动识别电脑上的创作软件并装好）：**
+ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄影、16 位多图层设计稿、相机 RAW、标准与 16 位直通透明视频、32 位浮点 HDR 以及工业和医学三维体数据。所有通道均保持数学逐位无损（完整保留完全透明像素下的 RGB 数据），并随发行版提供 Windows 桌面套件、7 款创作软件插件、Python SDK 以及 Windows / Linux 双端免安装全系 6 格式独立离线导出工具。
+
+- **16K 32 位浮点 HDRI 解码 84.7 ms**，比 OpenEXR PIZ 快 **2.83 倍**，体积更小 5.8%
+- **4K 16 位透明视频解码 334.2 ms**，比 FFV1 快 **6.13 倍**，完整保留透明像素下的 RGB 原始位
+- **单文件三维体数据快速切面**：3.01 GB 工业 CT 合并为单个 1.91 GB `.z3` 文件后，PCIe 5.0 冠状面冷读 P50 仅 **29.3 ms**（比原始 TIFF 序列快 **26.4 倍**，比 Zarr 3 快 **4.4×–4.7×**），流式编码峰值内存仅 **28.95 MiB**，临床多卷同样支持免整卷解压按需读取切面
+- **参考解码器 240.80 亿次**与 **SIMD 引擎 3,671 万次**模糊测试均保持 **0 崩溃**
+
+前往 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 下载 Windows 安装程序 `ZX-Codec-Setup-2.0.0-win-x64.exe`，或将下方提示词直接发给你的 AI Agent 工具（Antigravity / Claude Code / Codex / WorkBuddy 等）自动完成下载、校验与配置：
 
 ```text
-请在这台 Windows x64 电脑上安装 ZX-Codec v1.0.1。打开 https://github.com/7owel/ZX-Codec/releases/tag/v1.0.1 并下载 https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-install-all-windows-x64.zip 和 https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt，核对 ZIP 的同名 SHA-256 条目后再解压。先运行 Install-ZX-All.cmd -Plan 识别兼容的 Photoshop、Premiere Pro、After Effects、Lightroom Classic、Cinema 4D、达芬奇、Blender、QuickLook 和 Python。宿主还开着时先请我退出。再运行 Install-ZX-All.cmd -WithShowcase -ChooseDefaults，安装适用的组件，关联 ZX 看图和播放器并下载经过校验的样件。告诉我哪些装好了，样件存在哪里。Windows 权限、已有默认应用的改动和 QuickLook 最后一步由我确认。
-```
-
-**方式 B · Python / PyTorch 用户一行安装预编译轮子（四平台/架构组合：Windows x64 / Linux x86-64 / Linux ARM64 / macOS Apple Silicon）：**
-
-```sh
-pip install zx-codec==1.0.1
-```
-
-**方式 C · Windows 总安装包或 PowerShell 命令安装：**
-下载 [`zx-install-all-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-install-all-windows-x64.zip)（对照 [`SHA256SUMS.txt`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt) 校验后解压双击 **`Install-ZX-All.cmd`**；包内含范围保态升级 `Update-ZX.cmd` 与哈希保护卸载 `Uninstall-ZX-All.cmd`），或先关闭待更新的创作软件后在 PowerShell 运行（结束时自动清理本次创建的临时目录）：
-
-```powershell
-$ErrorActionPreference='Stop'; $zxBase='https://github.com/7owel/ZX-Codec/releases/download/v1.0.1'; $zxName='zx-install-all-windows-x64.zip'; $zxWork=Join-Path ([IO.Path]::GetTempPath()) ('zx-v1.0.1-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $zxWork | Out-Null; try { $zxManifest=Join-Path $zxWork 'SHA256SUMS.txt'; $zxZip=Join-Path $zxWork $zxName; Invoke-WebRequest -UseBasicParsing "$zxBase/SHA256SUMS.txt" -OutFile $zxManifest; Invoke-WebRequest -UseBasicParsing "$zxBase/$zxName" -OutFile $zxZip; $zxPattern='^([0-9A-Fa-f]{64})\s+\*?'+[regex]::Escape($zxName)+'$'; $zxLines=@(Get-Content -LiteralPath $zxManifest | Where-Object { $_ -match $zxPattern }); if ($zxLines.Count -ne 1 -or (Get-FileHash -LiteralPath $zxZip -Algorithm SHA256).Hash -ine ($zxLines[0] -split '\s+',2)[0]) { throw 'Setup ZIP checksum verification failed.' }; $zxSetup=Join-Path $zxWork 'setup'; Expand-Archive -LiteralPath $zxZip -DestinationPath $zxSetup; & (Join-Path $zxSetup 'Install-ZX-All.cmd') -WithShowcase; if ($LASTEXITCODE -ne 0) { throw 'Setup reported an incomplete step.' } } finally { if (Test-Path -LiteralPath $zxWork) { Remove-Item -LiteralPath $zxWork -Recurse -Force -ErrorAction SilentlyContinue } }
+分析 https://github.com/7owel/ZX-Codec 并帮我安装配置 ZX-Codec v2.0.0。
 ```
 
 ---
 
-<a id="overview"></a>
+## 桌面套件与 7 款官方创作软件插件
 
-## 实测概览
+安装桌面套件后，ZX 文件在 Windows 资源管理器中会直接显示缩略图与色深属性，右键菜单支持调用看图器或播放器打开，按空格可通过 QuickLook 预览。内置看图器支持 1:1 像素核查、5 层 16 位 Display P3 图层切换、10 通道浮点 HDR 检视、47MP 相机 RAW 线性曝光（未压缩原 DNG 样片支持一键逐字节导回），以及三维 CT 三轴正交切片浏览。
 
-四平台/架构组合的封存原生库（`pip install zx-codec==1.0.1`）已在发布前私有云主机验收中于 **Apple M2 Pro、Arm Neoverse-N2、AMD EPYC 7763、Intel Xeon Platinum 8573C** 通过多进程解码与 x64 基线指令回退验证（正式 Release 另由公仓 `.github/workflows/verify-wheels.yml` 自动复验）；表中训练对照项的逐步损失（Loss）完全一致，每行均标明实际测得的构建版本与前提条件。
+<p align="center">
+  <img src="assets/v10/demo1-desktop-all-formats-zh.webp" alt="ZX-Codec 桌面套件：高分辨摄影、多图层 P3、多通道浮点 HDR、47MP RAW、16 位透明视频与三维 CT 三轴切片浏览" width="100%">
+</p>
 
-| 测试场景、硬件与实测构建 | ZX-Codec | 对照基线 | 实测对比 |
-| :--- | :--- | :--- | :--- |
-| **云端 A100-40GB** · 4K 11 通道单读深度+法线（8 线程，*历史 `0.6.0` 轮子*） | `ZXF2` **345.1 块/秒**（`1T: 99.2`） | EXR ZIP `35.0` · Zstd `112.5` · `1T NPY 869.2` | **快 9.9×（ZIP）· 3.1×（Zstd）**（*单核 NPY 更快*） |
-| **云端 A100-40GB** · 双路 4K 合成视频训练 100 步（*历史 `0.6.0` 轮子*） | `ZXV1` **11.50 步/秒** | 经主存 NVDEC `1.05` · PyAV 4T `0.44` 步/秒 | **快 10.9×（NVDEC）· 26.4×（PyAV 4T）** |
-| **公网 TLS 1.3 HTTP 206** · GitHub CDN `ZXF2 v2` 伴随件（*`1.0.0`，2 次地址 API + 4 次 GET*） | 深度 Z **128.9 KB** · 四通道 `677.8 KB` | 原件 `1.34 MB`（`425,984` / `1,703,936` FP32） | **单读深度 Z 省流 90.4%（逐位一致）** |
-| **公网 TLS 1.3 HTTP 206** · Hugging Face 实拍 MP4（*`0.8.0`，探测 + 4 段切片*） | `262.1 KB`（严格 `2.72 s`） | 整包 MP4 `5.22 MB`（整下 `2.17 s`） | **省流 94.98%**（*该小文件整下更快*） |
-| **本地 RTX 5080（ViT-B/16）** · 4K 11 通道三维浮点 48 步（*`1.0.0` 运行件*） | `ZXF2` **83.62 ms/步**（`171.6 MB`） | 原生 EXR `188.29 ms`（`681.2 MB`）· Zarr `365.05 ms` · WebDataset* `567.58 ms` | **快 EXR 2.25× · Zarr 4.37× · WebDataset\* 6.79×** |
-| **本地 RTX 5080（ViT-B/16）** · 2.01 亿像素随机 `8×512²` 裁块 64 步（*`1.0.0` 运行件*） | `Fast` **54.88** · `Compact` **59.90 ms/步**（`152.8 MB`） | `tifffile` `60.56` · C `libtiff` `63.38` · PNG `2,199.6 ms` | **快于 `libtiff`（快 PNG 40.1×）· `Compact` 小 45.2%** |
-| **本地 RTX 5080（实拍 ALOHA）** · 四机位 `640×480` 2,800 帧 525 步（*`1.0.0` 运行件*） | 寻帧 **0.88 ms** · 训练 **33.25 s** | HEVC PyAV `2.75 ms / 32.59 s` · AV1 `1.68 ms / 32.23 s` · NVDEC `38.48 ms / 109.75 s` | **寻帧快 1.9×–43.8× · 训练快 NVDEC 3.30×** |
-| **本地 RTX 5080（三视角合成 4K）** · 每路 120 帧平移 48 步（*`1.0.0` 运行件*） | `ZXV1` **98.58 ms/步**（`121.7 机位帧/秒`） | PyAV GOP1 `636.98 ms/步` · 经主存 NVDEC `1,696.78 ms/步` | **快 PyAV 6.46× · 快经主存 NVDEC 17.21×** |
-| **Photoshop 2026（第三方 `ZXI.8bi`）** · 2.01 亿像素 P3 单层实拍（*`1.0.0` 宿主构建*） | `ZXI Fast` 保存 **0.93 s** · 重开 **0.66 s**（`101.55 MB`） | PNG-6 `13.78 s`（`179.4 MB`）· TIFF ZIP `41.06 s`（`190.1 MB`） | **保存快 14.8×–44.2× · 小 43.4%–46.6%** |
-| **达芬奇 SDK / Blender / Lightroom（第三方）** · 各宿主实测动作分列 | 达芬奇 SDK 4K 120 帧 **0.61–1.17 s** · Blender Z **4.14 ms**（*历史预发布*） | EXR ZIP `43.49 ms` · 未压缩 DNG `6.29 MB` -> `1.35 MB` | **SDK 197.6 fps · 单读 Z 10.5× · 未压 DNG -78.6%** |
+### Windows 安装器内置组件与 7 款官方插件
 
-*\*WebDataset 适配器在计时步内含整份 EXR 写入临时文件、读取后删除的磁盘往返。`1.0.1` Python 轮子逐字节沿用 `1.0.0` 原生库。完整工况与不占优反例见 [docs/BENCHMARKS.zh-CN.md](docs/BENCHMARKS.zh-CN.md)。*
+| 模块 | 支持功能与文件格式 | 支持平台 |
+| :--- | :--- | :---: |
+| **Windows 缩略图与属性页** | `.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` 原生缩略图与尺寸色深属性 | Windows x64 |
+| **右键菜单与 QuickLook** | 右键用看图器或播放器打开（含 `.mov`），空格快速预览图像与视频 | Windows x64 |
+| **ZX-Codec 看图器** | 高分辨图像、多图层 P3、浮点 HDR、47MP RAW（未压缩原 DNG 一键逐字节导回）、3D CT 三轴切片 | Windows x64 |
+| **ZX-Codec 播放器** | 标准与 16 位直通透明视频、棋盘格透明预览、顶栏一键无损重封装 `.mov` | Windows x64 |
+| **Adobe Photoshop（2023+）** | 原生打开与保存 `.zxi` / `.zxil` 多图层 / `.zxf` 浮点图，保留 16 位广色域 | Windows x64 |
+| **DaVinci Resolve（v18+）** | 导入无损重封装 `.mov` 与导出 ZXV1 16 位直通透明无损母带 | Windows x64 |
+| **Premiere Pro / After Effects / Media Encoder** | 3 款 Adobe 视频宿主原生读写 `.zxv1` 与 `.mov` 无损透明视频，替代庞大图像序列 | Windows x64 |
+| **Blender（4.2–5.x）** | 导入加载 Beauty 主画面并保留原 `.zxf` 其余通道，导出支持多通道 32 位浮点 `.zxf` 渲染输出 | Windows x64 |
+| **Cinema 4D（2025+）** | 原生读写 `.zxi` 与多通道 32 位浮点 `.zxf` 贴图及渲染输出 | Windows x64 |
 
-> **技术报告与在线演示**：[《ZX Codec 1.0 技术白皮书（中文 PDF）》](docs/ZX-Codec-1.0-Technical-Report.zh-CN.pdf) · [网页版阅读](https://7owel.github.io/ZX-Codec/report/zh.html) · [English Technical Report (PDF)](docs/ZX-Codec-1.0-Technical-Report.pdf) · [浏览器打开 ZX Studio 2.4](https://7owel.github.io/ZX-Codec/demo/) · [Photoshop 2.01 亿像素实测保存回放页](https://7owel.github.io/ZX-Codec/demo/photoshop-201mp.html)
+安装程序会自动识别本机已安装的上述 7 款创作软件（Photoshop、DaVinci Resolve、Premiere Pro、After Effects、Media Encoder、Blender、Cinema 4D）以及 QuickLook，一次勾选即可完成配置。**关于 `.mov` 无损重封装**：Premiere Pro 与 After Effects 可原生直接导入 `.zxv1`，DaVinci Resolve 限制自定义视频扩展名，因此 ZX-Codec 播放器顶部工具栏提供一键无损重封装为 `.mov` 的功能（不重新编码、0 画质损失）以直接导入达芬奇。
+
+**独立开发包与开源生态扩展**（不随 Windows 桌面安装器捆绑，按需单独安装）：
+
+- **Python SDK（`zxcodec`）** — 支持 **Windows x64 / Linux x86-64**，提供多核数组、多图层、浮点 HDR、相机 RAW、三维体块与视频直读接口
+- **ComfyUI 节点扩展（`ComfyUI-ZX-Codec`）** — 随公开代码仓库提供的独立开源节点扩展，配合 Python SDK 放入 `ComfyUI/custom_nodes/` 即可在工作流中读写 ZX 图像、图层、HDR 与无损视频，无需额外命令行程序。`ZXSaveImage`（16 位 `.zxi`）与 `ZXSaveResolveVideo`（默认 `straight_16_rgba` 真 16 位 `gbrap16le` `.zxv1` / `.mov`，另含 8 位与 10 位档）均完整保留 `alpha == 0` 下的隐藏 RGB。在 RTX 5080 实测中，导出速度比 16 位 PNG 序列快 **34.5×–56.0×**（SeedVR2 `40.5×–56.0×`，Wan 2.1 Alpha `34.5×`，详表见 [docs/benchmarks.md](docs/benchmarks.md)），同时避免默认 WebP 导出破坏完全透明区隐藏 RGB
+
+<p align="center">
+  <img src="assets/v10/demo2-installer-7hosts-zh.webp" alt="ZX-Codec 安装程序自动识别 7 款创作软件与桌面多格式工作流演示" width="100%">
+</p>
 
 ---
 
-<a id="python"></a>
+## 多场景基准测试
 
-## Python 与 PyTorch 数据引擎
+以下基准在 AMD Ryzen 9 9950X3D（Windows 11）上单遍连续完成，每组取三次运行的中位数，详细硬件参数、系统版本、后台占用与全部次要档位数据见 [docs/benchmarks.md](docs/benchmarks.md)。
 
-提供 **Windows x64、Linux x86-64、Linux ARM64、macOS Apple Silicon** 四平台/架构组合预编译轮子，安装无需本地 C++ 编译器，直接在进程内解码为连续对齐的 NumPy 数组或 PyTorch CPU/锁页张量：
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/pareto-hdr-master-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/pareto-hdr-master-zh-light.svg">
+    <img src="assets/v10/pareto-hdr-master-zh-dark.svg" alt="16K 32 位浮点 HDRI 高压缩帕累托核心区主图与多数据集实测摘要" width="100%">
+  </picture>
+</p>
 
-```sh
-pip install zx-codec==1.0.1
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/pareto-video-clinical-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/pareto-video-clinical-zh-light.svg">
+    <img src="assets/v10/pareto-video-clinical-zh-dark.svg" alt="4K 16 位透明视频与 4 卷临床 3D CT/MRI 数学无损帕累托对比图" width="100%">
+  </picture>
+</p>
+
+| 测试场景 | 原始体积 | ZX-Codec 无损 | 主要对照格式 | 核心差距 |
+| :--- | ---: | :--- | :--- | :--- |
+| **16K 32 位浮点 HDRI** | 1,610.6 MB | ZXF Compact：**288.4 MB**<br>解码 **84.7 ms** | OpenEXR PIZ：306.2 MB<br>解码 239.7 ms | 体积小 5.8%，解码快 **2.83 倍** |
+| **8K 32 位浮点 HDRI** | 402.7 MB | ZXF Compact：**66.8 MB**<br>解码 **22.9 ms** | OpenEXR PIZ：69.8 MB<br>解码 55.9 ms | 体积小 4.3%，解码快 **2.44 倍** |
+| **4K 16 位透明视频（30 帧）** | 1,990.7 MB | ZXV1 Native：**261.7 MB**<br>解码 **334.2 ms** | FFV1 v3 MKV：228.6 MB<br>解码 2,049.6 ms | 解码快 **6.13 倍**、编码快 3.31 倍（FFV1 体积小 12.7%） |
+| **5 层 4K Display P3（16 位）** | 331.8 MB | ZXIL Compact：**21.1 MB**<br>解码 **44.3 ms** | 5 张 16 位 PNG：32.6 MB<br>解码 385.8 ms | 比 PNG 小 35%，解码快 **8.7 倍** |
+| **19 份多品牌真实相机 DNG** | 832.3 MB | ZXRAW Compact：**474.0 MB**<br>编码 **10.0 s** | libjxl e7（4‑plane）：477.6 MB<br>编码 33.8 s | 较原 DNG 省 **43.0%**，比 JXL e7 更小且编码快 **3.37 倍** |
+| **4 卷临床 16 位 CT/MRI（合计 3,693 层切片）** | 2,149.2 MB | ZXV3D B48（48³ 三维分块）：**520.4 MB**<br>解码 **557.5 ms** | Zarr3：637.6 MB（1,032 ms）<br>JPEG‑LS：493.0 MB（1,061.8 ms） | 单文件比 Zarr 省 18.4%、比 NIfTI 省 27.5%，整卷解码比 JPEG‑LS 快 **1.90 倍**、比 JPEG 2000 快 **10.89 倍**（NIfTI 需 4,542 ms 整卷解压） |
+| **10K 8 位星云图像** | 173.7 MB | ZXI Fast：**50.0 MB**<br>解码 **32.8 ms** | TIFF Zstd：113.3 MB（65.1 ms）<br>libjxl e7：41.3 MB（343.5 ms） | 持平未压缩 TIFF（32.4 ms），比 TIFF Zstd 快 **2.0 倍** |
+
+*注：桌面测试环境为 AMD Ryzen 9 9950X3D（16 核 32 线程）、32 GB 内存、Windows 11（后台 CPU 占用 1.3%–2.0%），视频行均为严格数学逐位无损格式对照。19 份多品牌真实相机 DNG 原片含自有实拍与佳能、徕卡、哈苏、宾得、理光、适马、BMPCC 等公开原片，默认 ZXRAW 实现 19/19 传感器像素逐位无损、5/19 未压缩原 DNG 逐字节一致，Fast 档读取达 5,175 MiB/s，`ExactNoExpand` 不膨胀归档模式（对应离线基准命令行 `--compact --preserve-exact-container --no-expand`，独立 `zxraw.exe` 不随 7 件公开包分发）在触发 `originalRetained=true` 时直接保留原 DNG 文件、不另生成膨胀副本，实现 19/19 整文件 SHA-256 一致。*
+
+---
+
+## 云端 A100 GPU 训练数据加载实测（真实 10K 星云图 ＋ 4K 10 位动画片段）
+
+在高分辨率视觉与视频训练中，CPU 解压开销常会拖慢数据读取或造成云端 GPU 空等。我们在独立的 Linux 云端 NVIDIA A100-SXM4-40GB（12 vCPU）节点上，使用 Linux x86-64 预编译 `.whl`（兼容 Ubuntu 20.04+ 等主流发行版）运行 **PyTorch `ConvNeXt-Large`（BF16 + TF32）数据加载管线实测**，分别在真实 10K 船底座星云图随机裁块（对比 8 工作线程原生多文件目录 `Zarr 3.4.2 LocalStore`）与真实 4K 10 位 4:2:2 动画片段（*Cave Lion*，CC BY 4.0）随机寻帧（含全帧内 `keyint=1` 与常规 GOP `keyint=24`）场景下进行对照：
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/gpu-training-dual-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/gpu-training-dual-zh-light.svg">
+    <img src="assets/v10/gpu-training-dual-zh-dark.svg" alt="NVIDIA A100 云端 GPU 真实 10K 星云图随机裁块与真实 4K 10 位动画片段（Cave Lion）全帧内及 GOP 随机寻帧数据加载对比图" width="100%">
+  </picture>
+</p>
+
+| 测试素材 | 加载后端 | 体积（文件数） | 吞吐 | GPU（均 / 中） | 实测结论 |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| **10K 星云图**<br>A100 · 512 块 | **ZXIL v2.0.0**<br>`tile=512` · 8T | **48.48 MB**<br>**1 文件** (3.58×) | **572.18 块/s** CPU<br>**125.93 块/s** 端到端 | **100.0% / 100.0%**<br>占上限 **98.4%** | 较 Zstd3 小 **46.3%** · 快 **1.63×**<br>较 LZ4 小 **66.0%** · 快 **1.52×** |
+| **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 文件 (1.92×) | 351.51 块/s CPU<br>124.97 块/s 端到端 | 98.32% / 100.0%<br>占上限 97.6% | 热缓存单卡端到端跑满<br>512/512 逐位 `diff=0` |
+| **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 文件 (1.22×) | 377.26 块/s CPU<br>125.26 块/s 端到端 | 97.29% / 100.0%<br>占上限 97.8% | 体积为 2.95 倍 (241 文件)<br>512/512 逐位 `diff=0` |
+| **4K 全帧内**<br>A100 · 192 帧 | **ZXV1 v2.0.0**<br>全帧内无损 (8w) | **230.50 MB**<br>编 **0.469 s** | **95.49 fps**<br>总耗时 **2.01 s** | **91.6% / 95.0%**<br>占上限 **88.5%** | 24/24 全 I 帧 · `diff=0`<br>289.7 W · 峰值 97.0% |
+| **4K 全帧内**<br>A100 · 192 帧 | PyAV HEVC 无损<br>`keyint=1` · 16T | 232.36 MB<br>编 34.24 s | 3.96 fps<br>总耗时 48.46 s | 5.17% / 0.0%<br>占上限 3.7% | **ZXV1 快 24.11×** · 编 **73.0×**<br>体积更小 · 张量差 `0.0` |
+| **4K 全帧内**<br>A100 · 192 帧 | PyAV HEVC 有损<br>`crf=18` keyint=1 | 21.25 MB<br>编 23.91 s | 15.54 fps<br>总耗时 12.35 s | 17.79% / 17.0%<br>占上限 14.4% | **ZXV1 无损快 6.14×**<br>有损 `diff=92` · 42.76 dB |
+| **4K GOP 参照**<br>同源 GOP 批次 | PyAV HEVC 有损<br>`crf=18` keyint=24 | 13.99 MB<br>编 11.06 s | 2.51 fps<br>总耗时 76.39 s | 3.39% / 0.0%<br>占上限 2.3% | **ZXV1 无损快 38.5×**<br>有损 `diff=144` · 42.83 dB |
+| **4K GOP 参照**<br>同源 GOP 批次 | PyAV HEVC 无损<br>`keyint=24` · 16T | 224.06 MB<br>编 18.63 s | 0.51 fps<br>总耗时 374.69 s | 0.61% / 0.0%<br>占上限 0.5% | **ZXV1 快 188.7×** (总耗时比)<br>同为逐位无损 `diff=0` |
+
+*注：运行于 NVIDIA A100-40GB（12 vCPU）、PyTorch `2.14.1+cu130`（`ConvNeXt-Large` BF16+TF32），无损项全量 `diff=0`。本地热缓存下，10K 裁块测试中三种后端均可跑满单卡算力，而 A100 硬件解码器（NVDEC）不支持 4:2:2 10-bit 及无损 HEVC，因此高精度 4K 测项须由 CPU 解码。表中两行 `keyint=24` 常规 GOP 对照的 `38.5×` 与 `188.7×` 倍数，均按同源序列常规 GOP 批次的 ZXV1 基线 `96.68 fps / 1.986 s` 计算得出（与全帧内批次的 `95.49 fps / 2.01 s` 跨批波动 `1.2%`），详表见 [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading)。*
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/multi-backend-ecosystem-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/multi-backend-ecosystem-zh-light.svg">
+    <img src="assets/v10/multi-backend-ecosystem-zh-dark.svg" alt="ZX-Codec 纯 CPU 多核零显存解码架构：解耦硬件解码器，对接 CUDA、ROCm、XPU、MPS 与主流国产 AI 算力芯片的 PyTorch 训练管线" width="100%">
+  </picture>
+</p>
+
+**跨算力后端的纯 CPU 零显存解码架构：** ZX-Codec 全程在多核 CPU 侧完成无损解码，不占用显存且不绑定 NVDEC 硬件解码器，目前已在 NVIDIA CUDA、AMD Radeon（Windows）与 x86-64 CPU 上完成真机实测。Python SDK 已内置面向 ROCm、Intel XPU、Apple MPS 以及昇腾、海光、摩尔线程、寒武纪、燧原等后端的 PyTorch 设备适配接口并通过单元测试，欢迎各硬件与智算团队联系 [business@zxcodec.com](mailto:business@zxcodec.com) 开展联合真机验证。
+
+---
+
+## 跨四档物理硬盘冷盘读取与单文件毫秒级 3D CT 切面
+
+实际生产素材常存放在冷盘或大容量机械归档盘中。我们在同一台工作站实测了 4 块物理硬盘（PCIe 5.0 / 4.0 / 3.0 NVMe 与 SATA 7200 RPM 机械硬盘），每轮开始前通过 `FILE_FLAG_NO_BUFFERING` 写入绕过系统页缓存，测量完整的冷盘读取加解码耗时：
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/storage-4tier-cold-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/storage-4tier-cold-zh-light.svg">
+    <img src="assets/v10/storage-4tier-cold-zh-dark.svg" alt="PCIe 5.0 到 7200 RPM 机械硬盘四档物理存储冷盘体积与读取耗时对比图" width="100%">
+  </picture>
+</p>
+
+- **存储带宽越低，压缩带来的冷读收益越大**：10K 图像从 173.7 MB 压缩至 50.0 MB（减小 71%），相对未压缩 TIFF 的冷读速度优势从 PCIe 5.0 的 **1.64 倍** 扩大到机械硬盘的 **3.83 倍**（0.47 s 对 1.81 s）。16K 浮点 HDRI 在 PCIe 5.0 冷盘读取仅需 **107.9 ms**，比未压缩 EXR NONE 快 **33.8 倍**。
+- **三档 NVMe 固态盘上 4K 透明视频读取大幅领先对照**：4K 16 位透明视频在三档 NVMe 盘的冷读耗时稳定在 **251–264 ms**，比 FFV1 v3 快 **6.39–6.64 倍**（采用逐帧流式读取测试程序，同程序热读 232.3 ms，与上方主表全帧缓冲解码 ZXV1 MOV 335.5 ms / Native 334.2 ms 测试方式不同）。在 110.9 MiB/s 的机械硬盘上，ZX 冷读 2.77 s 比未压缩 NUT 快 **5.96 倍**，体积更小的 FFV1 为 2.55 s。
+- **`.z3` 单文件免整卷解压直接切面**：3.01 GB 工业锂电池 CT 从 1,152 份零散 TIFF 合并为单个 **1.91 GB**（减小 36%）三维分块 `.z3` 文件后，可按需读取目标切面——PCIe 5.0 冠状面冷读 P50 从 773.8 ms 降至 **29.3 ms**（比原始 TIFF 序列快 **26.4 倍**，比 Zarr 3 快 **4.4×–4.7×**），`96³` 三维训练裁块达 **591.8 块/s**（比 Zarr3 LZ4 快 **4.04 倍**、比 Zstd 快 **3.47 倍**），四档硬盘整卷冷读均领先原目录（机械硬盘由 45.43 s 降至 **16.00 s**，快 **2.84 倍**）。临床 4 卷 3,693 层 16 位体数据（原始 2,149.2 MB → 单文件 `.z3` 合计 520.4 MB）采用相同三维分块布局，无需像 NIfTI（整卷解压 4,542 ms）那样展开全卷（仅作通用底层数学无损存储引擎，非认证医疗诊断器械）。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/ct-3d-cutaway-zh-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/ct-3d-cutaway-zh-light.webp">
+    <img src="assets/v10/ct-3d-cutaway-zh-dark.webp" alt="工业锂电池 3D CT 单文件三维分块结构、正交三轴立体剖切与三方冷切耗时对比图" width="100%">
+  </picture>
+</p>
+
+| 存储格式（PCIe 5.0 冷盘） | 文件数 | 体积 | XY 轴向 | XZ 冠状 | YZ 矢状 | `96³×16` 训练块 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **单文件 ZX `.z3`**<br>ZXV3D B48 | **1** | **1.91 GB** | **7.7 ms** | **29.3 ms**<br>快 26.4× | **79.3 ms**<br>快 14.7× | **27.0 ms**<br>**591.8 块/s** |
+| Zarr 3 Zstd<br>`32×128×128` | 2,917 | 2.05 GB | 34.1 ms | 128.4 ms<br>慢 4.4× | 140.8 ms<br>慢 1.8× | 93.7 ms<br>170.7 块/s |
+| Zarr 3 LZ4<br>`32×128×128` | 2,917 | 2.54 GB | 46.5 ms | 137.9 ms<br>慢 4.7× | 156.8 ms<br>慢 2.0× | 109.2 ms<br>146.5 块/s |
+| 原始 TIFF 序列<br>未压缩 | 1,152 | 3.01 GB | 1.9 ms<br>Z 连续 | 773.8 ms<br>慢 26.4× | 1,162.1 ms<br>慢 14.7× | 1,139.8 ms<br>14.0 块/s |
+
+---
+
+## 稳定性 / 低内存 / 高负载实测
+
+面对损坏码流、内存受限与满载 CPU，底层编解码器需要保持不崩溃、不发生内存溢出且桌面交互响应稳定。公开参考解码器与专有 SIMD 引擎的测试结果分别统计如下，全部测试均保持 0 崩溃：
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/fuzz-stability-overview-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/fuzz-stability-overview-zh-light.svg">
+    <img src="assets/v10/fuzz-stability-overview-zh-dark.svg" alt="ZX-Codec 安全防崩溃（240.80 亿次模糊测试）与低内存高负载稳定双板块总览图" width="100%">
+  </picture>
+</p>
+
+| 测试项 | 测试范围与压力条件 | 实测结果 | 崩溃 / 异常 |
+| :--- | :--- | :--- | :---: |
+| **公开 C99 参考解码器模糊测试** | [`reference/zxi_c99`](reference/zxi_c99)（Apache-2.0，`zx_zxi_ref.c` SHA-256 `4e3f9a74...`，见 [`fuzz_repro_kit/`](fuzz_repro_kit/)），Win MSVC ASan ＋ WSL2 Clang ASan/UBSan/LSan | 累计 **240.80 亿次**（含全量/ROI/Zstd 深解码 **5.168 亿次**、头部与封装探测 235.63 亿次） | **0 崩溃** |
+| **5 引擎专有 SIMD**<br>**模糊测试** | ZXI / ZXIL、ZXF、ZXV3D、ZXRAW、ZXV1，Clang 18 ASan + UBSan + LSan | **3,671 万次**模糊测试 ＋ **3,120 / 3,120** 畸形语料回归全通 | **0 崩溃** |
+| **3.01 GB 三维数据流式内存上限** | 10 GiB 额外内存压力（整机峰占 26.67 GiB）＋ 873.4 MiB/s 并发读盘 ＋ 12 个后台 CPU 负载线程（整机 CPU P50 62.4%） | 3.01 GB CT 流式编码工作集峰值内存仅 **28.95 MiB**（约占整卷体积的 1%），47MP RAW 读取 P99 143.3 ms | **0 OOM** |
+| **88% CPU 满载吞吐保持** | 22 个单线程后台 CPU 负载持续运行（整机 CPU P50 88.0%） | 3.01 GB CT 96³ 热读保持 **78.4%** 吞吐（697.9 块/s，Zarr 为 47.4%–50.0%） | **0 异常** |
+| **高负载桌面界面响应** | 16 个后台 CPU 负载线程下，ZX-Codec 播放器对两部短片各进行 60.2 秒 20 Hz 悬停预览与快速拖拽，每部采集 1,446 次 `WM_NULL` 消息泵主线程响应探针 | 主线程响应超 33.33 ms 均为 **0 / 1,446 次**，看图器 3D 三轴 60 次滚轮切层 P99 **1.13 ms** | **0 界面假死 / 0 响应超时** |
+
+仓库内置 [公开模糊测试复现包](fuzz_repro_kit/README.md)（892 份精简语料、SHA-256 清单与复现脚本），并随仓配置了 [跨平台 CI](https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml) 与 [Linux 定期模糊测试](https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml)。
+
+---
+
+## Python SDK 快速上手
+
+Python SDK 提供 **Windows x64** 与 **Linux x86-64（兼容 Ubuntu 20.04+ 等主流发行版，预编译 `.whl`）** 双平台包。可直接通过 PyPI 安装，也可以从 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 下载对应平台的 `.whl` 文件本地离线安装：
+
+```bash
+# 直接通过 PyPI 安装
+pip install zx-codec
+
+# 或从 GitHub Releases 下载对应平台的 .whl 离线安装
+pip install ./zx_codec-2.0.0-py3-none-win_amd64.whl
 ```
 
-<p align="center">
-  <img src="assets/v100-pypi-motion.zh-CN.webp" alt="PyPI zx-codec 1.0.1 公网 HTTPS 206 分段读取与四机位锁页内存环动态演示" width="960" />
-</p>
-
-<p align="center">
-  <img src="assets/v100-pypi-ai-engine.zh-CN.png" alt="ZX-Codec v1.0.1 四平台 PyPI 与多模态训练数据引擎实测" width="960" />
-</p>
+部分图像处理流程在保存透明素材时可能默认清空完全透明像素（`alpha == 0`）下的 RGB 数值，导致后期合成边缘溢色或视觉模型特征受损。`zxcodec` 默认按直通透明逐位保留全部 16 位通道，并原生提供多图层、浮点 HDR、RAW 与三维体块读取接口：
 
 ```python
+import numpy as np
 import zxcodec as zx
-from zxcodec import torch_io
 
-# 按需读取单个 FP32 浮点通道，跳过其余 10 个渲染层
-depth_z = zx.read_hdr("passes_4k_11ch.zxf", channels=["Z"], threads=4)["Z"]
+# 构造完全透明区域（alpha == 0）仍携带有效 RGB 的 16 位素材
+pixels = np.tile(np.array([123, 456, 789, 0], dtype=np.uint16), (24, 32, 1))
+zx.write_zxi("straight_alpha_check.zxi", pixels, alpha="straight")
 
-# 从 2.01 亿像素图像直接读取 512x512 局部区域，无需整图解码
-patch = zx.read_roi("sunset_201mp.zxil", 1024, 2048, 512, 512)
-
-# 通过 4 次 HTTPS 206 分段请求从 ZXF2 v2 伴随文件拉取指定浮点通道
-with zx.open_zxf_companion(companion_url) as reader:
-    depth_normals = reader.read(["Z", "N.X", "N.Y", "N.Z"])
-
-# 多机位视频主存锁页内存环预取，经异步 H2D 复制送往 CUDA 训练
-dataset = torch_io.MultiCameraVideoDataset(
-    {"high": "cam_high.zxv1", "low": "cam_low.zxv1", "left": "left.zxv1", "right": "right.zxv1"},
-    workers=16,
-)
-with torch_io.PinnedVideoPrefetcher(dataset, batch_size=4, device="cuda") as loader:
-    for batch in loader:
-        pass
+# 回读并逐位核验全部通道完全一致
+restored = zx.read("straight_alpha_check.zxi")
+np.testing.assert_array_equal(restored, pixels, strict=True)
 ```
 
-- **实拍 ALOHA 四机位机器人长片（640 × 480，`1.0.0` 正式轮子）**：四台相机共 2,800 帧（8,400 个平面）对照原 AV1 解码平面逐字节一致。RTX 5080 热缓存四机位同步随机寻帧中位数为 `ZXV1` **0.88 ms**（`0.879 ms`）、无损全关键帧 `HEVC PyAV` **2.75 ms**、有损原片 `AV1 PyAV` **1.68 ms**、经主存 `NVDEC` **38.48 ms**；525 步回归训练耗时为 `ZXV1` **33.25 s**（第 2、3 轮新增锁页主存分配为 `0`，经异步 H2D 复制送往 GPU），对比 `NVDEC` **109.75 s**（`640×480` 小分辨率下与 CPU `PyAV` `32.59 s` / `32.23 s` 处于同量级）。
-- **公网 TLS 1.3 HTTPS `206` 分段直读（两组独立测试分列）**：① `1.0.0` 客户端经 2 次签名地址 API 解析后，从 GitHub 附件 CDN 冷读 `ZXF2 v2` 伴随索引均仅发 **4 次 HTTP 206**（深度 Z 传 `128.9 KB` 精确还原 `425,984` 个 FP32 值、较原件 `1.34 MB` 省流 **90.4%**；三路法线传 `550.0 KB` / `1,277,952` 值；四路合读传 `677.8 KB` / `1,703,936` 值）；② `0.8.0` 客户端从 Hugging Face 实拍视频读取 1 B 探测加四段切片省流 **94.98%**（`262.1 KB` vs `5.22 MB`；该单次小文件含跳转，严格分段耗时 `2.718 s` vs 整包下载 `2.173 s`）。
-- **本地 RTX 5080 三大训练场（`1.0.0` 正式轮子，1.0.1 原生库一致）**：ViT-B/16 训练每步 Loss 与基线逐项零误差。4K 11 通道三维浮点训练 `ZXF2` 为 **83.62 ms/步**（对比原生 OpenEXR **188.29 ms** 快 `2.25×`、Zarr **365.05 ms** 快 `4.37×`、WebDataset 含临时 EXR 落盘适配器 **567.58 ms** 快 `6.79×`）；201.3 MP 八块 `512²` 随机裁块训练 `ZXIL Fast` 为 **54.88 ms/步**、`Compact` 为 **59.90 ms/步**（快于 `tifffile` **60.56 ms**、原生 `libtiff` **63.38 ms** 与整图 `PNG` **2,199.61 ms**）；三视角合成 4K 平移视频训练 `ZXV1` 为 **98.58 ms/步**（对比 `PyAV GOP1` **636.98 ms** 快 `6.46×`、经主存 `NVDEC GOP1` **1,696.78 ms** 快 `17.21×`）。
-- **云端 A100 历史工况与边界对照（历史 `0.6.0` 轮子参考）**：共享 A100-40GB 上，8 线程单抽 4K 11 通道深度+法线 `ZXF2` 达 **345.09 块/秒**（对比 OpenEXR ZIP **34.96**、Zstd **112.51**；单线程下未压缩 `NPY` 为 `869.20` 高于 `ZXF2` `99.16`）。两路 4K 合成视频训练 100 步 `ZXV1` 达 **11.50 步/秒**（对比经主存 `NVDEC` **1.05**、`PyAV 4T` **0.44**）。在云端普通混合尺寸 4 线程裁块中，原生 `libtiff`（`647.55 块/秒`）高于通用 `ZXIL`（`465.51`），专用八裁批量接口在另一组 `224²` 坐标上达 `731.25 / 1,066.70 块/秒`（4/8 线程）。注：该组数据采自历史 0.6.0 构建，`1.0.x` 同协议 A100 复测待补。
+*开发者附注：仓库内另自带独立的 `zx-mcp` 本地只读检查脚本，供需要接入本地 MCP 客户端的开发者按需启用。*
 
 ---
 
-<a id="creator"></a>
+## 永久免费独立离线导出与样片体验
 
-## 创作软件插件与 Windows 桌面工具
+### 永久免费离线导出工具（无格式锁定）
 
-<p align="center">
-  <img src="assets/v100-creator-motion.zh-CN.webp" alt="Photoshop 2026 两亿像素实测保存回放与达芬奇 SDK 4K 透明写出展示" width="960" />
-</p>
+即使不再使用桌面套件，已有归档文件仍可随时纯离线无损导出。我们在 [Releases](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 单独提供绿色单文件双端离线导出工具 `ZX-Codec-Exporter-2.0.0-win-x64.zip`（**2.28 MiB**）与 `ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz`（**2.29 MiB**）：**永久免费、无需安装主程序、无需联网、无需验证授权**，任何时候离线解压即可运行。工具内置原生深色三语界面（简体 / 繁體 / English）与 `--cli` 无头命令行双模，拖入文件或整目录即可将全系 6 大格式（`.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` / `.z3`）原地批量无损导回标准 PNG、TIFF、OpenEXR、Adobe DNG、无损 MOV 或逐帧/切片序列并附 SHA-256 校验清单（详见 [许可与离线导出说明](docs/licensing-and-exit.md)）。
 
 <p align="center">
-  <img src="assets/v100-creator-suite.zh-CN.png" alt="ZX-Codec v1.0.1 创作软件插件与桌面显卡加速实测总览" width="960" />
+  <img src="assets/v10/demo3-offline-export-dragdrop-zh.webp" alt="免安装主程序，使用 Windows 与 Linux 双端三语独立离线导出工具批量将全系 6 大 ZX 格式原地无损导回通用行业格式" width="100%">
 </p>
 
-- **支持宿主与桌面集成**：一键总安装包自动检测本机兼容的 **Photoshop（2023+）、After Effects、Premiere Pro、Media Encoder、Lightroom Classic、DaVinci Resolve（18+）、Blender（4.2+ 扩展；5.2 独立 OIIO 沙箱）、Cinema 4D（2025/2026）、QuickLook 与 Python**，安装双语自适应的 **`ZX Viewer`** 与 **`ZX Player`**（左上角技术信息栏默认隐藏，可按 `I` 或右键呼出），并注册资源管理器右键转换菜单（`.zxraw -> .dng` 供 Camera Raw 读取、`.zxv1 -> ProRes 4444 .mov` 需在 `PATH` 中安装含 `prores_ks` 编码器的 FFmpeg）。
+### 随包内置 7 份体验样片
 
-- **Python / PyTorch（PyPI 统一版 `1.0.1`）**：`pip install zx-codec==1.0.1`
+Windows 安装器自带 7 份覆盖全部 6 种扩展名的体验样片（安装器按所选界面语言落地对应中文或英文样片文件名），装完即可在资源管理器与看图器中直接打开验证：
 
-- **扩展与包管理器入口**：[ComfyUI 节点目录](ComfyUI-ZX-Codec/) · [Blender 扩展源](extensions/index.json) · [WinGet 清单](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.installer.yaml) · [Scoop 清单](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-codec.scoop.json)
+| 样片名称与文件 | 对照体积 | ZX 体积 | 内容与格式说明 |
+| :--- | ---: | ---: | :--- |
+| **旋转玻璃穹顶（4K 建筑摄影）**<br>`01_旋转玻璃穹顶_4K.zxi` | 33.18 MB（RGB8） | 11.70 MB | 2880 × 3840 · 8 位 sRGB 原创建筑摄影 |
+| **五层广色域设计稿（1080p）**<br>`02_五层广色域设计稿_1080p.zxil` | 99.53 MB（RGBA16×6） | 18.84 MB | 5 层 16 位 Display P3 分层设计稿与合成预览 |
+| **孤僧多通道光影（1080p HDR）**<br>`03_孤僧多通道光影_1080p.zxf` | 82.94 MB（FP32×10） | 40.65 MB | 10 个 32 位浮点通道（合成、镜面反射 Glossy Direct、法线、深度） |
+| **徕卡 SL2 47MP 相机原片**<br>`04_徕卡SL2_47MP原片.zxraw` | 88.96 MB（DNG） | 52.09 MB | 8424 × 5632 · 14 位未压缩原 DNG，支持一键逐字节导回原 DNG |
+| **洞狮动画短片（1080p）**<br>`05_洞狮电影短片_1080p.zxv1` | 74.94 MB（YUV+PCM） | 34.18 MB | 1080p24 · 24 帧 · 8 位 4:2:0 ＋ 24 位无损 PCM 音频 |
+| **液态光学透明母带（1080p）**<br>`06_液态光学透明母带_1080p.zxv1` | 497.95 MB（RGBA16+PCM） | 62.73 MB | 1080p30 · 30 帧 · 16 位直通透明通道 ＋ PCM 音频 |
+| **工业锂电池 CT 三维体验卷**<br>`07_工业锂电池CT.z3` | 26.62 MB（UInt16） | 19.86 MB | 152 × 152 × 576 · 16 位工业 CT 三轴体验体数据 |
 
-- **Photoshop 2026（`ZXI.8bi 1.0.0` 宿主构建）**：同一张 `201.3 MP`（`12288 × 16384` RGB8 Display P3，632 B ICC 逐位一致）实拍图真机保存，`ZXI Fast` 用 **0.93 s**（`101.55 MB`，重开 **0.66 s**）、`ZXI Compact` 用 **1.01 s**（`101.53 MB`，重开 **0.66 s**），对比内置 `PNG-6` **13.78 s**（`179.44 MB`）与 `TIFF ZIP` **41.06 s**（`190.12 MB`）。多图层 `ZXIL High` 在五层 16 位工程上占 `513.5 KB`（对比 `PSD` `5.70 MB`，省 **91.0%**；`PSD` 保存 `95 ms` 快于 `ZXIL` `652 ms`），在 `8K` 七层 16 位工程上占 `218.49 MB`（对比 `PSD` `367.78 MB`，省 **40.6%**；`PSD` 保存 `5.83 s` 快于 `ZXIL High` `7.98 s`）。
-- **达芬奇 SDK 预载写出、AE 2025 与三维/摄影宿主（按验证动作分列）**：达芬奇 `1.0.0` 插件 SDK 预载 120 帧 4K 写出，`Edit 4:2:2` 用 **607.39 ms**（`197.6 fps`）、`Grade 4:4:4` 用 **902.75 ms**、16 位 `Straight Alpha` 用 **1,173.13 ms**（保留全透明像素下的隐藏 RGB）。After Effects 2025 真机通过 7 类样件（含 1080p 30 fps 60 帧透明样本与单条 24-bit 立体声 PCM）导入与渲染模板枚举；Blender 5.2/5.3 无头会话读齐 11 通道（历史预发布构建单读深度 `Z` 中位 **4.14 ms**，对比 OpenEXR ZIP `43.49 ms`）；Lightroom Classic 台架将未压缩相机 DNG 缩小 **78.6%**（逐字节还原；已压缩 DNG 默认保留全部感光值与元数据，体积 `+7.36%`，需原字节加 `--preserve-exact-container`）；Cinema 4D 2026 验证原生适配器往返。
-- **双语桌面套件、安全维护脚本与 ZX Studio 2.4**：`ZX Viewer`（历史预发布构建测得 201.3 MP D3D11 缩放帧中位 **0.38 ms**）与 `ZX Player` 默认隐藏左上角技术信息栏，按系统语言自动切换中英文。`v1.0.1` 升级了逐文件哈希卸载保护（保留独立安装与用户自添文件）、单装更新保态与失败重试，以及浏览器端 `ZX Studio 2.4`（新增 HDR 透明模式切换、JPEG sRGB 基准说明与异常状态重置）。
+### 4K 专业母带样片包（1.43 GB，可选下载）
 
-<a id="downloads"></a>
+为方便摄影、后期、三维渲染与科研用户直接拿全画幅真实母带验证极限压缩比与解码速度，我们在 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 单独提供了 `ZX-Codec-4K-Pro-Samples.zip`（1.43 GB / 1.33 GiB），内含 8 份覆盖 10K 星云、1.2 亿像素卫星、5 层 P3、14 通道 HDR、47MP RAW、4K 10 位动画片段、16 位直通透明母带（`07_Liquid_Glass_Alpha_1080p30.mov`）与胸部 CT 的专业测试母带：
 
-### 分包下载（`v1.0.1`）
+| 样片文件名 | 文件大小 | 内容与格式说明 |
+| :--- | ---: | :--- |
+| `01_Carina_10K.zxi` | 46.52 MiB | 10K 船底座星云高分辨图像（8 位 RGB，NASA/ESA/CSA/STScI CC BY 4.0） |
+| `02_Tokyo_Bay_120MP.zxi` | 178.14 MiB | 1.2 亿像素东京湾 Sentinel-2 遥感卫星原图（8 位 RGB） |
+| `03_Carina_5_Layers_P3.zxil` | 76.33 MiB | 5 层 16 位 Display P3 广色域高分辨分层设计稿 |
+| `04_The_Lone_Monk_14ch.zxf` | 149.93 MiB | *The Lone Monk* 14 通道 FP16 / FP32 光追多通道 HDR（Blender CC BY 4.0） |
+| `05_Leica_SL2_47MP.zxraw` | 49.68 MiB | 47MP 14 位全画幅未压缩源 RAW（支持一键逐字节导回脱敏原 DNG） |
+| `06_Cave_Lion_4K_24fps.zxv1` | 676.37 MiB | 4K 10 位 4:2:2 动画片段（*Cave Lion*，24 fps × 72 帧 ＋ 48 kHz 立体声 PCM） |
+| `07_Liquid_Glass_Alpha_1080p30.mov` | 119.96 MiB | 1080p30 60 帧 16 位直通透明母带（ZXV1 无损封装 `.mov` ＋ 24 位 PCM） |
+| `08_Chest_CT.z3` | 66.83 MiB | 389 层 16 位匿名胸部 CT 三维体数据（NIH/NCI IDC CC BY 4.0，仅供技术演示） |
 
-> 请对照 [`SHA256SUMS.txt`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt) 校验 SHA-256（当前 Windows 二进制未附 Authenticode 商业代码签名，macOS ARM64 为 ad-hoc 签名）。分软件安装说明见[验证指南](docs/TESTING.zh-CN.md)。
-
-| 适用软件 / 场景 | 组件 | 直接下载 | 说明 |
-| --- | --- | --- | --- |
-| Windows x64 一键总安装 | All-in-One Setup | [`zx-install-all-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-install-all-windows-x64.zip) | 自动识别本机兼容软件并安装插件、看图/播放器与安全更新卸载脚本。 |
-| **开箱演示样片包** | Showcase Samples | [`zx-showcase-samples.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-showcase-samples.zip) | 桌面查看器与创作软件插件的测试样片。 |
-| **Windows 看图与缩略图** | Desktop Suite 1.0.1 | [`zx-desktop-suite-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-desktop-suite-windows-x64.zip) | D3D11/D2D 中英双语看图器、每用户 WIC 缩略图与右键转换工具（ProRes 转换需 PATH 中装有含 prores_ks 的 FFmpeg）。 |
-| **Windows 独立视频播放器** | ZX Player 1.0.1 | [`zx-player-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-player-windows-x64.zip) | D3D11 显卡加速 .zxv1 / .mov 独立播放器（默认隐藏参数框，支持 16-bit Alpha）。 |
-| **QuickLook 空格一键预览** | QuickLook 1.0.1 | [`QuickLook.Plugin.ZX.qlplugin`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/QuickLook.Plugin.ZX.qlplugin) | QuickLook 运行时选中本文件按空格即可安装，支持高清预览与旋转 |
-| Adobe Photoshop（2023+） | ZXI.8bi 1.0.1 | [`photoshop-zxi-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/photoshop-zxi-windows-x64.zip) | 单层 ZXI、平面 FP32 ZXF2 与多图层 ZXIL 第三方读写插件。 |
-| DaVinci Resolve（18+） | ZXV1.dvcp 1.0.1 | [`davinci-resolve-zxv1-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/davinci-resolve-zxv1-windows-x64.zip) | 读取 ZX MOV，原生写出 Edit 4:2:2、Grade 4:4:4 与 16-bit Straight Alpha。 |
-| Blender（OIIO 独立包） | ZXF 1.0.1 | [`blender-zxf-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/blender-zxf-windows-x64.zip) | 多通道浮点 .zxf 合成器与图像读写组件（需匹配宿主 OIIO DLL 与 MSVC 运行库）。 |
-| **命令行工具与 C 开发包** | Core SDK 1.0.1 | [`zx-core-sdk-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-core-sdk-windows-x64.zip) | 六格式命令行工具、C/C++ ABI 库及 FFmpeg 8.0.1 桥接库（zxv1_capi / zx_ffhdr / zx-ffphoto 与三份头文件）。 |
-| **浏览器离线工作室** | ZX Studio | [`zx-studio-wasm-2.4.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-studio-wasm-2.4.zip) | 本地 WebAssembly 图像比对、像素放大镜、HDR 通道与图层预览 |
-| After Effects / Premiere Pro | MediaCore & AEIO 1.0.1 | [`adobe-video-zx-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/adobe-video-zx-windows-x64.zip) | 原生导入/导出 ZXV1（支持 16-bit 透明通道与 24-bit PCM 音轨）及 2 亿像素静图。 |
-| Lightroom Classic | ZX.lrplugin 1.0.1 | [`lightroom-zx-plugin.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/lightroom-zx-plugin.zip) | 色彩空间管理导出与 .zxraw <-> .dng 相机原片无损归档还原。 |
-| Cinema 4D（2025/2026） | C4D Adapter 1.0.1 | [`cinema4d-zx-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/cinema4d-zx-windows-x64.zip) | Windows 图像与多通道浮点读写插件。 |
-| ComfyUI | ComfyUI Nodes 1.0.1 | [`ComfyUI-ZX-Codec.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/ComfyUI-ZX-Codec.zip) | 8 个本地读写与公网按需读取节点（含多张批次保存与离线测试套件）。 |
-| Blender 4.2–5.3+ 扩展包 | Blender Extension 1.0.1 | [`zx_codec-1.0.1-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-windows-x64.zip) | 直接拖入或从磁盘安装；4.2+ 支持图像读写，5.2/5.3 支持合成器多通道。 |
-| 云端 A100 复现实验本 | Jupyter Notebook | [`ZX-A100-Industry-Benchmark-v1.ipynb`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/ZX-A100-Industry-Benchmark-v1.ipynb) | 搭配同版本 Linux x86-64 wheel 复现云端多模态基准。 |
-| Python Wheel · Windows x64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-win_amd64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-win_amd64.whl) | 预编译原生轮子（也可直接 pip install zx-codec==1.0.1）。 |
-| Python Wheel · Linux x86-64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-manylinux_2_28_x86_64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-manylinux_2_28_x86_64.whl) | 预编译原生轮子（也可直接 pip install zx-codec==1.0.1）。 |
-| Python Wheel · Linux ARM64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-manylinux_2_28_aarch64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-manylinux_2_28_aarch64.whl) | 预编译原生轮子（也可直接 pip install zx-codec==1.0.1）。 |
-| Python Wheel · macOS ARM64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-macosx_11_0_arm64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-macosx_11_0_arm64.whl) | 预编译原生轮子（也可直接 pip install zx-codec==1.0.1）。 |
-| 完整性校验表 | SHA-256 | [`SHA256SUMS.txt`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt) | 全部 26 件二进制包与附件的 SHA-256 摘要。 |
-
-<details>
-<summary>包管理器与扩展源元数据附件（WinGet / Scoop / Blender 索引，共 6 份）</summary>
-
-[`7owel.ZXCodec.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.yaml) · [`7owel.ZXCodec.installer.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.installer.yaml) · [`7owel.ZXCodec.locale.en-US.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.locale.en-US.yaml) · [`7owel.ZXCodec.locale.zh-CN.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.locale.zh-CN.yaml) · [`zx-codec.scoop.json`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-codec.scoop.json) · [`blender-extensions-index.json`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/blender-extensions-index.json)
-
-</details>
+**独立全尺寸工业 CT 单文件（可选下载）**：如需直接体验完整分辨率工业三维体数据，可在 [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) 单独下载 `ZX-Codec-Battery-CT-Full.z3`（**1.78 GiB / 1.91 GB**，完整 `1,152 × 1,142 × 1,142` 16 位原始分辨率，数据源 Zenodo `17010124` CC BY 4.0，低于 GitHub 2 GiB 单文件上限），在内置看图器中双击即可体验约 0.4 秒快开与毫秒级三轴正交切面。
 
 ---
 
-## 开放许可、适用边界与运行环境
+## 后续开发计划
 
-- **许可结构（Open-Core）**：双语格式规范、测试向量、跨平台 C++20 条带参考实现（[`reference/zxi-strip`](reference/zxi-strip/README.zh-CN.md)）、FFmpeg 8.0.1 补丁（[`reference/ffmpeg`](reference/ffmpeg/README.zh-CN.md)）及公开脚本采用 **[Apache-2.0](LICENSE)** 许可；四平台 Python 轮子与全部桌面/创作插件以闭源二进制形式免费提供下载与使用，详细二进制、样片与第三方许可条款见[分发与第三方许可](docs/distribution.zh-CN.md)。
-- **工程与分发边界**：Photoshop 多图层 `ZXIL` 无损保留栅格像素、两级图层组、显隐偏移与 23 种混合模式，含可编辑文字层、蒙版、调整图层或智能对象的活工程请继续保存 `.psd` / `.psb`；无损全帧内视频相比有损 AV1/MP4 占用更多磁盘，面向高精度后期合成与模型训练。
-- 四个平台/架构组合的封存原生库（1.0.1 轮子逐字节沿用同一原生库，仅更新打包元数据与说明）已在发布前私有 GitHub 托管云机验收批次（非公仓公开链接）全部实装通过：macos-15（Apple M2 Pro，38 过 / 2 跳过 CUDA）、ubuntu-24.04-arm（Arm Neoverse-N2，38 过 / 2 跳过）、ubuntu-latest（AMD EPYC 7763，38 过 / 2 跳过）及 windows-latest（Intel Xeon Platinum 8573C，37 过 / 3 跳过含 fork），四端均通过四进程并发解码，两台 x64 同时通过基础指令集回退模式。公仓 `.github/workflows/verify-wheels.yml` 在正式 Release 发布或手动触发时于对应四端自动复验。
-- Photoshop 2026（27.4）、After Effects 2025（7 类导入与模板枚举）、DaVinci Resolve 21.2（SDK 预载写出与 MOV 导入）、Blender 5.2/5.3（无头多通道读取）、Windows Viewer/Player 及右键菜单均已在 Windows 11 完成验证。Premiere Pro / Media Encoder 共用同一套已过 50 轮加载压力测试的 MediaCore 插件；Lightroom Classic（ZX.lrplugin）通过测试台架完成四色域 8/16 位像素与相机 DNG 核验（6.29 MB 未压缩 DNG 缩至 1.35 MB 省 78.6%、1,258 万感光值一致；11.90 MB 已压缩 DNG 归档 12.78 MB）；Cinema 4D 2026 通过原生适配器 RGBA8/16 与 8 通道 FP32 往返测试（受限于本机无商业许可证未做 GUI 内点击）。所有宿主插件均为非官方第三方社区实现。
-- 全部训练排名仅计逐步 Loss 完全一致的路径。详见[完整实测数据](docs/BENCHMARKS.zh-CN.md)与[《技术白皮书》](docs/TECHNICAL_REPORT.zh-CN.md)。
+- **macOS 原生桌面与插件套件**：推进 macOS 原生看图器、播放器与主流创作软件插件
+- **Linux 桌面与命令行工具**：完善 Linux 桌面端与批处理工具链，扩展 ARM64 预编译包
+- **OpenImageIO（OIIO）独立读取插件**：接入影视后期与渲染管线的多通道浮点和高位深流程
+- **多模态 AI 训练数据加载器**：完善面向高分辨图像、三维体数据与多视角视频的零拷贝 PyTorch 读取接口
+- **下一代压缩算法研究**：继续研发更高压缩率的帧内、帧间与视觉无损编码方法
 
-<details>
-<summary>硬件要求、测试环境与文档索引</summary>
+---
 
-- **运行环境**：Windows 10 / 11 x64（桌面套件优先使用原生 Direct3D 11，兼容 NVIDIA / AMD / Intel 核显并支持无显卡 CPU 回退）；Python 包支持 Python 3.10+ 与 NumPy 1.24+。
-- **测试平台说明**：Windows 11 x64（AMD Ryzen 9 9950X3D，16 核 32 线程，NVIDIA GeForce RTX 5080）；命令行 ProRes 对照项为同机纯 CPU `FFmpeg prores_ks` 软件编解码，不代表配备硬件媒体引擎的 Apple Silicon 耗时。
-- **仓库导航**：[技术白皮书](docs/TECHNICAL_REPORT.zh-CN.md) · [完整实测数据](docs/BENCHMARKS.zh-CN.md) · [安装与验证指南](docs/TESTING.zh-CN.md) · [格式规范与参考源码](docs/public-updates.zh-CN.md) · [分发与第三方许可](docs/distribution.zh-CN.md) · [路线图](ROADMAP.md) · [版本记录](CHANGELOG.md) · [问题反馈](https://github.com/7owel/ZX-Codec/issues)
+## 相关项目与参考链接
 
-</details>
+以下开源项目、行业标准、创作宿主软件与公开数据源在基准对照、生态集成或样片构建中被引用，特此致谢并附上官方主页：
+
+**编解码与格式标准**
+
+- [OpenEXR](https://openexr.com/) — Academy Software Foundation 高动态范围多通道浮点图像标准
+- [OpenJPH](https://github.com/aous72/OpenJPH) — HTJ2K（High-Throughput JPEG 2000）开源高速实现
+- [JPEG XL (`libjxl`)](https://github.com/libjxl/libjxl) — JPEG XL 图像编解码器官方参考实现
+- [FFmpeg / FFV1](https://ffmpeg.org/) — 开源多媒体处理框架与 FFV1 无损视频编码器
+- [Zarr](https://zarr.dev/) — 面向科学计算与三维体数据的分块压缩多维数组格式
+- [Blosc2](https://www.blosc.org/) — 高性能分块数据元压缩引擎（配合 [Zstandard](https://github.com/facebook/zstd) 与 [LZ4](https://github.com/lz4/lz4)）
+- [CharLS (JPEG-LS)](https://github.com/team-charls/charls) — JPEG-LS 无损与近无损图像编码参考实现
+- [OpenJPEG (JPEG 2000)](https://www.openjpeg.org/) — 开源 JPEG 2000 编解码库
+- [LibTIFF](https://libtiff.gitlab.io/libtiff/) — TIFF 图像格式标准参考库
+- [libpng](https://github.com/pnggroup/libpng) — PNG 无损图像格式官方参考库
+- [WebP (`libwebp`)](https://developers.google.com/speed/webp) — Web 图像与动图编码库
+- [Adobe DNG](https://helpx.adobe.com/camera-raw/digital-negative.html) — 开放的数码相机 RAW 归档规范
+- [NIfTI](https://nifti.nimh.nih.gov/) — 医学与神经影像三维体数据开放格式
+- [OpenImageIO (OIIO)](https://github.com/AcademySoftwareFoundation/OpenImageIO) — 影视后期与视觉特效标准图像读写库
+
+**AI、科学计算与桌面生态**
+
+- [PyTorch](https://pytorch.org/) — 开源深度学习与张量计算框架
+- [NumPy](https://numpy.org/) — Python 科学计算基础多维数组库
+- [PyAV](https://pyav.basswood-io.com/) — FFmpeg 的 Pythonic 绑定库
+- [napari](https://napari.org/) — Python 多维科学图像与三维体数据检视器
+- [ComfyUI](https://github.com/comfyanonymous/ComfyUI) — 节点式生成影像工作流引擎
+- [QuickLook](https://github.com/QL-Win/QuickLook) — Windows 空格键即时文件预览工具
+- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) — 面向 AI Agent 的开放本地上下文协议
+
+**支持接入的创作宿主软件**
+
+- [Adobe Photoshop](https://www.adobe.com/products/photoshop.html) · [Adobe Premiere Pro](https://www.adobe.com/products/premiere.html) · [Adobe After Effects](https://www.adobe.com/products/aftereffects.html) · [Adobe Media Encoder](https://www.adobe.com/products/media-encoder.html)
+- [DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) · [Blender](https://www.blender.org/) · [Cinema 4D](https://www.maxon.net/en/cinema-4d)
+
+**公开样片与基准数据源**
+
+- [NASA / ESA Webb (`weic2205a`)](https://esawebb.org/images/weic2205a/) — 船底座星云 10K 与 4K 高分辨图像（CC BY 4.0）
+- [Poly Haven](https://polyhaven.com/) — 16K `autoshop_01` 与 8K `studio_small_09` 浮点 HDRI 实测母带（CC0 1.0）
+- [Blender Demo Files & Open Movies](https://www.blender.org/download/demo-files/) — *The Lone Monk* 多通道 HDR 与 *Cave Lion* 4K 10 位动画片段（CC BY 4.0）
+- [Copernicus Sentinel-2](https://dataspace.copernicus.eu/) — 1.2 亿像素东京湾遥感卫星原图
+- [raw.pixls.us](https://raw.pixls.us/) — 徕卡 SL2 47MP 及多品牌公开相机 DNG 原片库（CC0 1.0）
+- [The Cancer Imaging Archive (TCIA)](https://www.cancerimagingarchive.net/) 与 [NIH/NCI IDC](https://portal.imaging.datacommons.cancer.gov/) — 公开匿名临床 CT / MRI 三维体数据（CC BY 4.0）
+- [Battery Imaging Library / Zenodo](https://doi.org/10.5281/zenodo.17010124) — `Li_Fe_S2` 工业锂电池三维 CT 体数据（CC BY 4.0）
+
+---
+
+*完整分档汇总表、四盘冷读矩阵、硬件测试环境、全部发行包 SHA-256 校验值与样片版权署名请参阅：*  
+[格式规范](docs/specs/) · [完整基准与方法论](docs/benchmarks.md) · [GitHub Releases v2.0.0（含全部 SHA-256 校验值）](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) · [许可协议与离线导出](docs/licensing-and-exit.md) · [样片来源与开源署名](CREDITS.md) · 商业授权与 OEM 合作：[business@zxcodec.com](mailto:business@zxcodec.com)

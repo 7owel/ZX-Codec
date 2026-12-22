@@ -1,204 +1,339 @@
-<div align="center">
-  <img src="assets/zx-codec-mark.svg" alt="ZX-Codec" width="80" />
-  <h1>ZX-Codec 1.0</h1>
-  <p>All-intra image and video engine for PyTorch multimodal/robotics training and high-resolution creative workflows (lossless stills/HDR/RAW/16-bit Alpha plus near-lossless grading profiles).</p>
-  <p>
-    <a href="README.zh-CN.md"><strong>简体中文</strong></a> ·
-    <a href="#quick-install"><strong>Quick Install</strong></a> ·
-    <a href="#overview">Benchmark Summary</a> ·
-    <a href="#python">Python &amp; PyTorch</a> ·
-    <a href="#creator">Creative Plug-ins &amp; Desktop</a> ·
-    <a href="#downloads">Downloads</a> ·
-    <a href="https://7owel.github.io/ZX-Codec/demo/">Browser Demo (ZX Studio 2.4)</a> ·
-    <a href="docs/TECHNICAL_REPORT.md">Technical Report</a> ·
-    <a href="docs/BENCHMARKS.md">Full Benchmarks</a>
-  </p>
-  <p>
-    <a href="https://github.com/7owel/ZX-Codec/releases/tag/v1.0.1"><img src="https://img.shields.io/badge/Release-v1.0.1-2EA043?style=flat&logo=github&logoColor=white&labelColor=334155" alt="GitHub Release v1.0.1" /></a>
-    <a href="https://pypi.org/project/zx-codec/1.0.1/"><img src="https://img.shields.io/badge/PyPI-zx--codec_1.0.1-006DAD?style=flat&logo=pypi&logoColor=white&labelColor=334155" alt="PyPI zx-codec 1.0.1" /></a>
-    <a href="#python"><img src="https://img.shields.io/badge/Platforms-Win_%7C_Linux_x64_%7C_ARM64_%7C_macOS-0284C7?style=flat&logo=python&logoColor=white&labelColor=334155" alt="4-Platform Wheels (x86-64 + ARM64)" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/Specs_%26_Ref-Apache_2.0-D97706?style=flat&logo=apache&logoColor=white&labelColor=334155" alt="Apache-2.0" /></a>
-    <a href="https://7owel.github.io/ZX-Codec/demo/"><img src="https://img.shields.io/badge/WebAssembly-ZX_Studio_2.4-654FF0?style=flat&logo=webassembly&logoColor=white&labelColor=334155" alt="ZX Studio 2.4" /></a>
-  </p>
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/brand/zx-mark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/brand/zx-mark-light.svg">
+    <img src="assets/v10/brand/zx-mark-dark.svg" alt="ZX-Codec official mark" width="76" height="76">
+  </picture>
+</p>
 
-> **Scope & third-party plug-in notice:** ZX-Codec provides **lossless image, multichannel float HDR, camera RAW, and 16-bit Straight Alpha working formats** (`ZXI`, `ZXIL`, `ZXF2`, `ZX-RAW`, `ZXV1` lossless/Straight16) plus near-lossless all-intra grading (`Grade444`) and lossy `ZX-Photo` desktop previews for local workstations and GPU training clusters. It does not replace lossy web delivery formats such as JPEG, WebP, or AVIF. All host plug-ins below (Photoshop, After Effects, Premiere Pro, Media Encoder, Lightroom Classic, DaVinci Resolve, Blender, Cinema 4D, and ComfyUI) are **unofficial third-party community plug-ins** built against public SDKs and OpenImageIO, with no affiliation or endorsement from Adobe, Blackmagic Design, Blender Foundation, or Maxon.
+<h1 align="center">ZX-Codec v2.0.0</h1>
 
----
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/specs/">Format Specs</a> ·
+  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0">Releases</a> ·
+  <a href="docs/benchmarks.md">Full Benchmarks</a> ·
+  <a href="docs/licensing-and-exit.md">License &amp; Offline Export</a>
+</p>
 
-<a id="quick-install"></a>
+<p align="center" class="zx-badges-row">
+  <a href="https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0"><img src="assets/v10/badges/release-v200-en.svg" alt="Release v2.0.0" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml"><img src="assets/v10/badges/ci-en.svg" alt="Cross-Platform CI: Win / Linux / macOS" height="20"></a>
+  <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="assets/v10/badges/fuzz-en.svg" alt="Scheduled Fuzzing: C99 Reference · ASan/UBSan" height="20"></a>
+  <a href="docs/licensing-and-exit.md"><img src="assets/v10/badges/license-en.svg" alt="Specs and C99 Reference Apache-2.0" height="20"></a>
+</p>
 
-## Quick Install (`v1.0.1`)
+**Offline lossless codec family and desktop suite for high-bit-depth imaging, straight-alpha video, and 3D volumes.**
 
-**Option A · Paste into Claude Code, Cursor, Codex, Antigravity, or any local coding agent (recommended — auto-detects your installed creative apps):**
+ZX-Codec delivers fully local, bit-exact lossless formats for high-resolution stills, 16-bit multi-layer artwork, camera RAW, standard and 16-bit straight-alpha video, 32-bit float HDR, and industrial/medical 3D scans. Every channel round-trips identically (including hidden RGB beneath fully transparent pixels), backed by a Windows desktop suite, 7 native creative plug-ins, a Python SDK, and a zero-install 6-format standalone offline exporter for Windows and Linux.
+
+- **84.7 ms** 16K 32-bit float HDRI decode — **2.83×** faster than OpenEXR PIZ and 5.8% smaller
+- **334.2 ms** 4K 16-bit straight-alpha video decode — **6.13×** faster than FFV1 while preserving zero-alpha RGB bits
+- **Single-file 3D volumetric slicing**: packing a 3.01 GB industrial CT into one 1.91 GB `.z3` gives a PCIe 5.0 coronal slice cold read in **29.3 ms P50** (**26.4×** faster than TIFF stacks, **4.4×–4.7×** faster than Zarr 3) at **28.95 MiB** peak streaming encode RAM, and the same 3D-tiled format supports fast slicing on clinical volumes without full-volume decompression
+- **0 crashes** across **24.08 billion** public C99 reference fuzz runs and **36.71 million** proprietary SIMD fuzz runs
+
+Download `ZX-Codec-Setup-2.0.0-win-x64.exe` from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0), or paste the prompt below into your AI Agent tool (Antigravity, Claude Code, Codex, etc.) to download, verify, and configure automatically:
 
 ```text
-Install ZX-Codec v1.0.1 on this Windows x64 machine. Browse https://github.com/7owel/ZX-Codec/releases/tag/v1.0.1 and download https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-install-all-windows-x64.zip and https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt, then verify the matching SHA-256 entry before extracting. Run Install-ZX-All.cmd -Plan first to detect compatible Photoshop, Premiere Pro, After Effects, Lightroom Classic, Cinema 4D, DaVinci Resolve, Blender, QuickLook, and Python installations. Ask me to close any running host apps before continuing. Then run Install-ZX-All.cmd -WithShowcase -ChooseDefaults to install applicable components, register ZX Viewer and ZX Player, and download verified samples. Report what was installed and where samples are stored. Leave Windows elevation prompts, existing default-app changes, and the final QuickLook step for my confirmation.
-```
-
-**Option B · One-line Python / PyTorch prebuilt wheel (4 platform/architecture targets: Windows x64 / Linux x86-64 / Linux ARM64 / macOS Apple Silicon):**
-
-```sh
-pip install zx-codec==1.0.1
-```
-
-**Option C · Windows All-in-One ZIP or single-line PowerShell setup:**
-Download [`zx-install-all-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-install-all-windows-x64.zip) (verify against [`SHA256SUMS.txt`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt), extract, and run **`Install-ZX-All.cmd`**; includes `Update-ZX.cmd` and `Uninstall-ZX-All.cmd`), or close running host apps and run in PowerShell (automatically removes its temporary folder when finished):
-
-```powershell
-$ErrorActionPreference='Stop'; $zxBase='https://github.com/7owel/ZX-Codec/releases/download/v1.0.1'; $zxName='zx-install-all-windows-x64.zip'; $zxWork=Join-Path ([IO.Path]::GetTempPath()) ('zx-v1.0.1-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $zxWork | Out-Null; try { $zxManifest=Join-Path $zxWork 'SHA256SUMS.txt'; $zxZip=Join-Path $zxWork $zxName; Invoke-WebRequest -UseBasicParsing "$zxBase/SHA256SUMS.txt" -OutFile $zxManifest; Invoke-WebRequest -UseBasicParsing "$zxBase/$zxName" -OutFile $zxZip; $zxPattern='^([0-9A-Fa-f]{64})\s+\*?'+[regex]::Escape($zxName)+'$'; $zxLines=@(Get-Content -LiteralPath $zxManifest | Where-Object { $_ -match $zxPattern }); if ($zxLines.Count -ne 1 -or (Get-FileHash -LiteralPath $zxZip -Algorithm SHA256).Hash -ine ($zxLines[0] -split '\s+',2)[0]) { throw 'Setup ZIP checksum verification failed.' }; $zxSetup=Join-Path $zxWork 'setup'; Expand-Archive -LiteralPath $zxZip -DestinationPath $zxSetup; & (Join-Path $zxSetup 'Install-ZX-All.cmd') -WithShowcase; if ($LASTEXITCODE -ne 0) { throw 'Setup reported an incomplete step.' } } finally { if (Test-Path -LiteralPath $zxWork) { Remove-Item -LiteralPath $zxWork -Recurse -Force -ErrorAction SilentlyContinue } }
+Analyze https://github.com/7owel/ZX-Codec and help me install and configure ZX-Codec v2.0.0.
 ```
 
 ---
 
-<a id="overview"></a>
+## Desktop Suite & 7 Official Creative Plug-ins
 
-## Benchmark Summary
+Once installed, ZX files behave like native media across Windows. Explorer renders thumbnails and bit-depth metadata directly, context menus open the viewer or player, and QuickLook previews files on spacebar. The viewer inspects 1:1 pixels, toggles 16-bit Display P3 layers, inspects 10-channel float32 HDR, adjusts 47MP RAW exposure (with one-click byte-exact DNG recovery on uncompressed source DNGs such as the bundled Leica SL2 sample), and scrolls smoothly through 3D CT orthogonal slices.
 
-Sealed native libraries for all four platform/architecture targets (`pip install zx-codec==1.0.1`) passed multi-process decoding and x64 baseline-dispatch checks in pre-release private hosted validation on **Apple M2 Pro**, **Arm Neoverse-N2**, **AMD EPYC 7763**, and **Intel Xeon Platinum 8573C** (and run publicly via `.github/workflows/verify-wheels.yml` on release). Every training comparison below verified identical stepwise losses across loaders; build versions and caveats are stated per row.
+<p align="center">
+  <img src="assets/v10/demo1-desktop-all-formats-en.webp" alt="ZX-Codec desktop ecosystem showing high-res stills, 5-layer Display P3, float32 HDR, 47MP RAW, 16-bit alpha video, and 3D CT three-axis browsing" width="100%">
+</p>
 
-| Workload, Hardware & Measured Build | ZX-Codec | Listed Baselines | Measured Comparison |
-| :--- | :--- | :--- | :--- |
-| **Cloud A100-40GB** · 4K 11-ch Depth+Normal crops, 8T *(historical `0.6.0` wheel)* | `ZXF2` **345.1 crops/s** (`1T: 99.2`) | EXR ZIP `35.0` · Zstd `112.5` · `1T NPY 869.2` | **9.9× vs ZIP · 3.1× vs Zstd** *(1T NPY faster)* |
-| **Cloud A100-40GB** · 2-cam synthetic 4K training, 100 steps *(historical `0.6.0` wheel)* | `ZXV1` **11.50 steps/s** | Host-routed NVDEC `1.05` · PyAV 4T `0.44` steps/s | **10.9× vs NVDEC · 26.4× vs PyAV 4T** |
-| **Live TLS 1.3 HTTP 206** · GitHub CDN `ZXF2 v2` companion *(`1.0.0`, 2 URL API calls + 4 GETs)* | Depth Z **128.9 KB** · 4-ch `677.8 KB` | Full `ZXF2` `1.34 MB` (`425,984` / `1,703,936` FP32) | **-90.4% bytes for Depth Z (bit-exact)** |
-| **Live TLS 1.3 HTTP 206** · Hugging Face robot MP4 *(`0.8.0`, probe + 4 slices)* | `262.1 KB` (`2.72 s` strict) | Full MP4 `5.22 MB` (`2.17 s` single GET) | **-94.98% payload** *(full GET faster on small file)* |
-| **Local RTX 5080 (ViT-B/16)** · 4K 11-ch 3D float, 48 steps *(`1.0.0` runtime)* | `ZXF2` **83.62 ms/step** (`171.6 MB`) | Native EXR `188.29 ms` (`681.2 MB`) · Zarr `365.05 ms` · WebDataset* `567.58 ms` | **2.25× EXR · 4.37× Zarr · 6.79× WebDataset\*** |
-| **Local RTX 5080 (ViT-B/16)** · 201.3 MP `8×512²` crops, 64 steps *(`1.0.0` runtime)* | `Fast` **54.88** · `Compact` **59.90 ms/step** (`152.8 MB`) | `tifffile` `60.56` · C `libtiff` `63.38` · PNG `2,199.6 ms` | **Ahead of `libtiff` (40.1× PNG) · `Compact` -45.2%** |
-| **Local RTX 5080 (Physical ALOHA)** · 4-cam `640×480`, 2,800f, 525 steps *(`1.0.0` runtime)* | Seek **0.88 ms** · Train **33.25 s** | HEVC PyAV `2.75 ms / 32.59 s` · AV1 `1.68 ms / 32.23 s` · NVDEC `38.48 ms / 109.75 s` | **1.9×–43.8× seek · 3.30× train vs NVDEC** |
-| **Local RTX 5080 (3-View Synthetic 4K)** · 120f/view pan, 48 steps *(`1.0.0` runtime)* | `ZXV1` **98.58 ms/step** (`121.7 cam-fps`) | PyAV GOP1 `636.98 ms/step` · Host-routed NVDEC `1,696.78 ms/step` | **6.46× vs PyAV · 17.21× vs host NVDEC** |
-| **Photoshop 2026 (3rd-party `ZXI.8bi`)** · 201.3 MP P3 flat photo *(`1.0.0` host build)* | `ZXI Fast` **0.93 s** save · **0.66 s** open (`101.55 MB`) | PNG-6 `13.78 s` (`179.4 MB`) · TIFF ZIP `41.06 s` (`190.1 MB`) | **14.8×–44.2× faster save · -43.4% to -46.6%** |
-| **Resolve SDK / Blender / Lightroom (3rd-party)** · separate verified scopes | Resolve SDK 4K 120f **0.61–1.17 s** · Blender Z **4.14 ms** *(pre-1.0)* | EXR ZIP `43.49 ms` · Uncompressed DNG `6.29 MB` -> `1.35 MB` | **197.6 fps SDK write · 10.5× Z · -78.6% raw** |
+### Windows Installer Components & 7 Official Host Plug-ins
 
-*\*WebDataset HDR step writes, reads, and deletes a temporary EXR file per step. `1.0.1` Python wheels reuse the byte-identical `1.0.0` native libraries. Full conditions and unfavorable cases are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).*
+| Component | Supported Workflows & Formats | Platform |
+| :--- | :--- | :---: |
+| **Windows Thumbnails & Properties** | Native thumbnails and bit-depth metadata for `.zxi` / `.zxil` / `.zxf` / `.zxraw` / `.zxv1` | Windows x64 |
+| **Context Menu & QuickLook** | One-click open in Viewer or Player (including `.mov`), instant spacebar preview | Windows x64 |
+| **ZX-Codec Viewer** | Stills, multi-layer P3, float32 HDR, 47MP RAW (1-click byte-exact DNG export on uncompressed sources), 3D CT slices | Windows x64 |
+| **ZX-Codec Player** | Standard and 16-bit straight-alpha video with checkerboard view and lossless `.mov` rewrap | Windows x64 |
+| **Adobe Photoshop (2023+)** | Native read/write for `.zxi`, multi-layer `.zxil`, and float32 `.zxf` preserving 16-bit gamut | Windows x64 |
+| **DaVinci Resolve (v18+)** | Import lossless rewrapped `.mov` and export ZXV1 16-bit straight-alpha masters | Windows x64 |
+| **Premiere Pro / After Effects / Media Encoder** | 3 Adobe video hosts reading and writing `.zxv1` and `.mov` lossless alpha without image sequences | Windows x64 |
+| **Blender (4.2–5.x)** | Imports Beauty pass while preserving remaining channels in the source `.zxf`, exports multi-channel float32 `.zxf` renders | Windows x64 |
+| **Cinema 4D (2025+)** | Native `.zxi` and multi-channel float32 `.zxf` texture and render I/O | Windows x64 |
 
-> **Technical Report & Interactive Demos:** [ZX Codec 1.0 Technical Report (English PDF)](docs/ZX-Codec-1.0-Technical-Report.pdf) · [Web Edition](https://7owel.github.io/ZX-Codec/report/) · [Chinese PDF Edition](docs/ZX-Codec-1.0-Technical-Report.zh-CN.pdf) · [Open ZX Studio 2.4](https://7owel.github.io/ZX-Codec/demo/) · [Photoshop 201.3 MP Save Timing Replay](https://7owel.github.io/ZX-Codec/demo/photoshop-201mp.en.html)
+The installer auto-detects all 7 creative apps (Photoshop, DaVinci Resolve, Premiere Pro, After Effects, Media Encoder, Blender, Cinema 4D) plus QuickLook for single-pass setup. **Why lossless `.mov` rewrapping exists**: Premiere Pro and After Effects import `.zxv1` natively. DaVinci Resolve restricts custom video file extensions, so the ZX-Codec Player top toolbar offers one-click lossless rewrapping to `.mov` (no re-encoding, zero quality loss) for direct Resolve import.
+
+**Standalone Developer & Community Ecosystem** (not bundled in the Windows desktop installer, installed separately as needed):
+
+- **Python SDK (`zxcodec`)** — Supports **Windows x64 / Linux x86-64** with multi-core APIs for arrays, layers, float32 HDR, camera RAW, 3D volumes, and video
+- **ComfyUI Nodes (`ComfyUI-ZX-Codec`)** — Standalone open-source custom nodes in the repository, copy into `ComfyUI/custom_nodes/` alongside the Python SDK for lossless image, layer, HDR, and video workflows with no external CLI binary required. Both `ZXSaveImage` (16-bit `.zxi`) and `ZXSaveResolveVideo` (default `straight_16_rgba` 16-bit `gbrap16le` `.zxv1` / `.mov`, plus 8-bit and 10-bit profiles) preserve RGB beneath `alpha == 0`. On RTX 5080, exports run **34.5×–56.0× faster** than 16-bit PNG sequences (SeedVR2 `40.5×–56.0×`, Wan 2.1 Alpha `34.5×`, see [docs/benchmarks.md](docs/benchmarks.md)) without default WebP transparent-pixel RGB loss
+
+<p align="center">
+  <img src="assets/v10/demo2-installer-7hosts-en.webp" alt="ZX-Codec installer detecting 7 creative apps alongside desktop multi-format workflows" width="100%">
+</p>
 
 ---
 
-<a id="python"></a>
+## Multi-Dataset Benchmarks
 
-## Python & PyTorch Data Engine
+Measured in one uninterrupted single-pass idle-host benchmark on AMD Ryzen 9 9950X3D (Windows 11), reporting three-run medians. Full hardware specs, background telemetry, and secondary presets are documented in [docs/benchmarks.md](docs/benchmarks.md).
 
-Prebuilt native C++20 wheels are available for **Windows x64, Linux x86-64, Linux ARM64, and macOS Apple Silicon** (4 platform/architecture targets across x86-64 and ARM64) with zero static TLS conflicts, decoding directly into aligned NumPy arrays and PyTorch CPU/pinned tensors:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/pareto-hdr-master-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/pareto-hdr-master-en-light.svg">
+    <img src="assets/v10/pareto-hdr-master-en-dark.svg" alt="16K float32 HDRI focused high-compression Pareto chart and multi-dataset summary" width="100%">
+  </picture>
+</p>
 
-```sh
-pip install zx-codec==1.0.1
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/pareto-video-clinical-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/pareto-video-clinical-en-light.svg">
+    <img src="assets/v10/pareto-video-clinical-en-dark.svg" alt="4K 16-bit alpha video and 4-volume clinical 3D CT/MRI mathematical-lossless Pareto charts" width="100%">
+  </picture>
+</p>
+
+| Workload | Raw Size | ZX-Codec Lossless | Key Baseline | Key Delta |
+| :--- | ---: | :--- | :--- | :--- |
+| **16K Float32 HDRI** | 1,610.6 MB | ZXF Compact: **288.4 MB**<br>Decode **84.7 ms** | OpenEXR PIZ: 306.2 MB<br>Decode 239.7 ms | 5.8% smaller, **2.83×** faster decode |
+| **8K Float32 HDRI** | 402.7 MB | ZXF Compact: **66.8 MB**<br>Decode **22.9 ms** | OpenEXR PIZ: 69.8 MB<br>Decode 55.9 ms | 4.3% smaller, **2.44×** faster decode |
+| **4K 16‑Bit Alpha Video (30f)** | 1,990.7 MB | ZXV1 Native: **261.7 MB**<br>Decode **334.2 ms** | FFV1 v3 MKV: 228.6 MB<br>Decode 2,049.6 ms | **6.13×** faster decode, 3.31× faster encode (FFV1 is 12.7% smaller) |
+| **5‑Layer 4K Display P3 (16‑bit)** | 331.8 MB | ZXIL Compact: **21.1 MB**<br>Decode **44.3 ms** | 5× PNG16: 32.6 MB<br>Decode 385.8 ms | 35% smaller, **8.7×** faster decode than PNG16 |
+| **19 Multi‑Brand Camera DNGs** | 832.3 MB | ZXRAW Compact: **474.0 MB**<br>Encode **10.0 s** | libjxl e7 (4‑plane): 477.6 MB<br>Encode 33.8 s | **43.0%** smaller than source DNG, smaller & **3.37×** faster encode than JXL e7 |
+| **3,693 16‑Bit Clinical Slices (4 Volumes)** | 2,149.2 MB | ZXV3D B48 (48³ 3D tiles): **520.4 MB**<br>Decode **557.5 ms** | Zarr3: 637.6 MB (1,032 ms)<br>JPEG‑LS: 493.0 MB (1,061.8 ms) | Single file 18.4% smaller than Zarr & 27.5% smaller than NIfTI, **1.90×** faster full decode than JPEG‑LS & **10.89×** vs JPEG 2000 (NIfTI requires 4,542 ms full decode) |
+| **10K 8‑Bit Nebula Still** | 173.7 MB | ZXI Fast: **50.0 MB**<br>Decode **32.8 ms** | TIFF Zstd: 113.3 MB (65.1 ms)<br>libjxl e7: 41.3 MB (343.5 ms) | Matches uncompressed TIFF (32.4 ms), **2.0×** vs TIFF Zstd |
+
+*Note: Desktop host is AMD Ryzen 9 9950X3D (16C/32T), 32 GB RAM, Windows 11 (1.3%–2.0% background CPU), and video rows compare strictly mathematical bit-exact lossless codecs. The 19 multi-brand camera DNG suite includes original captures plus public Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and Blackmagic (BMPCC) DNGs: default ZXRAW preserves 19/19 bit-exact sensor arrays, 5/19 byte-exact uncompressed source DNGs, and 5,175 MiB/s Fast Python reads, while `ExactNoExpand` (the non-expanding archival mode corresponding to offline benchmark CLI `--compact --preserve-exact-container --no-expand`, standalone `zxraw.exe` is not distributed in the 7 public release assets) preserves 19/19 full-file DNG SHA-256 parity by retaining pre-compressed source DNG files verbatim (`originalRetained=true`) without writing an expanded copy.*
+
+---
+
+## Cloud A100 GPU DataLoader Benchmarks (Real 10K Nebula + 4K 10-Bit Animation Clip)
+
+High-resolution vision and video training can lose storage efficiency or stall cloud GPUs on CPU decompression. On an independent Linux NVIDIA A100-SXM4-40GB (12 vCPU) cloud node using our prebuilt Linux x86-64 `.whl` (compatible with Ubuntu 20.04+ and mainstream distributions), we ran **PyTorch `ConvNeXt-Large` (BF16 + TF32) DataLoader benchmarks** on a real 10K Webb Carina Nebula image (against 8-worker native directory `Zarr 3.4.2 LocalStore`) and a real 4K 10-bit 4:2:2 animation clip (*Cave Lion*, CC BY 4.0) covering both All-Intra (`keyint=1`) and standard GOP (`keyint=24`) random seeks:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/gpu-training-dual-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/gpu-training-dual-en-light.svg">
+    <img src="assets/v10/gpu-training-dual-en-dark.svg" alt="NVIDIA A100 cloud GPU DataLoader benchmarks on real 10K Carina Nebula crops and real 4K 10-bit 4:2:2 animation clip (Cave Lion) All-Intra and GOP random seek" width="100%">
+  </picture>
+</p>
+
+| Workload | Backend | Size / Files | Throughput | GPU (Mean/Med) | Outcome |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| **10K Nebula**<br>A100 · 512 crops | **ZXIL v2.0.0**<br>`tile=512` · 8T | **48.48 MB**<br>**1 file** (3.58×) | **572.18 /s** (CPU)<br>**125.93 /s** (E2E) | **100.0% / 100.0%**<br>**98.4%** of ceiling | **-46.3%** / **1.63×** vs Zstd3<br>**-66.0%** / **1.52×** vs LZ4 |
+| **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 files (1.92×) | 351.51 /s (CPU)<br>124.97 /s (E2E) | 98.32% / 100.0%<br>97.6% of ceiling | Saturates 1× A100 warm<br>512/512 `diff=0` |
+| **10K Nebula**<br>A100 · 512 crops | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 files (1.22×) | 377.26 /s (CPU)<br>125.26 /s (E2E) | 97.29% / 100.0%<br>97.8% of ceiling | 2.95× size (241 files)<br>512/512 `diff=0` |
+| **4K All-Intra**<br>A100 · 192 frames | **ZXV1 v2.0.0**<br>All-Intra (8w) | **230.50 MB**<br>enc **0.469 s** | **95.49 fps**<br>**2.01 s** wall | **91.6% / 95.0%**<br>**88.5%** of ceiling | 24/24 all-intra · `diff=0`<br>289.7 W · 97.0% peak |
+| **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossless<br>`keyint=1` · 16T | 232.36 MB<br>enc 34.24 s | 3.96 fps<br>48.46 s wall | 5.17% / 0.0%<br>3.7% of ceiling | **ZXV1 24.11×** · **73.0×** enc<br>Smaller · diff `0.0` |
+| **4K All-Intra**<br>A100 · 192 frames | PyAV HEVC Lossy<br>`crf=18` keyint=1 | 21.25 MB<br>enc 23.91 s | 15.54 fps<br>12.35 s wall | 17.79% / 17.0%<br>14.4% of ceiling | **ZXV1 lossless 6.14×**<br>`diff=92` · 42.76 dB |
+| **4K GOP Ref**<br>Same-source GOP run | PyAV HEVC Lossy<br>`crf=18` keyint=24 | 13.99 MB<br>enc 11.06 s | 2.51 fps<br>76.39 s wall | 3.39% / 0.0%<br>2.3% of ceiling | **ZXV1 lossless 38.5×**<br>`diff=144` · 42.83 dB |
+| **4K GOP Ref**<br>Same-source GOP run | PyAV HEVC Lossless<br>`keyint=24` · 16T | 224.06 MB<br>enc 18.63 s | 0.51 fps<br>374.69 s wall | 0.61% / 0.0%<br>0.5% of ceiling | **ZXV1 188.7×** (wall ratio)<br>Bit-exact `diff=0` |
+
+*Note: A100-40GB (12 vCPU), PyTorch `2.14.1+cu130` (`ConvNeXt-Large` BF16+TF32), lossless `diff=0`. Warm cache saturates 1× A100 on 10K, and A100 NVDEC lacks 4:2:2 10-bit/lossless HEVC (CPU decode). The two `keyint=24` GOP ratios (`38.5×` and `188.7×`) are computed against the same-source GOP batch ZXV1 baseline of `96.68 fps / 1.986 s` (a `1.2%` cross-run variance from the all-intra batch's `95.49 fps / 2.01 s`). See [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading).*
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/multi-backend-ecosystem-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/multi-backend-ecosystem-en-light.svg">
+    <img src="assets/v10/multi-backend-ecosystem-en-dark.svg" alt="ZX-Codec CPU-side multi-core zero-VRAM decoding architecture feeding PyTorch training across CUDA, ROCm, XPU, MPS, and NPU backends" width="100%">
+  </picture>
+</p>
+
+**Decoupled CPU-Side Decoding Across Accelerators:** ZX-Codec decodes entirely on multi-core CPUs with zero VRAM footprint and no NVDEC hardware lock-in, with real-hardware verification completed on NVIDIA CUDA, AMD Radeon (Windows), and x86-64 CPUs. The Python SDK ships unit-tested PyTorch device adapter interfaces for ROCm, Intel XPU, Apple MPS, Ascend, Hygon, Moore Threads, Cambricon, and Enflame — hardware and AI compute teams interested in joint on-device validation are welcome to contact [business@zxcodec.com](mailto:business@zxcodec.com).
+
+---
+
+## Cold-Disk Storage Scaling & Single-File Millisecond 3D CT Slicing
+
+Real production assets sit cold on NVMe scratch drives or spinning archive disks. Writing fresh unbuffered files with `FILE_FLAG_NO_BUFFERING` before every trial guarantees cold OS page-cache starts across all four physical drives (PCIe 5.0 / 4.0 / 3.0 NVMe and 7200 RPM SATA HDD):
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/storage-4tier-cold-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/storage-4tier-cold-en-light.svg">
+    <img src="assets/v10/storage-4tier-cold-en-dark.svg" alt="Cold-disk read plus decode times and file sizes across PCIe 5.0, PCIe 4.0, PCIe 3.0 NVMe, and 7200 RPM HDD" width="100%">
+  </picture>
+</p>
+
+- **Slower storage amplifies compression wins**: Cutting a 10K still from 173.7 MB to 50.0 MB (-71%) widens ZX's cold-read lead over uncompressed TIFF from **1.64×** on PCIe 5.0 NVMe to **3.83×** on a 7200 RPM HDD (0.47 s vs 1.81 s). Cold 16K float32 HDRI opens in **107.9 ms** on PCIe 5.0 (**33.8×** faster than EXR NONE).
+- **Consistent NVMe lead on 4K alpha video**: Across all three NVMe tiers, ZXV1 cold decode stays at **251–264 ms** (**6.39×–6.64×** faster than FFV1 v3), measured with a streaming frame-by-frame reader (`232.3 ms` warm on the same reader, distinct from the full-frame buffered decode of `335.5 ms` MOV / `334.2 ms` Native above). On the 110.9 MiB/s HDD, ZX beats uncompressed NUT by **5.96×** (2.77 s vs 16.53 s), while the smaller FFV1 file finishes in 2.55 s.
+- **Direct 3D orthogonal slicing on `.z3` volumes**: Packing 1,152 lithium-battery CT TIFFs (3.01 GB) into one **1.91 GB** (-36%) 3D-tiled `.z3` file reads individual orthogonal slices directly without full-volume decompression — cutting PCIe 5.0 coronal slice cold read P50 from 773.8 ms to **29.3 ms** (**26.4×** faster than TIFF stacks, **4.4×–4.7×** faster than Zarr 3), hitting **591.8 patches/s** on `96³` 3D training crops (**4.04×** vs Zarr3 LZ4, **3.47×** vs Zstd), and beating raw TIFF stacks on full-volume cold reads across all four drives (**16.00 s** vs 45.43 s on HDD, **2.84×**). The 4-volume 3,693-slice clinical suite (2,149.2 MB raw → 520.4 MB in `.z3`) uses the same single-file 3D-tiled layout rather than NIfTI's 4,542 ms full-volume unpack (general-purpose bit-exact storage engine only, not a certified clinical medical device).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/ct-3d-cutaway-en-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/ct-3d-cutaway-en-light.webp">
+    <img src="assets/v10/ct-3d-cutaway-en-dark.webp" alt="Industrial lithium battery 3D CT single-file tiled cutaway and three-way cold 3-axis slicing comparison" width="100%">
+  </picture>
+</p>
+
+| Format (PCIe 5.0 Cold) | Files | Size | XY Axial | XZ Coronal | YZ Sagittal | `96³×16` ROI |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Single-file ZX `.z3`**<br>ZXV3D B48 | **1** | **1.91 GB** | **7.7 ms** | **29.3 ms**<br>**26.4×** vs TIFF | **79.3 ms**<br>**14.7×** vs TIFF | **27.0 ms**<br>**591.8 p/s** |
+| Zarr 3 Zstd<br>`32×128×128` | 2,917 | 2.05 GB | 34.1 ms | 128.4 ms<br>4.4× slower | 140.8 ms<br>1.8× slower | 93.7 ms<br>170.7 p/s |
+| Zarr 3 LZ4<br>`32×128×128` | 2,917 | 2.54 GB | 46.5 ms | 137.9 ms<br>4.7× slower | 156.8 ms<br>2.0× slower | 109.2 ms<br>146.5 p/s |
+| Original TIFF Stack<br>Uncompressed | 1,152 | 3.01 GB | 1.9 ms<br>Z‑contig | 773.8 ms<br>26.4× slower | 1,162.1 ms<br>14.7× slower | 1,139.8 ms<br>14.0 p/s |
+
+---
+
+## Stability / Low Memory / High-Load Tests
+
+A production codec must stay safe on malformed bitstreams, tight RAM budgets, and saturated CPUs. Public reference fuzzing and proprietary SIMD fuzzing are reported separately with zero crashes across every campaign:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/v10/fuzz-stability-overview-en-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/v10/fuzz-stability-overview-en-light.svg">
+    <img src="assets/v10/fuzz-stability-overview-en-dark.svg" alt="ZX-Codec two-section overview: crash safety fuzzing and low-memory heavy-load stability" width="100%">
+  </picture>
+</p>
+
+| Verification Area | Scope & Stress Conditions | Measured Result | Crashes / Faults |
+| :--- | :--- | :--- | :---: |
+| **Public C99 Reference Fuzzing** | [`reference/zxi_c99`](reference/zxi_c99) (Apache-2.0, `zx_zxi_ref.c` SHA-256 `4e3f9a74...`, [`fuzz_repro_kit/`](fuzz_repro_kit/)), Win MSVC ASan + WSL2 Clang ASan/UBSan/LSan | **24.08 billion** total executions (**516.8 million** full/ROI/Zstd decode + 23.56 billion header/framing probes) | **0 crashes** |
+| **Proprietary 5-Engine SIMD Fuzzing** | ZXI / ZXIL, ZXF, ZXV3D, ZXRAW, ZXV1 under Clang 18 ASan + UBSan + LSan | **36.71 million** fuzz executions + **3,120 / 3,120** malformed corpus replay | **0 crashes** |
+| **3.01 GB Volume Streaming RAM Cap** | 10 GiB applied RAM pressure (26.67 GiB host peak) + 873.4 MiB/s disk load + 12 CPU workers (62.4% host CPU P50) | 3.01 GB CT streaming encode peaks at **28.95 MiB** working set (~1% of volume size), 47MP RAW P99 143.3 ms | **0 OOM** |
+| **88% CPU Contention Resilience** | 22 background CPU workers sustaining 88.0% host CPU P50 | 3.01 GB CT 96³ reads retain **78.4%** throughput (697.9 patches/s vs Zarr 47.4%–50.0%) | **0 faults** |
+| **Heavy-Load Desktop UI Responsiveness** | 16 background CPU workers during two clips × 60.2 s of 20 Hz hover preview and rapid timeline scrubbing, measuring 1,446 `WM_NULL` UI message-pump main-thread probes per clip | **0 / 1,446** `WM_NULL` UI responses exceeded 33.33 ms per clip, ZXViewer 3D 60-slice scroll P99 **1.13 ms** | **0 UI stalls / 0 response timeouts** |
+
+Start reproducing immediately with the [Public Fuzzing Reproduction Kit](fuzz_repro_kit/README.md) (892 minimized inputs + SHA-256 manifest), paired with GitHub Actions [Cross-Platform CI](https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml) and [Scheduled Linux Fuzzing](https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml).
+
+---
+
+## Python SDK Quickstart
+
+Prebuilt wheels cover **Windows x64** and **Linux x86-64 (compatible with Ubuntu 20.04+ and mainstream distributions)**. Install directly from PyPI via `pip install zx-codec`, or install offline using the matching `.whl` from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0):
+
+```bash
+# Install directly from PyPI
+pip install zx-codec
+
+# Or install locally from a downloaded GitHub Releases .whl
+pip install ./zx_codec-2.0.0-py3-none-win_amd64.whl
 ```
 
-<p align="center">
-  <img src="assets/v100-pypi-motion.en.webp" alt="PyPI zx-codec 1.0.1 HTTPS 206 Selective Range Slicing and 4-Camera Pinned Ring Buffer Showcase" width="960" />
-</p>
-
-<p align="center">
-  <img src="assets/v100-pypi-ai-engine.en.png" alt="ZX-Codec v1.0.1 4-Platform PyPI and Multimodal Training Data Engine Benchmarks" width="960" />
-</p>
+Some imaging pipelines clear RGB values beneath fully transparent pixels (`alpha == 0`) on export, causing compositing fringes or lost model features. `zxcodec` preserves every 16-bit channel bit for bit and provides multi-core readers for layers, float32 HDR, camera RAW, and 3D volumes:
 
 ```python
+import numpy as np
 import zxcodec as zx
-from zxcodec import torch_io
 
-# Read a single FP32 pass without decoding the remaining 10 channels
-depth_z = zx.read_hdr("passes_4k_11ch.zxf", channels=["Z"], threads=4)["Z"]
+# 16-bit RGBA with non-zero RGB stored beneath fully transparent pixels (alpha == 0)
+pixels = np.tile(np.array([123, 456, 789, 0], dtype=np.uint16), (24, 32, 1))
+zx.write_zxi("straight_alpha_check.zxi", pixels, alpha="straight")
 
-# Read a 512x512 crop directly from a 201.3 MP image without full-canvas decode
-patch = zx.read_roi("sunset_201mp.zxil", 1024, 2048, 512, 512)
-
-# Fetch selected float passes from a ZXF2 v2 companion over HTTPS 206 in 4 range requests
-with zx.open_zxf_companion(companion_url) as reader:
-    depth_normals = reader.read(["Z", "N.X", "N.Y", "N.Z"])
-
-# Multi-camera video prefetcher using a reusable pinned host ring buffer + async CUDA copy
-dataset = torch_io.MultiCameraVideoDataset(
-    {"high": "cam_high.zxv1", "low": "cam_low.zxv1", "left": "left.zxv1", "right": "right.zxv1"},
-    workers=16,
-)
-with torch_io.PinnedVideoPrefetcher(dataset, batch_size=4, device="cuda") as loader:
-    for batch in loader:
-        pass
+# Verify bit-exact round-trip across every channel
+restored = zx.read("straight_alpha_check.zxi")
+np.testing.assert_array_equal(restored, pixels, strict=True)
 ```
 
-- **Physical ALOHA 4-Camera Robotics (640 × 480, `1.0.0` wheel)**: All 2,800 frames (8,400 planes) across four cameras matched the source AV1 decoded planes byte for byte. On RTX 5080, warm-cache median synchronized 4-camera random seek took **0.88 ms** (`0.879 ms`) with `ZXV1`, **2.75 ms** with lossless all-intra `HEVC PyAV`, **1.68 ms** with lossy `AV1 PyAV`, and **38.48 ms** with host-routed `NVDEC`. Across 525 ViT-B/16 action-regression steps, `ZXV1` finished in **33.25 s** (`0` new pinned host allocations in epochs 2–3, with async H2D copies to CUDA) vs **109.75 s** for `NVDEC` (matching CPU `PyAV` at `32.59 s` / `32.23 s` where `640×480` compute dominates).
-- **Live Public TLS 1.3 HTTPS `206` Slicing (two separate tests)**: (1) On `1.0.0` after 2 signed-URL API calls, cold reads from a `ZXF2 v2` companion on GitHub's release CDN each issued **4 HTTP 206 GETs** (Depth Z `128.9 KB` for `425,984` exact FP32 values, **-90.4%** vs `1.34 MB` original; 3 normals `550.0 KB` / `1,277,952` values; all 4 `677.8 KB` / `1,703,936` values). (2) On `0.8.0`, 1-byte probe plus four slices on a Hugging Face robot clip saved **94.98%** of payload bytes (`262.1 KB` vs `5.22 MB`; on that small file with redirects, strict ranged took `2.718 s` vs `2.173 s` full GET).
-- **Local RTX 5080 Training Arenas (`1.0.0` wheel; native lib unchanged in `1.0.1`)**: ViT-B/16 runs matched every stepwise loss (`diff = 0.0`). On 4K 11-ch float plates, `ZXF2` reached **83.62 ms/step** (`2.25×` vs native OpenEXR **188.29 ms**, `4.37×` vs Zarr **365.05 ms**, `6.79×` vs temp-file WebDataset adapter **567.58 ms**); on 201.3 MP `8×512²` random crops, `ZXIL Fast` took **54.88 ms/step** and `Compact` **59.90 ms/step** (ahead of `tifffile` **60.56 ms**, C `libtiff` **63.38 ms**, and full `PNG` **2,199.61 ms**); on three-view synthetic 4K pan video, `ZXV1` took **98.58 ms/step** (`6.46×` vs `PyAV GOP1` **636.98 ms**, `17.21×` vs host-routed `NVDEC GOP1` **1,696.78 ms**).
-- **Cloud A100 Historical Throughput & Trade-offs (historical `0.6.0` wheel)**: On a shared A100-40GB at 8 threads, `ZXF2` delivered **345.09 crops/s** for 4K Depth+Normals (vs OpenEXR ZIP **34.96** and Zstd **112.51**; at 1 thread, uncompressed `NPY` led at `869.20` vs `99.16`). On two-view synthetic 4K 100-step training, `ZXV1` reached **11.50 steps/s** (vs host-routed `NVDEC` **1.05** and `PyAV 4T` **0.44**). On mixed-size 4-thread cloud crops, native `libtiff` (`647.55 crops/s`) led generic `ZXIL` (`465.51`), while the dedicated 8-crop batch API reached `731.25 / 1,066.70 crops/s` (4/8T) on `224²` coordinates. Note: measured on the historical `0.6.0` Linux build; a same-protocol `1.0.x` A100 re-run is pending.
+*Developer note: The repository also includes a standalone read-only `zx-mcp` script for developers connecting local MCP clients to explicit media folders.*
 
 ---
 
-<a id="creator"></a>
+## Perpetual Free Offline Exporter & Sample Library
 
-## Creative Host Plug-ins & Windows Desktop Tools
+### Perpetual Free Offline Exporter (Zero Format Lock-In)
 
-<p align="center">
-  <img src="assets/v100-creator-motion.en.webp" alt="Photoshop 2026 201.3 MP Verified Save Timing Replay and DaVinci Resolve SDK 4K Alpha Showcase" width="960" />
-</p>
+Long-term archives should never depend on an installed suite, internet connectivity, or license checks. [Releases](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) ships portable single-binary offline exporters for both **Windows x64** (`ZX-Codec-Exporter-2.0.0-win-x64.zip`, **2.28 MiB**) and **Linux x86-64** (`ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz`, **2.29 MiB**): **permanently free, no main suite installation, no network access, and no license activation required**. Featuring both a native trilingual dark GUI (English / 简体 / 繁體) and headless `--cli` batch mode, it exports all 6 ZX formats (`.zxi`, `.zxil`, `.zxf`, `.zxraw`, `.zxv1`, `.z3`) locally back to standard PNG, TIFF, OpenEXR, Adobe DNG, lossless MOV, or frame/slice stacks with SHA-256 verification manifests (see [Licensing & Offline Export](docs/licensing-and-exit.md)).
 
 <p align="center">
-  <img src="assets/v100-creator-suite.en.png" alt="ZX-Codec v1.0.1 Creative Host Plug-ins and Desktop GPU Suite Overview" width="960" />
+  <img src="assets/v10/demo3-offline-export-dragdrop-en.webp" alt="Zero-install Windows and Linux trilingual standalone offline exporter batch-recovering all 6 ZX formats to standard industry files locally" width="100%">
 </p>
 
-- **Supported Hosts & Desktop Integration**: The All-in-One setup detects compatible installations of **Photoshop (2023+), After Effects, Premiere Pro, Media Encoder, Lightroom Classic, DaVinci Resolve (18+), Blender (4.2+ extension; standalone OIIO sandbox for Blender 5.2), Cinema 4D (2025/2026), QuickLook, and Python**, registers the bilingual **`ZX Viewer`** and **`ZX Player`** (technical HUD hidden by default; toggle with `I` or right-click), and adds Explorer right-click converters (`.zxraw -> .dng` for Camera Raw, `.zxv1 -> ProRes 4444 .mov` requiring FFmpeg with `prores_ks` on `PATH`).
+### 7 Bundled Experience Samples
 
-- **Python / PyTorch (PyPI `1.0.1`)**: `pip install zx-codec==1.0.1`
+The Windows installer bundles 7 high-resolution samples covering all 6 extensions (the installer writes English or Chinese sample filenames matching the chosen UI language) for immediate exploration:
 
-- **Extensions & package manifests**: [ComfyUI Nodes](ComfyUI-ZX-Codec/) · [Blender Extension Repo](extensions/index.json) · [WinGet Manifest](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.installer.yaml) · [Scoop Manifest](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-codec.scoop.json)
+| Sample & Filename | Reference Size | ZX Size | Highlights |
+| :--- | ---: | ---: | :--- |
+| **Spiral Glass Dome (4K Architecture)**<br>`01_Spiral_Glass_Dome_4K.zxi` | 33.18 MB (RGB8) | 11.70 MB | 2880 × 3840 · 8-bit sRGB architectural photograph |
+| **Five-Layer Display P3 Design (1080p)**<br>`02_Five_Layers_P3_1080p.zxil` | 99.53 MB (RGBA16×6) | 18.84 MB | 5-layer 16-bit Display P3 design + composite preview |
+| **The Lone Monk Multi-Channel HDR (1080p)**<br>`03_Lone_Monk_HDR_1080p.zxf` | 82.94 MB (FP32×10) | 40.65 MB | 10 float32 AOV channels (Combined, Glossy Direct, Normal, Depth) |
+| **Leica SL2 47MP Camera RAW**<br>`04_Leica_SL2_47MP.zxraw` | 88.96 MB (DNG) | 52.09 MB | 8424 × 5632 · 14-bit uncompressed Bayer DNG source + 1-click byte-exact DNG recovery |
+| **Cave Lion Animated Short (1080p)**<br>`05_Cave_Lion_1080p.zxv1` | 74.94 MB (YUV+PCM) | 34.18 MB | 1080p24 · 24 frames · 8-bit 4:2:0 + 24-bit lossless PCM audio |
+| **Liquid Glass Straight Alpha (1080p)**<br>`06_Liquid_Glass_Alpha_1080p.zxv1` | 497.95 MB (RGBA16+PCM) | 62.73 MB | 1080p30 · 30 frames · 16-bit straight alpha + PCM audio |
+| **Industrial Battery 3D CT Volume**<br>`07_Industrial_Battery_CT.z3` | 26.62 MB (UInt16) | 19.86 MB | 152 × 152 × 576 · 16-bit 3D CT three-axis preview volume |
 
-- **Photoshop 2026 (`ZXI.8bi 1.0.0` host build)**: On one `201.3 MP` (`12288 × 16384` RGB8 Display P3, exact 632 B ICC) photograph in-host, `ZXI Fast` saved in **0.93 s** (`101.55 MB`, reopen **0.66 s**) and `ZXI Compact` in **1.01 s** (`101.53 MB`, reopen **0.66 s**), compared with built-in `PNG-6` at **13.78 s** (`179.44 MB`) and `TIFF ZIP` at **41.06 s** (`190.12 MB`). Multi-layer `ZXIL High` occupied `513.5 KB` on a 5-layer 16-bit file vs `5.70 MB` for `PSD` (**-91.0%**; `PSD` saved faster at `95 ms` vs `652 ms`), and `218.49 MB` on an `8K` 7-layer 16-bit file vs `367.78 MB` for `PSD` (**-40.6%**; `PSD` saved faster at `5.83 s` vs `7.98 s`).
-- **Resolve SDK Preloaded Writes, AE 2025 & 3D/Photo Hosts (by verified scope)**: Writing 120 preloaded 4K frames through the Resolve `1.0.0` SDK took **607.39 ms** (`Edit 4:2:2`, `197.6 fps`), **902.75 ms** (`Grade 4:4:4`), and **1,173.13 ms** (16-bit `Straight Alpha` preserving hidden RGB). After Effects 2025 passed live 7-fixture import (including a 1080p 30 fps 60-frame Straight Alpha clip and single 24-bit stereo PCM track) and render-template enumeration; Blender 5.2/5.3 read all 11 channels in headless sessions (historical pre-1.0 `Depth Z` read **4.14 ms** vs `43.49 ms` for OpenEXR ZIP); Lightroom Classic test rig shrank uncompressed camera DNGs by **78.6%** (byte-exact; compressed DNGs preserve all sensor values/tags at `+7.36%`, or use `--preserve-exact-container` for original bytes); Cinema 4D 2026 passed native adapter round-trips.
-- **Bilingual Desktop Suite, Safe Maintenance & ZX Studio 2.4**: `ZX Viewer` (**0.38 ms** historical pre-1.0 median D3D11 zoom frame on 201.3 MP) and `ZX Player` hide the technical HUD by default and auto-select English or Simplified Chinese from OS locale. `v1.0.1` adds hash-verified uninstall protection (preserving independent installs and user-added files), scope-preserving updater with incomplete-component retry, and `ZX Studio 2.4` HDR alpha mode controls, JPEG sRGB disclosure, and clean error state reset.
+### 4K Pro Master Sample Pack (1.43 GB, Optional Download)
 
-<a id="downloads"></a>
+To help photographers, post-production artists, 3D teams, and researchers benchmark real full-resolution compression and decode speed directly, we ship `ZX-Codec-4K-Pro-Samples.zip` (1.43 GB / 1.33 GiB) separately on [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) with 8 high-resolution masters spanning 10K Nebula, 120MP satellite, 5-layer P3, 14-channel HDR, 47MP RAW, 4K 10-bit animation clip, 16-bit straight-alpha video (`07_Liquid_Glass_Alpha_1080p30.mov`), and chest CT:
 
-### Individual Downloads (`v1.0.1`)
+| Sample Filename | File Size | Description & Format |
+| :--- | ---: | :--- |
+| `01_Carina_10K.zxi` | 46.52 MiB | 10K Carina Nebula high-res still (8-bit RGB, NASA/ESA/CSA/STScI CC BY 4.0) |
+| `02_Tokyo_Bay_120MP.zxi` | 178.14 MiB | 120MP Tokyo Bay Sentinel-2 satellite imagery (8-bit RGB) |
+| `03_Carina_5_Layers_P3.zxil` | 76.33 MiB | 5-layer 16-bit Display P3 high-resolution layered master |
+| `04_The_Lone_Monk_14ch.zxf` | 149.93 MiB | *The Lone Monk* 14-channel FP16/FP32 ray-traced HDR (Blender CC BY 4.0) |
+| `05_Leica_SL2_47MP.zxraw` | 49.68 MiB | 47MP 14-bit uncompressed camera RAW source with byte-exact sanitized DNG recovery |
+| `06_Cave_Lion_4K_24fps.zxv1` | 676.37 MiB | 4K 10-bit 4:2:2 animation clip (*Cave Lion*, 24 fps × 72 frames + 48 kHz stereo PCM) |
+| `07_Liquid_Glass_Alpha_1080p30.mov` | 119.96 MiB | 1080p30 60-frame 16-bit straight-alpha master (ZXV1 lossless `.mov` + 24-bit PCM) |
+| `08_Chest_CT.z3` | 66.83 MiB | 389-slice 16-bit de-identified chest CT volume (NIH/NCI IDC CC BY 4.0, technical demo only) |
 
-> Verify binary downloads against [`SHA256SUMS.txt`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt) (Windows binaries are currently unsigned; macOS ARM64 binaries are ad-hoc signed). Host-specific steps are covered in the [Verification Guide](docs/TESTING.md).
-
-| Software / Use Case | Component | Direct Download | Notes |
-| --- | --- | --- | --- |
-| Windows x64 All-in-One Setup | All-in-One Setup | [`zx-install-all-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-install-all-windows-x64.zip) | Auto-detect compatible hosts and install plug-ins, viewer/player, and scoped update/uninstall scripts. |
-| **Showcase Samples Pack** | Showcase Samples | [`zx-showcase-samples.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-showcase-samples.zip) | Sample media for the desktop viewer and host plug-ins. |
-| **Windows Viewer & Explorer Thumbnails** | Desktop Suite 1.0.1 | [`zx-desktop-suite-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-desktop-suite-windows-x64.zip) | D3D11/D2D bilingual viewer, per-user WIC thumbnails, and Explorer shell converters (ProRes export requires FFmpeg with prores_ks on PATH). |
-| **Windows Standalone Video Player** | ZX Player 1.0.1 | [`zx-player-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-player-windows-x64.zip) | D3D11 GPU-accelerated .zxv1 / .mov player with clean HUD and 16-bit Alpha. |
-| **QuickLook Spacebar Preview** | QuickLook 1.0.1 | [`QuickLook.Plugin.ZX.qlplugin`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/QuickLook.Plugin.ZX.qlplugin) | Press Space on this file while QuickLook is running to install; supports high-res preview and rotation |
-| Adobe Photoshop (2023+) | ZXI.8bi 1.0.1 | [`photoshop-zxi-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/photoshop-zxi-windows-x64.zip) | Third-party plug-in for flat ZXI, planar FP32 ZXF2, and multi-layer ZXIL. |
-| DaVinci Resolve (18+) | ZXV1.dvcp 1.0.1 | [`davinci-resolve-zxv1-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/davinci-resolve-zxv1-windows-x64.zip) | Read ZX MOV and write native Edit 4:2:2, Grade 4:4:4, and 16-bit Straight Alpha. |
-| Blender (OIIO standalone) | ZXF 1.0.1 | [`blender-zxf-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/blender-zxf-windows-x64.zip) | Multi-channel float .zxf compositor and image I/O bundle (requires matching host OIIO DLLs and MSVC runtime). |
-| **CLI Tools & C SDK** | Core SDK 1.0.1 | [`zx-core-sdk-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-core-sdk-windows-x64.zip) | Six-format CLIs, C/C++ ABI libs, and FFmpeg 8.0.1 bridge libraries (zxv1_capi / zx_ffhdr / zx-ffphoto + 3 headers). |
-| **Offline Browser Studio** | ZX Studio | [`zx-studio-wasm-2.4.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-studio-wasm-2.4.zip) | Local WebAssembly image comparison, pixel loupe, HDR channels, and layer preview |
-| After Effects & Premiere Pro | MediaCore & AEIO 1.0.1 | [`adobe-video-zx-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/adobe-video-zx-windows-x64.zip) | Native ZXV1 import/export (16-bit Straight Alpha + 24-bit PCM audio) and 201 MP stills. |
-| Lightroom Classic | ZX.lrplugin 1.0.1 | [`lightroom-zx-plugin.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/lightroom-zx-plugin.zip) | Color-managed export and lossless .zxraw <-> .dng raw archive round-trips. |
-| Cinema 4D (2025/2026) | C4D Adapter 1.0.1 | [`cinema4d-zx-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/cinema4d-zx-windows-x64.zip) | Windows image and multi-channel float adapter. |
-| ComfyUI | ComfyUI Nodes 1.0.1 | [`ComfyUI-ZX-Codec.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/ComfyUI-ZX-Codec.zip) | 8 custom nodes for local I/O, layered PS, Blender HDR batches, and remote reads. |
-| Blender 4.2–5.3+ Extension | Blender Extension 1.0.1 | [`zx_codec-1.0.1-windows-x64.zip`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-windows-x64.zip) | Install from disk; Blender 4.2+ image I/O and 5.2/5.3 compositor AOV passes. |
-| Cloud A100 Benchmark Notebook | Jupyter Notebook | [`ZX-A100-Industry-Benchmark-v1.ipynb`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/ZX-A100-Industry-Benchmark-v1.ipynb) | Reproduce cloud benchmarks with the matching Linux x86-64 wheel. |
-| Python Wheel · Windows x64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-win_amd64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-win_amd64.whl) | Prebuilt native wheel (or install directly via pip install zx-codec==1.0.1). |
-| Python Wheel · Linux x86-64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-manylinux_2_28_x86_64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-manylinux_2_28_x86_64.whl) | Prebuilt native wheel (or install directly via pip install zx-codec==1.0.1). |
-| Python Wheel · Linux ARM64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-manylinux_2_28_aarch64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-manylinux_2_28_aarch64.whl) | Prebuilt native wheel (or install directly via pip install zx-codec==1.0.1). |
-| Python Wheel · macOS ARM64 | zx-codec 1.0.1 | [`zx_codec-1.0.1-py3-none-macosx_11_0_arm64.whl`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx_codec-1.0.1-py3-none-macosx_11_0_arm64.whl) | Prebuilt native wheel (or install directly via pip install zx-codec==1.0.1). |
-| Checksums | SHA-256 | [`SHA256SUMS.txt`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/SHA256SUMS.txt) | SHA-256 digests for all 26 release attachments. |
-
-<details>
-<summary>Package manager & extension index metadata files (WinGet / Scoop / Blender, 6 files)</summary>
-
-[`7owel.ZXCodec.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.yaml) · [`7owel.ZXCodec.installer.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.installer.yaml) · [`7owel.ZXCodec.locale.en-US.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.locale.en-US.yaml) · [`7owel.ZXCodec.locale.zh-CN.yaml`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/7owel.ZXCodec.locale.zh-CN.yaml) · [`zx-codec.scoop.json`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/zx-codec.scoop.json) · [`blender-extensions-index.json`](https://github.com/7owel/ZX-Codec/releases/download/v1.0.1/blender-extensions-index.json)
-
-</details>
+**Standalone Full-Resolution Industrial CT Volume (Optional Download)**: To inspect the full-scale 3D industrial CT dataset directly, download `ZX-Codec-Battery-CT-Full.z3` (**1.78 GiB / 1.91 GB**, full `1,152 × 1,142 × 1,142` 16-bit voxel resolution, Zenodo `17010124` CC BY 4.0, below GitHub's 2 GiB single-asset limit) separately from [GitHub Releases v2.0.0](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) and double-click in the built-in viewer for ~0.4 s open and millisecond 3-axis orthogonal slicing.
 
 ---
 
-## Licensing, Scope Boundaries & Runtime Requirements
+## Roadmap
 
-- **Open-Core Licensing**: Bilingual format specifications, conformance vectors, the C++20 strip reference ([`reference/zxi-strip`](reference/zxi-strip/README.md)), the FFmpeg 8.0.1 bridge ([`reference/ffmpeg`](reference/ffmpeg/README.md)), and public scripts are released under **[Apache-2.0](LICENSE)**. Prebuilt four-platform Python wheels and all desktop/creator plug-ins are free to download and use as closed-source binaries; see [Distribution & Licensing](docs/distribution.md) for binary, showcase media, and third-party terms.
-- **Workflow boundaries**: Multi-layer `ZXIL` preserves raster pixels, two-level layer groups, offsets, visibility, and 23 blend modes; keep `.psd` / `.psb` for live editable text, vector masks, adjustment layers, or smart objects. All-intra lossless video uses more storage than lossy AV1/MP4 and targets internal compositing and training pipelines.
-- The sealed native libraries for all four platform/architecture targets (reused byte-for-byte in 1.0.1 wheels with updated package metadata and docs) passed pre-release private GitHub-hosted runner validation (not a public Actions URL): Apple M2 Pro on macos-15 (38 passed, 2 CUDA skipped), Arm Neoverse-N2 on ubuntu-24.04-arm (38/2), AMD EPYC 7763 on ubuntu-latest (38/2), and Intel Xeon Platinum 8573C on windows-latest (37/3 including fork). All four passed four-process concurrent decoding, and both x64 runners also passed baseline instruction fallback. The public `.github/workflows/verify-wheels.yml` workflow verifies released wheels on `release.published` or manual dispatch.
-- Photoshop 2026 (27.4), After Effects 2025 (7-fixture import and template enumeration), DaVinci Resolve 21.2 (SDK preloaded writes and MOV import), Blender 5.2/5.3 (headless multi-channel reads), Windows Viewer/Player, and Explorer shell verbs were verified on Windows 11. Premiere Pro and Media Encoder share the same MediaCore plug-ins verified across 50 load/unload churn cycles; Lightroom Classic (ZX.lrplugin) passed test-rig 8/16-bit 4-colorspace ICC round-trips and camera DNG archiving (6.29 MB uncompressed DNG -> 1.35 MB, -78.6%, 12.58M sensor values exact; 11.90 MB compressed DNG -> 12.78 MB); Cinema 4D 2026 passed native adapter RGBA8/16 and 8-channel FP32 round-trips (in-GUI click testing skipped without an active commercial license). All host integrations are unofficial third-party community plug-ins.
-- Ranked training tables include only stepwise loss-verified paths. See [Full Benchmarks](docs/BENCHMARKS.md) and the [Technical Report](docs/TECHNICAL_REPORT.md).
+- **Native macOS Desktop & Plug-in Suite**: Native viewer, player, and major creative host plug-ins for macOS
+- **Linux Desktop & CLI Tooling**: Expanded Linux desktop viewer, batch CLI workflows, and ARM64 prebuilt binaries
+- **Standalone OpenImageIO (OIIO) Reader Plug-in**: Drop-in multi-channel float32 and high-bit-depth pipeline support
+- **Multimodal AI Data Loaders**: Zero-copy PyTorch loaders for high-res stills, 3D volumes, and multi-view video
+- **Next-Generation Coding Research**: Ongoing research into higher-efficiency intra-frame, inter-frame, and visually-lossless coding
 
-<details>
-<summary>Hardware requirements, test conditions, and repository guide</summary>
+---
 
-- **Runtime environment**: Windows 10 / 11 x64 (desktop apps prefer native Direct3D 11 across NVIDIA, AMD, and Intel GPUs with automatic CPU fallback); Python package requires Python 3.10+ and NumPy 1.24+.
-- **Test platform**: Windows 11 x64 (AMD Ryzen 9 9950X3D, 16C/32T, NVIDIA GeForce RTX 5080); CLI ProRes baselines use CPU-only `FFmpeg prores_ks` on the same machine and do not represent Apple Silicon hardware media-engine timings.
-- **Documentation**: [Technical Report](docs/TECHNICAL_REPORT.md) · [Full Benchmarks](docs/BENCHMARKS.md) · [Installation & Verification](docs/TESTING.md) · [Format Specs & Reference Code](docs/public-updates.md) · [Distribution & Notices](docs/distribution.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/7owel/ZX-Codec/issues)
+## Related Projects & References
 
-</details>
+The open-source libraries, format standards, creative host applications, and public datasets below are referenced in our benchmarks, integrations, or sample builds:
+
+**Codecs & Format Standards**
+
+- [OpenEXR](https://openexr.com/) — Academy Software Foundation high-dynamic-range multi-channel imaging standard
+- [OpenJPH](https://github.com/aous72/OpenJPH) — Open-source High-Throughput JPEG 2000 (HTJ2K) implementation
+- [JPEG XL (`libjxl`)](https://github.com/libjxl/libjxl) — Reference implementation of the JPEG XL image codec
+- [FFmpeg / FFV1](https://ffmpeg.org/) — Open-source multimedia framework and FFV1 lossless video codec
+- [Zarr](https://zarr.dev/) — Chunked, compressed N-dimensional array storage specification and ecosystem
+- [Blosc2](https://www.blosc.org/) — High-performance meta-compressor (used with [Zstandard](https://github.com/facebook/zstd) and [LZ4](https://github.com/lz4/lz4))
+- [CharLS (JPEG-LS)](https://github.com/team-charls/charls) — Reference JPEG-LS lossless and near-lossless image codec
+- [OpenJPEG (JPEG 2000)](https://www.openjpeg.org/) — Open-source JPEG 2000 codec library
+- [LibTIFF](https://libtiff.gitlab.io/libtiff/) — Reference TIFF image library
+- [libpng](https://github.com/pnggroup/libpng) — Official PNG lossless image reference library
+- [WebP (`libwebp`)](https://developers.google.com/speed/webp) — Image and animation codec library
+- [Adobe DNG](https://helpx.adobe.com/camera-raw/digital-negative.html) — Open archival specification for camera raw files
+- [NIfTI](https://nifti.nimh.nih.gov/) — Open neuroimaging and volumetric medical imaging format
+- [OpenImageIO (OIIO)](https://github.com/AcademySoftwareFoundation/OpenImageIO) — Standard VFX and post-production image I/O library
+
+**AI, Scientific & Desktop Ecosystem**
+
+- [PyTorch](https://pytorch.org/) — Open-source deep learning and tensor framework
+- [NumPy](https://numpy.org/) — Fundamental N-dimensional array library for Python
+- [PyAV](https://pyav.basswood-io.com/) — Pythonic bindings for FFmpeg
+- [napari](https://napari.org/) — Multi-dimensional scientific image viewer for Python
+- [ComfyUI](https://github.com/comfyanonymous/ComfyUI) — Node-based visual workflow engine for generative media
+- [QuickLook](https://github.com/QL-Win/QuickLook) — Instant spacebar file preview for Windows
+- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) — Open local context protocol for AI Agents
+
+**Supported Creative Host Applications**
+
+- [Adobe Photoshop](https://www.adobe.com/products/photoshop.html) · [Adobe Premiere Pro](https://www.adobe.com/products/premiere.html) · [Adobe After Effects](https://www.adobe.com/products/aftereffects.html) · [Adobe Media Encoder](https://www.adobe.com/products/media-encoder.html)
+- [DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) · [Blender](https://www.blender.org/) · [Cinema 4D](https://www.maxon.net/en/cinema-4d)
+
+**Public Sample & Benchmark Datasets**
+
+- [NASA / ESA Webb (`weic2205a`)](https://esawebb.org/images/weic2205a/) — Carina Nebula 10K and 4K high-resolution imagery (CC BY 4.0)
+- [Poly Haven](https://polyhaven.com/) — 16K `autoshop_01` and 8K `studio_small_09` float32 HDRI masters (CC0 1.0)
+- [Blender Demo Files & Open Movies](https://www.blender.org/download/demo-files/) — *The Lone Monk* multi-channel HDR and *Cave Lion* 4K 10-bit animation clip (CC BY 4.0)
+- [Copernicus Sentinel-2](https://dataspace.copernicus.eu/) — 120MP Tokyo Bay satellite imagery
+- [raw.pixls.us](https://raw.pixls.us/) — Leica SL2 47MP and multi-brand public camera DNG archive (CC0 1.0)
+- [The Cancer Imaging Archive (TCIA)](https://www.cancerimagingarchive.net/) & [NIH/NCI IDC](https://portal.imaging.datacommons.cancer.gov/) — De-identified public clinical CT / MRI volumes (CC BY 4.0)
+- [Battery Imaging Library / Zenodo](https://doi.org/10.5281/zenodo.17010124) — `Li_Fe_S2` industrial lithium-battery 3D CT volume (CC BY 4.0)
+
+---
+
+*Full preset summary tables, four-tier cold-disk matrix, test rig specs, release SHA-256 checksums, and sample attributions:*  
+[Format Specs](docs/specs/) · [Benchmarks & Methodology](docs/benchmarks.md) · [GitHub Releases v2.0.0 (with SHA-256 Checksums)](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) · [Licensing & Offline Export](docs/licensing-and-exit.md) · [Sample Credits](CREDITS.md) · Commercial Licensing & OEM: [business@zxcodec.com](mailto:business@zxcodec.com)

@@ -155,7 +155,7 @@ P(y,x) = (b + ((p+8)>>4) + unfold(z)) & 1023
 
 ## 6. 合法小文件和校验向量
 
-> **获取状态**：`samples/vectors/minimum.zxv1` 为**仓库可下载**样件，由 `samples/verify_samples.py` 自动核验；其余点名片段（`minimum8.zxv1`、`master.zxv1`、`hlg-method9.zxv1`、`layout*.zxv1`）**仅为规范示例**，未随仓库直接提供下载。
+> **获取状态**：`samples/vectors/minimum.zxv1` 为**仓库可下载**样件，由 `samples/verify_samples.py` 自动核验，其余点名片段（`minimum8.zxv1`、`master.zxv1`、`hlg-method9.zxv1`、`layout*.zxv1`）**仅为规范示例**，未随仓库直接提供下载。
 
 `minimum8.zxv1`（规范示例）是 314 字节的 1×1 GBR8 最小件。在 288 有一个 26 字节帧包，G=52、B=86、R=18。
 
@@ -169,5 +169,5 @@ P(y,x) = (b + ((p+8)>>4) + unfold(z)) & 1023
 
 `master.zxv1` 在 324 加入 206 字节尾块。卷名 `R001`，DF `00:01:00;02` 对应帧 1800。两个轨的段内偏移为 196、200，PCM 字节为 `00 80 ff 7f` 和 `00 00 80 ff ff 7f`。
 
-`hlg-method9.zxv1` 为 64×16 4:2:0 10 位单帧，三平面方法 9，长度 227/165/164，帧包长 579。其他向量覆盖奇数尺寸、去 G 预测及保留 Alpha。用发行版 SDK 查看和校验片段的命令见[验证说明](../TESTING.zh-CN.md)。
+`hlg-method9.zxv1` 为 64×16 4:2:0 10 位单帧，三平面方法 9，长度 227/165/164，帧包长 579。其他向量覆盖奇数尺寸、去 G 预测及保留 Alpha。用发行版 SDK 查看和校验片段的命令见 [`samples/README.zh-CN.md`](../../samples/README.zh-CN.md)。
 

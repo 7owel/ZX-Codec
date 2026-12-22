@@ -123,7 +123,7 @@ The 32-byte clip descriptor at 224 is `ZXV1MX1\0` (8 bytes), tail absolute offse
 |---:|---|---|
 | 0 | 8 bytes | ASCII `ZXV1MSTR` |
 | 8 | u32 | Fixed header length, 64 |
-| 12 | u32 | 0 for NDF or absent, 1 for drop-frame; other bits zero |
+| 12 | u32 | 0 for NDF or absent, 1 for drop-frame, other bits zero |
 | 16 | u32 | Number of PCM tracks, 0–32 |
 | 20 | u32 | Reel UTF-8 byte length, 0–255 |
 | 24, 28 | u32 each | Timecode rate numerator, denominator |
@@ -147,7 +147,7 @@ The reel text follows all PCM entries. It is well-formed UTF-8, with no ASCII co
 
 ### 5.1 SMPTE label mapping
 
-Reduce the rate fraction by its gcd. The reduced denominator is 1, or 1001 with numerator divisible by 1000. Nominal integer F is the numerator for denominator 1 and numerator/1000 otherwise, 1–99 inclusive. Drop-frame is valid at 30000/1001 and 60000/1001 only. For drop-frame let `d=F/15`, else d=0. Frames per day are `86400*F−1296*d`; the stored start frame is less than this. A label `HH:MM:SS:FF` (NDF) or `HH:MM:SS;FF` (DF) maps to `(3600*HH + 60*MM + SS)*F + FF − d*(m−floor(m/10))`, where `m=60*HH+MM`. In DF, `SS=0, FF<d` is invalid except in every tenth minute. Labels use HH<24, MM<60, SS<60, FF<F.
+Reduce the rate fraction by its gcd. The reduced denominator is 1, or 1001 with numerator divisible by 1000. Nominal integer F is the numerator for denominator 1 and numerator/1000 otherwise, 1–99 inclusive. Drop-frame is valid at 30000/1001 and 60000/1001 only. For drop-frame let `d=F/15`, else d=0. Frames per day are `86400*F−1296*d`, and the stored start frame is less than this. A label `HH:MM:SS:FF` (NDF) or `HH:MM:SS;FF` (DF) maps to `(3600*HH + 60*MM + SS)*F + FF − d*(m−floor(m/10))`, where `m=60*HH+MM`. In DF, `SS=0, FF<d` is invalid except in every tenth minute. Labels use HH<24, MM<60, SS<60, FF<F.
 
 For inverse DF mapping let `u=600*F−9*d`, `r=start mod u`. Add `floor(start/u)*9*d` to the stored frame number, and if `r>=d` also add `d*floor((r−d)/(60*F−d))`. Decompose that number in base F, 60 and 60. For NDF use the stored number directly. The field is an annotation at the given rate. The frame PTS index remains the presentation timeline.
 
@@ -167,5 +167,5 @@ For inverse DF mapping let `u=600*F−9*d`, `r=start mod u`. Add `floor(start/u)
 
 `master.zxv1` adds a 206-byte tail at byte 324. It yields reel `R001`, DF `00:01:00;02`, frame number 1800 and two tracks. Track offsets relative to the tail are 196 and 200. The exact PCM bytes are `00 80 ff 7f` and `00 00 80 ff ff 7f`.
 
-`hlg-method9.zxv1` is a 64×16 4:2:0 10-bit clip with methods 9/9/9 and plane lengths 227/165/164, one 579-byte packet at 288. `layoutgbr10.zxv1`, `layoutgbr12.zxv1` and `layout422a.zxv1` exercise odd dimensions, green difference and preserved alpha. For commands to inspect and verify a clip with the release SDK, see the [verification guide](../TESTING.md).
+`hlg-method9.zxv1` is a 64×16 4:2:0 10-bit clip with methods 9/9/9 and plane lengths 227/165/164, one 579-byte packet at 288. `layoutgbr10.zxv1`, `layoutgbr12.zxv1` and `layout422a.zxv1` exercise odd dimensions, green difference and preserved alpha. For commands to inspect and verify a clip with the release SDK, see [`samples/README.md`](../../samples/README.md).
 

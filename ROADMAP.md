@@ -1,13 +1,15 @@
-# ZX roadmap · 后续验证
+# ZX-Codec Roadmap · 演进路线
 
-[v1.0.1](README.md) · [简体中文](README.zh-CN.md)
+[README](README.md) · [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md)
 
-Sealed native libraries for all four platform/architecture targets (Windows x64, Linux x86-64, Linux ARM64, macOS Apple Silicon; reused byte-for-byte in `1.0.1`) passed pre-release private hosted validation on Apple M2 Pro, Arm Neoverse-N2, AMD EPYC 7763, and Intel Xeon Platinum 8573C, and are verified publicly via `.github/workflows/verify-wheels.yml` on release or manual dispatch. On Windows, the 1.0.0 ZXF2 reader fetched depth and normals from a GitHub asset CDN in four TLS 1.3 HTTPS 206 range requests (after two signed-URL API calls) and matched every float bit. Local Windows 11 + RTX 5080 verification covered Photoshop 2026, After Effects 2025 (7-fixture import and template enumeration), DaVinci Resolve 21.2 (SDK preloaded 4K writes and MOV import), Blender 5.2/5.3 headless AOV reads, ALOHA four-camera seek and training, three ViT-B/16 training arenas, and 40/40 ComfyUI offline tests (including RTX 5080 CUDA round-trips) with the `1.0.1` Core SDK FFmpeg bridge libraries.
+## Current v2.0.0 Baseline · 当前 v2.0.0 基线
 
-四个平台/架构组合的封存原生库（Windows x64、Linux x86-64、Linux ARM64、macOS Apple Silicon；`1.0.1` 轮子逐字节沿用）已在发布前私有云主机验收中于 Apple M2 Pro、Arm Neoverse-N2、AMD EPYC 7763 与 Intel Xeon Platinum 8573C 全部通过，公仓正式发布或手动触发时由 `.github/workflows/verify-wheels.yml` 自动复验。Windows 1.0.0 经两次签名地址 API 解析后，从 GitHub 附件 CDN 通过四次 TLS 1.3 HTTPS 206 读齐 ZXF2 深度和法线，全部浮点值逐位一致。本机 Windows 11 + RTX 5080 已完成 Photoshop 2026、After Effects 2025（7 类导入与模板枚举）、DaVinci Resolve 21.2（SDK 预载 4K 写出与 MOV 导入）、Blender 5.2/5.3 无头多通道读取、ALOHA 四机位寻帧与训练、三大 ViT-B/16 训练场及 `1.0.1` Core SDK FFmpeg 桥接库与 ComfyUI 40/40 离线实测（含 RTX 5080 CUDA 往返）。
+- **English**: `v2.0.0` ships prebuilt Python wheels for Windows x64 (`win_amd64`) and Linux x86-64 (`manylinux_2_28_x86_64`), the Windows x64 desktop suite installer with 7 creative host plug-ins, standalone zero-dependency offline exporters for Windows x64 and Linux x86-64, the Apache-2.0 pure-scalar C99 reference decoder (`reference/zxi_c99/`), reproducible fuzzing corpus (`fuzz_repro_kit/`), and the local stdio MCP adapter (`zx-mcp/`). Release wheel installation and public API isolation are verified automatically via `.github/workflows/verify-wheels.yml`.
+- **中文**：`v2.0.0` 正式提供 Windows x64（`win_amd64`）与 Linux x86-64（`manylinux_2_28_x86_64`）双平台 Python 预编译包、覆盖 7 款创意宿主的 Windows x64 桌面套件安装器、Windows x64 与 Linux x86-64 零依赖独立离线导出器、Apache-2.0 纯标量 C99 参考解码器（`reference/zxi_c99/`）、可复现模糊测试集（`fuzz_repro_kit/`）与本地 stdio MCP 适配器（`zx-mcp/`）。pip 安装与公开接口边界由 `.github/workflows/verify-wheels.yml` 自动校验。
 
-A same-protocol `1.0.x` cloud A100 re-run (replacing the historical `0.6.0` reference figures), After Effects dual-PCM/live-playback automation, authenticated private S3 billing invoices, multi-hour 4K camera-array endurance runs, macOS Lightroom Classic host runs, and physical SSE2-only legacy CPUs remain future verification items.
+## In Progress & Planned · 后续规划
 
-采用 `1.0.x` 正式轮子的同协议云端 A100 复测（替代历史 `0.6.0` 参考数）、After Effects 双轨 PCM/实时回放自动核验、带鉴权的私有 S3 实际账单、连续数小时的多机位 4K 原片长跑、macOS 端 Lightroom Classic 宿主实操及仅支持 SSE2 的旧款物理 CPU 仍留待后续验证。
-
-[Measurements](docs/BENCHMARKS.md) · [实测与适用范围](docs/BENCHMARKS.zh-CN.md)
+- **macOS & ARM64 Targets · macOS 与 ARM64 平台**：Native Apple Silicon (`macosx_11_0_arm64`) and Linux ARM64 (`manylinux_2_28_aarch64`) wheels and desktop packages are under development.
+- **OpenImageIO & FFmpeg Ecosystem · OpenImageIO 与 FFmpeg 生态适配**：Clean integration paths for OpenImageIO plug-ins and updated FFmpeg bridge support for ZX-Codec `v2.0.0` are planned after the `v2.0.0` baseline stabilizes.
+- **Intra-Frame & Inter-Frame Evolution · 帧内与帧间压缩演进**：Continued compression efficiency and decode throughput improvements across still imagery, multi-channel float HDR, 3D volumes, and video workflows.
+- **Extended Hardware & Cloud Verification · 更多硬件与云端复测**：Broader physical host matrices, long-duration multi-camera endurance runs, and additional cloud GPU training benchmarks.

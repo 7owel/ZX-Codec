@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 912" width="1560" height="912">
+
+  <defs>
+    <linearGradient id="bg_c1_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FAFBFD"/>
+      <stop offset="100%" stop-color="#F3F6FC"/>
+    </linearGradient>
+    <radialGradient id="ambient_c1_en_light" cx="0.16" cy="0.08" r="0.62">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.07"/>
+      <stop offset="52%" stop-color="#6D44F5" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#F3F6FC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientV_c1_en_light" cx="0.86" cy="0.14" r="0.54">
+      <stop offset="0%" stop-color="#6D44F5" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#F3F6FC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zxBar_c1_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="32%" stop-color="#395CEF"/>
+      <stop offset="68%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxHeroPop_c1_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#5B3CE8"/>
+    </linearGradient>
+    <linearGradient id="zxPillStroke_c1_en_light" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <linearGradient id="zxDotFast_c1_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="zxDotComp_c1_en_light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6D44F5"/>
+    </linearGradient>
+    <radialGradient id="haloFast_c1_en_light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.46"/>
+      <stop offset="58%" stop-color="#4F46E5" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6D44F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haloComp_c1_en_light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#6D44F5" stop-opacity="0.48"/>
+      <stop offset="58%" stop-color="#4F46E5" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6D44F5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: 'Inter', 'Noto Sans SC', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1560" height="912" rx="18" fill="url(#bg_c1_en_light)"/>
+  <rect width="1560" height="912" rx="18" fill="url(#ambient_c1_en_light)"/>
+  <rect width="1560" height="912" rx="18" fill="url(#ambientV_c1_en_light)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="910.5" rx="17.25" fill="none" stroke="#D4DFEE" stroke-width="1.5"/>
+  <rect x="44" y="28" width="44" height="3.5" rx="1.75" fill="url(#zxBar_c1_en_light)"/>
+  <text x="98" y="34" font-size="12.5" font-weight="600" letter-spacing="1.6" fill="#2B4CE0">MULTI-DATASET LOSSLESS PARETO · 32T P50</text>
+  <text x="44" y="72" font-size="30" font-weight="700" fill="#0B1220">16K Float HDRI: Smaller Than OpenEXR PIZ, <tspan fill="url(#zxBar_c1_en_light)">2.83× Faster</tspan> Decode</text>
+  <text x="44" y="100" font-size="14.5" fill="#475569">Bit-exact FP32 verification · Left plot focuses on the 76.5%–84.5% high-compression frontier comparing ZXF and OpenEXR</text>
+  <text x="1466" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#0B1220">ZX-Codec</text>
+  <text x="1466" y="78" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.8" fill="#475569">RYZEN 9 9950X3D · 32T</text>
+
+  <g transform="translate(1476,34) scale(0.343750)">
+<defs>
+    <linearGradient id="zxlogo_c1_en_light_zx_light_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c1_en_light_zx_light_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#36465C"/>
+      <stop offset="0.4040" stop-color="#2E3C50"/>
+      <stop offset="0.4088" stop-color="#050912"/>
+      <stop offset="0.4480" stop-color="#0D1524"/>
+      <stop offset="1.0000" stop-color="#141F32"/>
+    </linearGradient>
+    <clipPath id="zxlogo_c1_en_light_zx_light_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_c1_en_light_zx_light_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1D64E8"/>
+      <stop offset="0.46" stop-color="#3E4CF0"/>
+      <stop offset="1" stop-color="#7442EB"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c1_en_light_zx_light_inRim" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="0.35" stop-color="#E0F2FE" stop-opacity="0.62"/>
+      <stop offset="0.68" stop-color="#EDE9FE" stop-opacity="0.52"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c1_en_light_zx_light_outRim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E3A8A" stop-opacity="0.62"/>
+      <stop offset="0.5" stop-color="#312E81" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#4C1D95" stop-opacity="0.62"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_c1_en_light_zx_light_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_c1_en_light_zx_light_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_c1_en_light_zx_light_ax)"/>
+  <g clip-path="url(#zxlogo_c1_en_light_zx_light_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c1_en_light_zx_light_inRim)" stroke-width="4.0"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c1_en_light_zx_light_outRim)" stroke-width="1.5"/>
+  </g>
+  </g>
+  <line x1="44" y1="118" x2="1516" y2="118" stroke="#D4DFEE" stroke-width="1"/>
+  <line x1="44" y1="866" x2="1516" y2="866" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="44" y="892" font-size="12" fill="#52637A">Host: AMD Ryzen 9 9950X3D · Windows 11 · Warm OS page cache 3-round P50 median</text>
+  <text x="1516" y="892" text-anchor="end" font-size="12" fill="#52637A">Full preset summary tables, 4-tier cold-disk matrix &amp; host specs in docs/benchmarks.md</text>
+  <clipPath id="clip_kpi_size_c1_en_light"><rect x="44" y="136" width="726" height="114" rx="14"/></clipPath>
+  <rect x="44" y="136" width="726" height="114" rx="14" fill="#FFFFFF"/>
+  <rect x="44" y="136" width="726" height="4" fill="url(#zxBar_c1_en_light)" clip-path="url(#clip_kpi_size_c1_en_light)"/>
+  <rect x="44.6" y="136.6" width="724.8" height="112.8" rx="13.4" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="66" y="164" font-size="13" font-weight="600" fill="#475569">16K 32-Bit Float HDRI Lossless Size</text>
+  <text x="748" y="164" text-anchor="end" font-size="11.5" font-weight="500" fill="#52637A">16384 × 8192 · Bit-Exact FP32</text>
+  <text id="kpi_size_base" x="66" y="202" font-size="18.5" font-weight="500" fill="#6B7C93">1,610.6 MB<tspan dx="10" font-weight="600">→</tspan></text>
+  <text id="kpi_size_zx" x="213.0" y="205" font-size="35" font-weight="800" letter-spacing="-0.6" fill="url(#zxHeroPop_c1_en_light)">288.4 MB</text>
+  <rect id="kpi_size_pill" x="390.0" y="180.0" width="84.0" height="28" rx="14" fill="#E8F0FF" stroke="#93B4F5" stroke-width="1.25"/>
+  <text x="432.0" y="198.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1D4ED8">-82.1%</text>
+  <text x="66" y="232" font-size="12.5" font-weight="500" fill="#334155">ZXF Compact bit-exact lossless · 5.8% smaller than OpenEXR PIZ (306.2 MB)</text>
+  <clipPath id="clip_kpi_speed_c1_en_light"><rect x="790" y="136" width="726" height="114" rx="14"/></clipPath>
+  <rect x="790" y="136" width="726" height="114" rx="14" fill="#FFFFFF"/>
+  <rect x="790" y="136" width="726" height="4" fill="url(#zxBar_c1_en_light)" clip-path="url(#clip_kpi_speed_c1_en_light)"/>
+  <rect x="790.6" y="136.6" width="724.8" height="112.8" rx="13.4" fill="none" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="812" y="164" font-size="13" font-weight="600" fill="#475569">16K 32-Bit Float HDRI Decode Speed</text>
+  <text x="1494" y="164" text-anchor="end" font-size="11.5" font-weight="500" fill="#52637A">32T Warm Cache P50 · Lower = Faster</text>
+  <text id="kpi_speed_base" x="812" y="202" font-size="18.5" font-weight="500" fill="#6B7C93">OpenEXR PIZ 239.7 ms<tspan dx="10" font-weight="600">→</tspan></text>
+  <text id="kpi_speed_zx" x="1062.0" y="205" font-size="35" font-weight="800" letter-spacing="-0.6" fill="url(#zxHeroPop_c1_en_light)">84.7 ms</text>
+  <rect id="kpi_speed_pill" x="1212.0" y="180.0" width="116.0" height="28" rx="14" fill="#E8F0FF" stroke="#93B4F5" stroke-width="1.25"/>
+  <text x="1270.0" y="198.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1D4ED8">2.83× faster</text>
+  <text x="812" y="232" font-size="12.5" font-weight="500" fill="#334155">18,134.6 MiB/s · 8K HDRI is 2.44× faster (22.9 ms vs 55.9 ms)</text>
+  <clipPath id="clip_plot_c1_en_light"><rect x="44" y="268" width="926" height="580" rx="14"/></clipPath>
+  <rect x="44" y="268" width="926" height="580" rx="14" fill="#FFFFFF"/>
+  <rect x="44" y="268" width="926" height="4" fill="url(#zxBar_c1_en_light)" clip-path="url(#clip_plot_c1_en_light)"/>
+  <rect x="44.5" y="268.5" width="925" height="579" rx="13.5" fill="none" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="64" y="298" font-size="13" font-weight="600" fill="#334155">Y-Axis · Log10 Scale: Effective Read + Decode Throughput (MiB/s, higher is faster)</text>
+  <text x="529.0" y="768" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">X-Axis · Focused High-Compression Frontier: Space Saved vs 1,610.6 MB Raw (76.5%–84.5%, further right is smaller)</text>
+  <line x1="122" y1="682.1" x2="936" y2="682.1" stroke="#DCE5F2" stroke-width="1"/>
+  <text x="110" y="686.6" text-anchor="end" font-size="12" fill="#475569">5,000</text>
+  <line x1="122" y1="594.1" x2="936" y2="594.1" stroke="#DCE5F2" stroke-width="1"/>
+  <text x="110" y="598.6" text-anchor="end" font-size="12" fill="#475569">7,500</text>
+  <line x1="122" y1="531.6" x2="936" y2="531.6" stroke="#DCE5F2" stroke-width="1"/>
+  <text x="110" y="536.1" text-anchor="end" font-size="12" fill="#475569">10,000</text>
+  <line x1="122" y1="443.5" x2="936" y2="443.5" stroke="#DCE5F2" stroke-width="1"/>
+  <text x="110" y="448.0" text-anchor="end" font-size="12" fill="#475569">15,000</text>
+  <line x1="122" y1="381.0" x2="936" y2="381.0" stroke="#DCE5F2" stroke-width="1"/>
+  <text x="110" y="385.5" text-anchor="end" font-size="12" fill="#475569">20,000</text>
+  <line x1="172.9" y1="324" x2="172.9" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="172.9" y="740" text-anchor="middle" font-size="12" fill="#475569">77%</text>
+  <line x1="274.6" y1="324" x2="274.6" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="274.6" y="740" text-anchor="middle" font-size="12" fill="#475569">78%</text>
+  <line x1="376.4" y1="324" x2="376.4" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="376.4" y="740" text-anchor="middle" font-size="12" fill="#475569">79%</text>
+  <line x1="478.1" y1="324" x2="478.1" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="478.1" y="740" text-anchor="middle" font-size="12" fill="#475569">80%</text>
+  <line x1="579.9" y1="324" x2="579.9" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="579.9" y="740" text-anchor="middle" font-size="12" fill="#475569">81%</text>
+  <line x1="681.6" y1="324" x2="681.6" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="681.6" y="740" text-anchor="middle" font-size="12" fill="#475569">82%</text>
+  <line x1="783.4" y1="324" x2="783.4" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="783.4" y="740" text-anchor="middle" font-size="12" fill="#475569">83%</text>
+  <line x1="885.1" y1="324" x2="885.1" y2="720" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="885.1" y="740" text-anchor="middle" font-size="12" fill="#475569">84%</text>
+  <line x1="122" y1="324" x2="122" y2="720" stroke="#94A3B8" stroke-width="1.3"/>
+  <line x1="122" y1="720" x2="936" y2="720" stroke="#94A3B8" stroke-width="1.3"/>
+  <line x1="536.2" y1="424.3" x2="691.3" y2="402.3" stroke="url(#zxBar_c1_en_light)" stroke-width="2.4" stroke-dasharray="5 3"/>
+  <line x1="691.3" y1="414.3" x2="691.3" y2="628.2" stroke="#4F46E5" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85"/>
+  <line x1="586.5" y1="628.2" x2="691.3" y2="628.2" stroke="#4F46E5" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85"/>
+  <polygon points="578.5,621.1 585.7,628.2 578.5,635.4 571.4,628.2" fill="#334155" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="578.5" y="651.2" text-anchor="middle" font-size="13.5" font-weight="700" fill="#334155">OpenEXR PIZ</text>
+  <text x="578.5" y="667.2" text-anchor="middle" font-size="11.8" fill="#475569">306.2 MB · 81.0% · 6,408 MiB/s</text>
+  <rect x="330.8" y="589.4" width="11.6" height="11.6" rx="1.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="336.6" y="569.3" text-anchor="middle" font-size="13.5" font-weight="700" fill="#334155">OpenEXR ZIP</text>
+  <text x="336.6" y="585.3" text-anchor="middle" font-size="11.8" fill="#475569">344.5 MB · 78.6% · 7,458 MiB/s</text>
+  <polygon points="262.8,634.7 269.3,647.0 256.3,647.0" fill="#6366F1" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="262.8" y="663.7" text-anchor="middle" font-size="13.5" font-weight="700" fill="#334155">OpenEXR ZIPS</text>
+  <text x="262.8" y="679.7" text-anchor="middle" font-size="11.8" fill="#475569">356.2 MB · 77.9% · 6,024 MiB/s</text>
+  <circle cx="536.2" cy="424.3" r="22" fill="url(#haloFast_c1_en_light)"/>
+  <circle cx="536.2" cy="424.3" r="11.2" fill="none" stroke="#1D4ED8" stroke-width="1.5" opacity="0.58"/>
+  <circle cx="536.2" cy="424.3" r="7.4" fill="url(#zxDotFast_c1_en_light)" stroke="#FFFFFF" stroke-width="2.1"/>
+  <circle cx="691.3" cy="402.3" r="22" fill="url(#haloComp_c1_en_light)"/>
+  <circle cx="691.3" cy="402.3" r="11.2" fill="none" stroke="#6D44F5" stroke-width="1.5" opacity="0.58"/>
+  <circle cx="691.3" cy="402.3" r="7.4" fill="url(#zxDotComp_c1_en_light)" stroke="#FFFFFF" stroke-width="2.1"/>
+  <text x="518.2" y="414.3" text-anchor="end" font-size="14.5" font-weight="700" fill="#0B1220">ZXF Fast</text>
+  <text x="518.2" y="432.3" text-anchor="end" font-size="12.2" font-weight="700" fill="url(#zxBar_c1_en_light)">312.9 MB · 80.6% · 16,385 MiB/s</text>
+  <text x="518.2" y="448.3" text-anchor="end" font-size="11.5" fill="#475569">Encode 260 ms · Decode 93.7 ms</text>
+  <text x="709.3" y="392.3" text-anchor="start" font-size="14.5" font-weight="700" fill="#0B1220">ZXF Compact</text>
+  <text x="709.3" y="410.3" text-anchor="start" font-size="12.2" font-weight="700" fill="url(#zxBar_c1_en_light)">288.4 MB · 82.1%</text>
+  <text x="709.3" y="426.3" text-anchor="start" font-size="11.5" fill="#475569">18,135 MiB/s · 84.7 ms</text>
+  <rect x="702" y="500" width="224" height="52" rx="10" fill="#EEF2FF" stroke="url(#zxPillStroke_c1_en_light)" stroke-width="1.4"/>
+  <text x="715" y="522" font-size="13" font-weight="700" fill="#24348F">vs OpenEXR PIZ: 2.83×</text>
+  <text x="715" y="540" font-size="11" fill="#334155">5.8% smaller (288.4 vs 306.2 MB)</text>
+  <rect x="64" y="782" width="886" height="52" rx="9" fill="#EFF3FF" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="78" y="803" font-size="11.6" font-weight="600" fill="#334155">Low-compression baselines omitted from plot (full data in table at right): OpenEXR HTJ2K256 (985.2 MB · 38.8% · 1,495 MiB/s)</text>
+  <text x="78" y="822" font-size="11.4" fill="#475569">OpenEXR RLE (1,610.7 MB · 0.0% · 4,095 MiB/s) · OpenEXR NONE (1,610.7 MB · 0.0% · 2,746 MiB/s)</text>
+  <clipPath id="clip_tbl_c1_en_light"><rect x="990" y="268" width="526" height="318" rx="14"/></clipPath>
+  <rect x="990" y="268" width="526" height="318" rx="14" fill="#FFFFFF"/>
+  <rect x="990" y="268" width="526" height="4" fill="url(#zxBar_c1_en_light)" clip-path="url(#clip_tbl_c1_en_light)"/>
+  <rect x="990.5" y="268.5" width="525" height="317" rx="13.5" fill="none" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="1010" y="296" font-size="13.5" font-weight="700" fill="#0B1220">01 · 16K Float HDRI Full Table (1,610.6 MB raw)</text>
+  <line x1="1008" y1="326" x2="1498" y2="326" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="1010" y="318" text-anchor="start" font-size="11.5" font-weight="600" fill="#52637A">Format</text>
+  <text x="1248" y="318" text-anchor="end" font-size="11.5" font-weight="600" fill="#52637A">Size MB</text>
+  <text x="1318" y="318" text-anchor="end" font-size="11.5" font-weight="600" fill="#52637A">Saved</text>
+  <text x="1398" y="318" text-anchor="end" font-size="11.5" font-weight="600" fill="#52637A">Enc ms</text>
+  <text x="1496" y="318" text-anchor="end" font-size="11.5" font-weight="600" fill="#52637A">Dec MiB/s</text>
+  <rect x="1002" y="333.0" width="502" height="25" rx="6" fill="#EFF3FF"/>
+  <rect x="1002" y="333.0" width="3.5" height="25" rx="1.75" fill="url(#zxBar_c1_en_light)"/>
+  <text x="1010" y="350.0" font-size="12.5" font-weight="700" fill="#0B1220">ZXF Compact</text>
+  <text x="1248" y="350.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0B1220">288.4</text>
+  <text x="1318" y="350.0" text-anchor="end" font-size="12.5" font-weight="700" fill="url(#zxBar_c1_en_light)">82.1%</text>
+  <text x="1398" y="350.0" text-anchor="end" font-size="12.5" font-weight="700" fill="#0B1220">1,166.8</text>
+  <text x="1496" y="350.0" text-anchor="end" font-size="12.5" font-weight="700" fill="url(#zxBar_c1_en_light)">18,135</text>
+  <rect x="1002" y="362.5" width="502" height="25" rx="6" fill="#EFF3FF"/>
+  <rect x="1002" y="362.5" width="3.5" height="25" rx="1.75" fill="url(#zxBar_c1_en_light)"/>
+  <text x="1010" y="379.5" font-size="12.5" font-weight="700" fill="#0B1220">ZXF Fast</text>
+  <text x="1248" y="379.5" text-anchor="end" font-size="12.5" font-weight="700" fill="#0B1220">312.9</text>
+  <text x="1318" y="379.5" text-anchor="end" font-size="12.5" font-weight="700" fill="url(#zxBar_c1_en_light)">80.6%</text>
+  <text x="1398" y="379.5" text-anchor="end" font-size="12.5" font-weight="700" fill="#0B1220">259.9</text>
+  <text x="1496" y="379.5" text-anchor="end" font-size="12.5" font-weight="700" fill="url(#zxBar_c1_en_light)">16,385</text>
+  <text x="1010" y="409.0" font-size="12.5" font-weight="500" fill="#334155">OpenEXR PIZ</text>
+  <text x="1248" y="409.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">306.2</text>
+  <text x="1318" y="409.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">81.0%</text>
+  <text x="1398" y="409.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">313.2</text>
+  <text x="1496" y="409.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">6,408</text>
+  <text x="1010" y="438.5" font-size="12.5" font-weight="500" fill="#334155">OpenEXR ZIP</text>
+  <text x="1248" y="438.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">344.5</text>
+  <text x="1318" y="438.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">78.6%</text>
+  <text x="1398" y="438.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">403.5</text>
+  <text x="1496" y="438.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">7,458</text>
+  <text x="1010" y="468.0" font-size="12.5" font-weight="500" fill="#334155">OpenEXR ZIPS</text>
+  <text x="1248" y="468.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">356.2</text>
+  <text x="1318" y="468.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">77.9%</text>
+  <text x="1398" y="468.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">473.2</text>
+  <text x="1496" y="468.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">6,024</text>
+  <text x="1010" y="497.5" font-size="12.5" font-weight="500" fill="#334155">OpenEXR HTJ2K256</text>
+  <text x="1248" y="497.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">985.2</text>
+  <text x="1318" y="497.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">38.8%</text>
+  <text x="1398" y="497.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">984.9</text>
+  <text x="1496" y="497.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">1,495</text>
+  <text x="1010" y="527.0" font-size="12.5" font-weight="500" fill="#334155">OpenEXR RLE</text>
+  <text x="1248" y="527.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">1,610.7</text>
+  <text x="1318" y="527.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">0.0%</text>
+  <text x="1398" y="527.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">490.1</text>
+  <text x="1496" y="527.0" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">4,095</text>
+  <text x="1010" y="556.5" font-size="12.5" font-weight="500" fill="#334155">OpenEXR NONE</text>
+  <text x="1248" y="556.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">1,610.7</text>
+  <text x="1318" y="556.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">0.0%</text>
+  <text x="1398" y="556.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">434.4</text>
+  <text x="1496" y="556.5" text-anchor="end" font-size="12.5" font-weight="500" fill="#334155">2,746</text>
+  <rect x="990" y="602" width="526" height="246" rx="14" fill="#FFFFFF" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="1010" y="630" font-size="13.5" font-weight="700" fill="#0B1220">02 · Multi-Dataset Benchmark Highlights (Same Host P50)</text>
+  <line x1="1008" y1="642" x2="1498" y2="642" stroke="#D4DFEE" stroke-width="1"/>
+  <text x="1010" y="670" font-size="13" font-weight="700" fill="#0B1220">8K 32-bit Float HDRI (402.7 MB)</text>
+  <text x="1010" y="687" font-size="11.5" fill="#475569">ZXF Compact saves 83.4% · 2.44× faster than OpenEXR PIZ</text>
+  <text x="1496" y="677" text-anchor="end" font-size="17" font-weight="700" fill="url(#zxBar_c1_en_light)">16,748 MiB/s</text>
+  <line x1="1010" y1="694" x2="1496" y2="694" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="1010" y="716" font-size="13" font-weight="700" fill="#0B1220">5-Layer 4K Display P3 (331.8 MB)</text>
+  <text x="1010" y="733" font-size="11.5" fill="#475569">ZXIL Compact bit-exact 16-bit layers + P3 ICC · 93.6% saved</text>
+  <text x="1496" y="723" text-anchor="end" font-size="17" font-weight="700" fill="url(#zxBar_c1_en_light)">7,145 MiB/s</text>
+  <line x1="1010" y1="740" x2="1496" y2="740" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="1010" y="762" font-size="13" font-weight="700" fill="#0B1220">19 Multi-Brand DNGs (832 MB)</text>
+  <text x="1010" y="779" font-size="11.5" fill="#475569">Compact preset: -43.0% (3.37× vs JXL encode)</text>
+  <text x="1496" y="758" text-anchor="end" font-size="10.2" font-weight="600" fill="#2B4CE0">Fast Python read</text>
+  <text x="1496" y="777" text-anchor="end" font-size="16.5" font-weight="700" fill="url(#zxBar_c1_en_light)">5,175 MiB/s</text>
+  <line x1="1010" y1="786" x2="1496" y2="786" stroke="#EBF0F8" stroke-width="1"/>
+  <text x="1010" y="808" font-size="13" font-weight="700" fill="#0B1220">4K 16-bit RGBA Image (66.4 MB)</text>
+  <text x="1010" y="825" font-size="11.5" fill="#475569">ZXI Fast saves 54.8% · 2.16× faster than TIFF Zstd</text>
+  <text x="1496" y="815" text-anchor="end" font-size="17" font-weight="700" fill="url(#zxBar_c1_en_light)">4,523 MiB/s</text>
+</svg>

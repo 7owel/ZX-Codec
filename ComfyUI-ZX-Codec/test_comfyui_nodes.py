@@ -1,6 +1,7 @@
 """Offline node and workflow checks using the native zx-codec wheel."""
 from __future__ import annotations
 
+from base64 import b64decode
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
@@ -8,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 from threading import Thread
 
@@ -16,6 +16,19 @@ import numpy as np
 import pytest
 import torch
 import zxcodec
+
+# ZXP1 from a synthetic 32x24 RGB (96, 144, 48) PPM, matching samples/verify_installed_wheel.py.
+PHOTO_FIXTURE = (
+    "WlhQMQIIAwAFICAAAAAYAAAAYAAAAAAAAAAIACAAAAAAAIAAAAAAAAAAAAABAAAAAAAAAAAA"
+    "AAEAIACrHQwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6x4NAJ8uAQCfLgEAny4B"
+    "AKUWAQClFgEApRYBAKUWAQAAAAAAAgAAAJ4BAQAAAAAAAAAAAAABAAIAqx0MDAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAOseDQCfLgEAny4BAJ8uAQClFgEApRYBAKUWAQClFgEA"
+    "AAAAAAEAAAATAQAAAAAAAAAAAAABAAQAqx0MDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAOseDQCfLgEAny4BAJ8uAQClFgEApRYBAKUWAQClFgEAAAAAAAEAAAAjAAAAAA=="
+)
 
 
 PACKAGE_PATH = Path(__file__).resolve().parent
@@ -33,7 +46,7 @@ NODES = PACKAGE.NODE_CLASS_MAPPINGS
 @pytest.fixture(autouse=True)
 def local_comfy_output(monkeypatch, tmp_path):
     # Supply the host output directory without starting ComfyUI. All SDK and
-    # encoder calls still use the real wheel and SDK CLI.
+    # encoder calls still use the real zx-codec wheel.
     monkeypatch.setattr(PACKAGE.nodes, "_default_output_dir", lambda: tmp_path)
 
 
@@ -161,20 +174,14 @@ def test_zxf_beauty_depth_normal_alpha(precision, numpy_dtype):
 
 
 def test_photo_local_full_and_roi(tmp_path):
-    rng = np.random.default_rng(27)
-    pixels = rng.integers(0, 256, (64, 96, 3), dtype=np.uint8)
-    ppm = tmp_path / "photo.ppm"
-    ppm.write_bytes(b"P6\n96 64\n255\n" + pixels.tobytes())
     path = tmp_path / "photo.zx"
-    zphoto = PACKAGE.zx_bridge.find_sdk_cli("zphoto")
-    subprocess.run([str(zphoto), "encode", str(ppm), str(path), "--quality", "85"],
-                   check=True, capture_output=True)
+    path.write_bytes(b64decode(PHOTO_FIXTURE))
     node = NODES["ZXLoadImage"]()
     full, mask, info = node.load(str(path), threads=2)
-    roi, _, _ = node.load(str(path), roi_xywh="15,7,45,38", threads=64)
+    roi, _, _ = node.load(str(path), roi_xywh="7,3,15,12", threads=64)
     assert json.loads(info)["format"] in ("ZXP1", "ZXH3", "ZXH4", "ZXL2")
-    assert full.shape == (1, 64, 96, 3)
-    assert torch.equal(roi, full[:, 7:45, 15:60])
+    assert full.shape == (1, 24, 32, 3)
+    assert torch.equal(roi, full[:, 3:15, 7:22])
     assert torch.count_nonzero(mask) == 0
 
 
@@ -187,44 +194,92 @@ def _video_inputs():
     return images, alpha
 
 
-@pytest.mark.parametrize(("profile", "pixel_format"), [
-    ("edit_422", "yuv422p10le"),
-    ("grade_444", "yuv444p10le"),
-    ("alpha_4444_keep", "yuva444p10le"),
-    ("alpha_4444_extend", "yuva444p10le"),
-    ("alpha_4444_v052_fast", "yuva444p10le"),
-    ("lossless_intermediate", "yuva444p10le"),
+@pytest.mark.parametrize(("profile", "with_alpha", "pixel_format"), [
+    ("straight_16_rgba", True, "gbrap16le"),
+    ("straight_16_rgba", False, "gbrp16le"),
+    ("straight_8_rgba", True, "gbrap"),
+    ("straight_8_rgba", False, "gbrp"),
+    ("lossless_intermediate", True, "yuva444p10le"),
+    ("lossless_intermediate", False, "yuv444p10le"),
 ])
-def test_resolve_profiles_and_mov_roundtrip(tmp_path, profile, pixel_format):
+def test_resolve_profiles_and_mov_roundtrip(monkeypatch, profile, with_alpha, pixel_format):
+    monkeypatch.delenv("ZX_SDK_BIN", raising=False)
     images, alpha = _video_inputs()
-    threads = {"edit_422": 64, "grade_444": 0}.get(profile, 2)
+    threads = 64 if profile == "straight_16_rgba" else (0 if profile == "straight_8_rgba" else 2)
     clip, mov, stats_json = NODES["ZXSaveResolveVideo"]().save_video(
-        images, fps=24, profile=profile, mux_resolve_mov=True, threads=threads, alpha_masks=1.0 - alpha,
+        images,
+        fps=24,
+        profile=profile,
+        mux_resolve_mov=True,
+        threads=threads,
+        alpha_masks=(1.0 - alpha) if with_alpha else None,
     )
     stats = json.loads(stats_json)
-    assert stats["frames"] == 3 and stats["profile"] == profile
+    assert stats["frames"] == 3 and stats["profile"] == profile and stats["pixel_format"] == pixel_format
     assert Path(mov).stat().st_size == stats["mov_bytes"] > 0
     assert Path(clip).stat().st_size == stats["zxv1_bytes"] > 0
-    demuxed = tmp_path / "roundtrip.zxv1"
-    zxv1 = PACKAGE.zx_bridge.find_sdk_cli("zxv1")
-    subprocess.run([str(zxv1), "demux-mov", mov, str(demuxed)], check=True, capture_output=True)
-    info = zxcodec.probe(demuxed)
-    assert info["frames"] == 3 and info["time_base"] == [1, 24] and info["pixel_format"] == pixel_format
-    images_back, masks, native, _ = NODES["ZXLoadVideoFrames"]().load_frames(clip, "2,0,2", workers=2)
-    assert images_back.shape == (3, 48, 64, 3)
-    with zxcodec.VideoReader(demuxed) as reader:
-        for slot, index in enumerate((2, 0, 2)):
-            expected = reader.read_frame(index)
-            if native.ndim == 2:
-                expected = np.concatenate([plane.ravel().view(np.uint8) for plane in expected])
-            else:
-                expected = np.stack(expected)
-            np.testing.assert_array_equal(native[slot].numpy(), expected)
-            if pixel_format.startswith("yuva"):
-                np.testing.assert_array_equal(native[slot, 3].numpy(), np.rint(alpha[index].numpy() * 1023))
-                torch.testing.assert_close(masks[slot], 1.0 - alpha[index], rtol=0, atol=1 / 1023)
-            else:
-                assert torch.count_nonzero(masks[slot]) == 0
+
+    for target in (clip, mov):
+        info = zxcodec.probe(target)
+        assert info["frames"] == 3 and info["time_base"] == [1, 24] and info["pixel_format"] == pixel_format
+        images_back, masks, native, _ = NODES["ZXLoadVideoFrames"]().load_frames(target, "2,0,2", workers=2)
+        assert images_back.shape == (3, 48, 64, 3)
+        with zxcodec.VideoReader(target) as reader:
+            for slot, index in enumerate((2, 0, 2)):
+                expected = np.stack(reader.read_frame(index))
+                np.testing.assert_array_equal(native[slot].numpy(), expected)
+                if with_alpha:
+                    scale = 65535 if profile == "straight_16_rgba" else (255 if profile == "straight_8_rgba" else 1023)
+                    np.testing.assert_array_equal(native[slot, 3].numpy(), np.rint(alpha[index].numpy() * scale))
+                    torch.testing.assert_close(masks[slot], 1.0 - alpha[index], rtol=0, atol=1 / scale)
+                else:
+                    assert torch.count_nonzero(masks[slot]) == 0
+
+
+def test_straight_16_video_preserves_hidden_rgb_and_min_alpha(monkeypatch):
+    """Verify default ZXSaveResolveVideo keeps 16-bit RGB (1,0,0) under alpha=0 and alpha=1 bit-exact."""
+    monkeypatch.delenv("ZX_SDK_BIN", raising=False)
+    rgb_u16 = np.zeros((2, 16, 16, 3), dtype=np.uint16)
+    alpha_u16 = np.full((2, 16, 16), 65535, dtype=np.uint16)
+
+    # Pixel (0, 0): fully transparent (alpha=0) with minimum non-zero 16-bit hidden RGB (1, 0, 0).
+    rgb_u16[:, 0, 0] = (1, 0, 0)
+    alpha_u16[:, 0, 0] = 0
+    # Pixel (0, 1): minimum non-zero 16-bit alpha=1 with distinct 16-bit RGB.
+    rgb_u16[:, 0, 1] = (65535, 32768, 1)
+    alpha_u16[:, 0, 1] = 1
+    # Pixel (0, 2): fully transparent black (0, 0, 0) to prove (0, 0) did not collapse to zero.
+    rgb_u16[:, 0, 2] = (0, 0, 0)
+    alpha_u16[:, 0, 2] = 0
+    # Pixel (0, 3): fully transparent with arbitrary high-bit-depth hidden RGB.
+    rgb_u16[:, 0, 3] = (65535, 12345, 54321)
+    alpha_u16[:, 0, 3] = 0
+
+    images = torch.from_numpy(rgb_u16.astype(np.float32) / 65535.0)
+    comfy_masks = 1.0 - torch.from_numpy(alpha_u16.astype(np.float32) / 65535.0)
+
+    clip, mov, stats_json = NODES["ZXSaveResolveVideo"]().save_video(images, alpha_masks=comfy_masks)
+    stats = json.loads(stats_json)
+    assert stats["profile"] == "straight_16_rgba"
+    assert stats["pixel_format"] == "gbrap16le"
+    assert stats["alpha_mode"] == "straight"
+    assert Path(clip).is_file() and Path(mov).is_file()
+
+    for target in (clip, mov):
+        img_out, mask_out, native, info_json = NODES["ZXLoadVideoFrames"]().load_frames(target, "0,1", workers=2)
+        info = json.loads(info_json)
+        assert info["pixel_format"] == "gbrap16le"
+        assert info["alpha_mode"] == "straight"
+        assert info["native_layout"] == "NCHW"
+        native_np = native.numpy()
+        # Native GBRAP order: plane 0=G, 1=B, 2=R, 3=A.
+        for frame in (0, 1):
+            assert tuple(int(native_np[frame, c, 0, 0]) for c in (2, 0, 1, 3)) == (1, 0, 0, 0)
+            assert tuple(int(native_np[frame, c, 0, 1]) for c in (2, 0, 1, 3)) == (65535, 32768, 1, 1)
+            assert tuple(int(native_np[frame, c, 0, 2]) for c in (2, 0, 1, 3)) == (0, 0, 0, 0)
+            assert tuple(int(native_np[frame, c, 0, 3]) for c in (2, 0, 1, 3)) == (65535, 12345, 54321, 0)
+        torch.testing.assert_close(img_out, images, rtol=0, atol=0)
+        torch.testing.assert_close(mask_out, comfy_masks, rtol=0, atol=0)
 
 
 def test_lossless_video_without_mov_uses_wheel():
@@ -549,4 +604,52 @@ def test_resolve_video_pair_never_clobbers_orphan_mov(tmp_path):
     assert zxv1_path.name == "pair_guard_00002.zxv1"
     assert mov_path.name == "pair_guard_00002.mov"
     assert zxv1_path.is_file() and mov_path.is_file()
+
+
+def test_direct_rgba_image_passthrough_without_mask():
+    # Direct 4-channel RGBA IMAGE tensors (without a separate MASK input) must
+    # preserve their 4th alpha channel bit-exactly in both ZXSaveImage and ZXSaveResolveVideo.
+    raw_u16 = np.zeros((2, 16, 20, 4), dtype=np.uint16)
+    raw_u16[:, :, :, 0] = 4096
+    raw_u16[:, :, :, 1] = 16384
+    raw_u16[:, :, :, 2] = 49152
+    raw_u16[:, :, :, 3] = 32768
+    # Hidden RGB (1, 0, 0) under alpha == 0 and alpha == 1 must survive bit-exactly.
+    raw_u16[:, 0, 0, :] = [1, 0, 0, 0]
+    raw_u16[:, 0, 1, :] = [1, 0, 0, 1]
+    rgba_f32 = torch.from_numpy(raw_u16.astype(np.float32) / 65535.0)
+
+    # 1. ZXSaveImage (16-bit and 8-bit)
+    saved_16 = json.loads(NODES["ZXSaveImage"]().save(rgba_f32, "direct_rgba16", "16-bit", "fast", 2)[0])
+    assert len(saved_16) == 2
+    for i, item in enumerate(saved_16):
+        decoded = zxcodec.read(item["path"])
+        assert decoded.shape == (16, 20, 4) and decoded.dtype == np.uint16
+        np.testing.assert_array_equal(decoded, raw_u16[i])
+
+    raw_u8 = np.array([[[1, 0, 0, 0], [1, 0, 0, 1], [120, 180, 240, 128], [255, 255, 255, 255]]] * 4, dtype=np.uint8)
+    rgba_u8_t = torch.from_numpy(raw_u8[None, ...].astype(np.float32) / 255.0)
+    saved_8 = json.loads(NODES["ZXSaveImage"]().save(rgba_u8_t, "direct_rgba8", "8-bit", "fast", 2)[0])
+    decoded_8 = zxcodec.read(saved_8[0]["path"])
+    assert decoded_8.shape == (4, 4, 4) and decoded_8.dtype == np.uint8
+    np.testing.assert_array_equal(decoded_8, raw_u8)
+
+    # 2. ZXSaveResolveVideo (default straight_16_rgba -> gbrap16le .zxv1 + .mov)
+    zxv1_path, mov_path, stats_json = NODES["ZXSaveResolveVideo"]().save_video(
+        rgba_f32, filename_prefix="direct_rgba_vid", fps=24, profile="straight_16_rgba", mux_resolve_mov=True, threads=2,
+    )
+    stats = json.loads(stats_json)
+    assert stats["profile"] == "straight_16_rgba"
+    assert stats["pixel_format"] == "gbrap16le"
+    assert stats["alpha_mode"] == "straight"
+    for container in (zxv1_path, mov_path):
+        info = zxcodec.probe(container)
+        assert info["pixel_format"] == "gbrap16le"
+        with zxcodec.VideoReader(container) as reader:
+            for idx in range(2):
+                g, b, r, a = reader.read_frame(idx)
+                decoded_rgba = np.stack([r, g, b, a], axis=-1)
+                assert decoded_rgba.shape == (16, 20, 4) and decoded_rgba.dtype == np.uint16
+                np.testing.assert_array_equal(decoded_rgba, raw_u16[idx])
+
 

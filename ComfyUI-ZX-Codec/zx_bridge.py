@@ -1,15 +1,13 @@
 """Turn ComfyUI tensors into ZX SDK inputs and back."""
 from __future__ import annotations
 
-import os
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 
 import numpy as np
 import torch
 import zxcodec
+
+from .zx_mov import mux_zxv1_to_mov
 
 
 ZXI_ALPHA_ASSOCIATED = 1
@@ -55,8 +53,12 @@ def image_and_mask(pixels: np.ndarray, invert_alpha: bool, alpha_mode=None):
 
 
 def save_zxi_file(path, pixels, *, compact=False, threads=4):
-    zxcodec.write_zxi(path, np.ascontiguousarray(pixels),
-                     preset="compact" if compact else "fast", threads=threads)
+    zxcodec.write_zxi(
+        path,
+        np.ascontiguousarray(pixels),
+        preset="compact" if compact else "fast",
+        threads=threads,
+    )
     return Path(path).stat().st_size
 
 
@@ -77,9 +79,11 @@ def save_zxil_file(path, layers, *, preview, tile_size, compact, threads):
         sample_codes = {np.dtype("uint8"): 1, np.dtype("uint16"): 2}
         pages = []
         for name, pixels in ordered:
-            page = writer.n.Page(0, 0, width, height, pixels.shape[2],
-                                 sample_codes[pixels.dtype], 65535, 0, 1, 0,
-                                 writer._name(name, 255))
+            page = writer.n.Page(
+                0, 0, width, height, pixels.shape[2],
+                sample_codes[pixels.dtype], 65535, 0, 1, 0,
+                writer._name(name, 255),
+            )
             pages.append(writer.Layer(page, pixels.ctypes.data, pixels.nbytes))
         status = writer._write_layers(
             writer._path(path).encode(), width, height, (writer.Layer * len(pages))(*pages),
@@ -91,143 +95,148 @@ def save_zxil_file(path, layers, *, preview, tile_size, compact, threads):
 
 
 def save_zxf_file(path, channels, *, preset="Compact", threads=4):
-    zxcodec.write_hdr(path, {name: np.ascontiguousarray(plane) for name, plane in channels.items()},
-                     preset=preset.lower(), threads=threads)
+    zxcodec.write_hdr(
+        path,
+        {name: np.ascontiguousarray(plane) for name, plane in channels.items()},
+        preset=preset.lower(),
+        threads=threads,
+    )
     return Path(path).stat().st_size
 
 
-def find_sdk_cli(tool):
-    name = f"{tool}.exe" if os.name == "nt" else tool
-    sdk_bin = os.environ.get("ZX_SDK_BIN")
-    folders = [Path(__file__).resolve().parent / "bin"]
-    if sdk_bin:
-        folders.insert(0, Path(sdk_bin))
-    for folder in folders:
-        executable = folder / name
-        if executable.is_file():
-            return executable.resolve()
-    executable = shutil.which(name)
-    if executable:
-        return Path(executable).resolve()
-    raise FileNotFoundError(f"Cannot find {name}. Set ZX_SDK_BIN to the ZX SDK tools directory.")
+def _srgb_to_gbr_full(rgb, alpha, bits: int):
+    scale = float((1 << bits) - 1)
+    dtype = np.uint8 if bits == 8 else np.dtype("<u2")
+    r, g, b = np.moveaxis(rgb, -1, 0)
+    planes = [
+        np.rint(np.clip(g, 0.0, 1.0) * scale).astype(dtype),
+        np.rint(np.clip(b, 0.0, 1.0) * scale).astype(dtype),
+        np.rint(np.clip(r, 0.0, 1.0) * scale).astype(dtype),
+    ]
+    if alpha is not None:
+        planes.append(np.rint(np.clip(alpha, 0.0, 1.0) * scale).astype(dtype))
+    return np.stack(planes, axis=0)
 
 
-def _srgb_to_bt709_tv_10bit(rgb, alpha, sub422):
+def _srgb_to_bt709_tv_10bit(rgb, alpha):
     r, g, b = np.moveaxis(rgb, -1, 0)
     y = 0.2126 * r + 0.7152 * g + 0.0722 * b
     u = (b - y) / 1.8556
     v = (r - y) / 1.5748
-    if sub422:
-        u = 0.5 * (u[:, 0::2] + u[:, 1::2])
-        v = 0.5 * (v[:, 0::2] + v[:, 1::2])
-    planes = (
+    planes = [
         np.rint(np.clip(64.0 + y * 876.0, 64.0, 940.0)).astype("<u2"),
         np.rint(np.clip(512.0 + u * 896.0, 64.0, 960.0)).astype("<u2"),
         np.rint(np.clip(512.0 + v * 896.0, 64.0, 960.0)).astype("<u2"),
-    )
-    if alpha is None:
-        return planes
-    return (*planes, np.rint(np.clip(alpha, 0.0, 1.0) * 1023.0).astype("<u2"))
+    ]
+    if alpha is not None:
+        planes.append(np.rint(np.clip(alpha, 0.0, 1.0) * 1023.0).astype("<u2"))
+    return np.stack(planes, axis=0)
 
 
-def _encode_resolve_profile(executable, subcommand, path, metadata, frames, threads):
-    # Only the timing manifest and child diagnostics use temporary files.
-    # Raw frame planes are streamed and stdout cannot block the writer.
-    with tempfile.TemporaryDirectory(prefix="comfy_zxv1_") as tmp, tempfile.TemporaryFile() as stderr:
-        meta_path = Path(tmp) / "clip.meta"
-        meta_path.write_text(metadata, encoding="ascii")
-        command = [str(executable), subcommand, str(meta_path), "-", str(path)]
-        if threads:
-            command.extend(("--threads", str(threads)))
-        with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=stderr) as process:
-            try:
-                for planes in frames:
-                    for plane in planes:
-                        process.stdin.write(memoryview(plane).cast("B"))
-                process.stdin.close()
-            except BrokenPipeError:
-                try:
-                    process.stdin.close()
-                except BrokenPipeError:
-                    pass
-            except BaseException:
-                process.kill()
-                raise
-            returncode = process.wait()
-        if returncode:
-            stderr.seek(0)
-            detail = stderr.read().decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"zxv1 {subcommand} failed ({returncode}): {detail}")
-
-
-def save_zxv1_video(path, frames_rgb, *, frames_alpha=None, fps=30, profile="edit_422",
-                    mux_mov=True, threads=4):
+def save_zxv1_video(
+    path,
+    frames_rgb,
+    *,
+    frames_alpha=None,
+    fps=30,
+    profile="straight_16_rgba",
+    mux_mov=True,
+    threads=4,
+):
     rgb = np.asarray(frames_rgb, dtype=np.float32)
     if rgb.ndim != 4 or rgb.shape[-1] != 3 or not all(rgb.shape):
         raise ValueError("Expected a nonempty [N, H, W, 3] video batch")
+    if not np.all(np.isfinite(rgb)):
+        raise ValueError("Video frames contain NaN or Inf values")
     count, height, width, _ = rgb.shape
     if width % 2 or height % 2:
         raise ValueError(f"Video dimensions must be even, got {width}x{height}")
-    profiles = {
-        "edit_422": ("encode-vl2-edit", "yuv422p10le"),
-        "grade_444": ("encode-vl2-grade", "yuv444p10le"),
-        "alpha_4444_keep": ("encode-matte-keep", "yuva444p10le"),
-        "alpha_4444_extend": ("encode-matte-extend", "yuva444p10le"),
-        "alpha_4444_v052_fast": ("encode-matte-fast-keep", "yuva444p10le"),
-        "lossless_intermediate": ("encode", "yuva444p10le" if frames_alpha is not None else "yuv444p10le"),
-    }
-    if profile not in profiles:
-        raise ValueError(f"Unsupported ZXV1 profile: {profile}")
-    subcommand, pixfmt = profiles[profile]
     if not 1 <= fps <= 240:
         raise ValueError("Video FPS must be between 1 and 240")
-    has_alpha = pixfmt.startswith("yuva")
-    if has_alpha and frames_alpha is not None:
+
+    supported = ("straight_16_rgba", "straight_8_rgba", "lossless_intermediate")
+    if profile not in supported:
+        raise ValueError(f"Unsupported ZXV1 profile: {profile!r}. Choose one of: {', '.join(supported)}")
+
+    alpha = None
+    if frames_alpha is not None:
         alpha = np.asarray(frames_alpha, dtype=np.float32)
+        if not np.all(np.isfinite(alpha)):
+            raise ValueError("Alpha MASK contains NaN or Inf values")
+        if alpha.ndim == 2:
+            alpha = alpha[None, ...]
         if alpha.shape == (1, height, width):
             alpha = np.broadcast_to(alpha, (count, height, width))
         if alpha.shape != (count, height, width):
             raise ValueError("Alpha MASK must contain one frame or match the video batch")
-    else:
-        alpha = np.ones((height, width), dtype=np.float32) if has_alpha else None
-    alpha_mode = "straight" if has_alpha else "none"
-    sub422 = pixfmt == "yuv422p10le"
 
-    def frames():
-        for index, frame in enumerate(rgb):
-            frame_alpha = alpha[index] if alpha is not None and alpha.ndim == 3 else alpha
-            yield _srgb_to_bt709_tv_10bit(frame, frame_alpha, sub422)
+    has_alpha = alpha is not None
+    alpha_mode = "straight" if has_alpha else "none"
+    worker_threads = min(max(int(threads), 0), 32)
 
     dst = Path(path)
-    cli = find_sdk_cli("zxv1") if mux_mov or profile != "lossless_intermediate" else None
-    if cli is None:
+    mov = dst.with_suffix(".mov") if mux_mov else None
+    if mov is not None and dst.resolve() == mov.resolve():
+        raise ValueError("Output ZXV1 path must not end with '.mov' when mux_mov=True")
+
+    if profile in ("straight_16_rgba", "straight_8_rgba"):
+        bits = 16 if profile == "straight_16_rgba" else 8
+        pixfmt = ("gbrap16le" if has_alpha else "gbrp16le") if bits == 16 else ("gbrap" if has_alpha else "gbrp")
+
+        def gbr_frames():
+            for index, frame in enumerate(rgb):
+                frame_alpha = alpha[index] if alpha is not None else None
+                yield _srgb_to_gbr_full(frame, frame_alpha, bits)
+
         zxcodec.write_video(
-            dst, (np.stack(planes) for planes in frames()), width=width, height=height, pix_fmt=pixfmt,
-            time_base=(1, fps), color_range="tv", color_primaries="bt709",
-            color_transfer="iec61966-2-1", color_space="bt709", chroma_location="left",
+            dst,
+            gbr_frames(),
+            width=width,
+            height=height,
+            pix_fmt=pixfmt,
+            time_base=(1, fps),
+            color_range="pc",
+            color_primaries="bt709",
+            color_transfer="iec61966-2-1",
+            color_space="gbr",
+            chroma_location="unspecified",
             alpha_mode=alpha_mode,
+            threads=worker_threads,
         )
     else:
-        timing = "".join(f"{index} 1\n" for index in range(count))
-        metadata = (
-            f"ZXV1-META 1\n{width} {height} {pixfmt}\n1 {fps}\n"
-            f"tv bt709 iec61966-2-1 bt709 left {alpha_mode}\n{timing}"
+        pixfmt = "yuva444p10le" if has_alpha else "yuv444p10le"
+
+        def yuv_frames():
+            for index, frame in enumerate(rgb):
+                frame_alpha = alpha[index] if alpha is not None else None
+                yield _srgb_to_bt709_tv_10bit(frame, frame_alpha)
+
+        zxcodec.write_video(
+            dst,
+            yuv_frames(),
+            width=width,
+            height=height,
+            pix_fmt=pixfmt,
+            time_base=(1, fps),
+            color_range="tv",
+            color_primaries="bt709",
+            color_transfer="iec61966-2-1",
+            color_space="bt709",
+            chroma_location="left",
+            alpha_mode=alpha_mode,
+            threads=worker_threads,
         )
-        _encode_resolve_profile(cli, subcommand, dst, metadata, frames(), threads)
-    mov = dst.with_suffix(".mov") if mux_mov else None
-    if mov is not None:
-        command = [str(cli), "mux-mov", str(dst), str(mov)]
-        result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=False)
-        if result.returncode:
-            detail = result.stderr.decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"zxv1 mux-mov failed ({result.returncode}): {detail}")
+
+    mov_bytes = mux_zxv1_to_mov(dst, mov) if mov is not None else 0
     return {
         "zxv1_path": dst.as_posix(),
         "zxv1_bytes": dst.stat().st_size,
         "mov_path": mov.as_posix() if mov is not None else "",
-        "mov_bytes": mov.stat().st_size if mov is not None else 0,
+        "mov_bytes": mov_bytes,
         "frames": count,
         "profile": profile,
+        "pixel_format": pixfmt,
+        "alpha_mode": alpha_mode,
     }
 
 
@@ -311,6 +320,12 @@ def load_video_frames(path, frame_indices, *, workers, device, invert_alpha):
         reader.read_frames(frame_indices, out=host, workers=workers)
     native = host.to("cuda", non_blocking=True) if device == "cuda" else host
     rgb, mask = _video_preview(native, plane_shapes, info, coefficients, invert_alpha)
-    info.update(frame_indices=frame_indices, plane_shapes=plane_shapes, native_layout="NCHW" if native.ndim == 4 else "packed",
-                native_dtype=dtype.name, device=str(native.device), preview_matrix=preview_matrix)
+    info.update(
+        frame_indices=frame_indices,
+        plane_shapes=plane_shapes,
+        native_layout="NCHW" if native.ndim == 4 else "packed",
+        native_dtype=dtype.name,
+        device=str(native.device),
+        preview_matrix=preview_matrix,
+    )
     return rgb, mask, native, info

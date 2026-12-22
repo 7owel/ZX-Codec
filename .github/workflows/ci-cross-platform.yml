@@ -1,6 +1,15 @@
-name: ZXI cross-platform CI
+name: ZXI C99 Reference Decoder CI
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths:
+      - 'reference/zxi_c99/**'
+      - '.github/workflows/ci-cross-platform.yml'
+  pull_request:
+    paths:
+      - 'reference/zxi_c99/**'
+      - '.github/workflows/ci-cross-platform.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,26 +21,49 @@ jobs:
       matrix:
         include:
           - runner: windows-latest
-            target: Windows x64
+            target: Windows x64 (MSVC C99)
             cmake_args: -A x64
+            with_zstd: false
           - runner: ubuntu-latest
-            target: Ubuntu x64
+            target: Ubuntu x64 (GCC/Clang C99 + Zstd)
             cmake_args: ''
+            with_zstd: true
           - runner: macos-15
-            target: macOS ARM64 (deployment target 14)
+            target: macOS ARM64 (AppleClang C99 + Zstd)
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+            with_zstd: true
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
-      - name: Configure
-        run: cmake -S reference/zxi-strip -B reference/zxi-strip/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON ${{ matrix.cmake_args }}
-      - name: Build
-        run: cmake --build reference/zxi-strip/build --config Release --parallel 2
-      - name: Check bit-exact round trips and strip regions
-        run: ctest --test-dir reference/zxi-strip/build -C Release --output-on-failure
+          python-version: '3.13'
+      - name: Configure standalone C99 reference decoder (no external deps)
+        run: cmake -S reference/zxi_c99 -B build-ref-core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=OFF ${{ matrix.cmake_args }}
+      - name: Build standalone C99 reference decoder
+        run: cmake --build build-ref-core --config Release --parallel 2
+      - name: Run frozen conformance vectors and Python verifier (core)
+        run: ctest --test-dir build-ref-core -C Release --output-on-failure --no-tests=error
+      - name: Install libzstd development headers (Ubuntu)
+        if: matrix.runner == 'ubuntu-latest' && matrix.with_zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libzstd-dev
+      - name: Install libzstd development headers (macOS)
+        if: matrix.runner == 'macos-15' && matrix.with_zstd
+        run: brew install zstd
+      - name: Configure and test with external libzstd callback
+        if: matrix.with_zstd
+        shell: bash
+        run: |
+          EXTRA_ARGS=""
+          if [[ "${{ matrix.runner }}" == "macos-15" ]]; then
+            ZSTD_PREFIX="$(brew --prefix zstd)"
+            EXTRA_ARGS="-DZX_ZSTD_INCLUDE_DIR=${ZSTD_PREFIX}/include -DZX_ZSTD_LIBRARY=${ZSTD_PREFIX}/lib/libzstd.dylib"
+          fi
+          cmake -S reference/zxi_c99 -B build-ref-zstd -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=ON ${{ matrix.cmake_args }} ${EXTRA_ARGS}
+          cmake --build build-ref-zstd --config Release --parallel 2
+          ctest --test-dir build-ref-zstd -C Release --output-on-failure --no-tests=error
+

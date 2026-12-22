@@ -1,0 +1,15 @@
+# Preserve exact raw bytes for fuzzing corpora and binary conformance vectors under Windows autocrlf
+fuzz_repro_kit/corpus/** binary
+reference/zxi_c99/vectors/** binary
+*.zxi binary
+*.zxil binary
+*.zxf binary
+*.zxv1 binary
+*.zxv3d binary
+*.zxraw binary
+*.png binary
+*.webp binary
+*.bin binary
+
+# Enforce LF line endings for shell scripts checked out on Linux/macOS CI
+*.sh text eol=lf

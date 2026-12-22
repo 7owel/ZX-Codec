@@ -1,0 +1,13 @@
+ZXI C99 reference decoder
+SPDX-License-Identifier: Apache-2.0
+
+The scalar library incorporates no third-party source code.
+The legacy fixtures come from 7owel/ZX-Codec, tags v1.0.0 and v1.0.1,
+samples/vectors, under Apache-2.0. See LICENSE and NOTICE.
+
+Optional dependency for example and test programs only
+Zstandard (libzstd), https://github.com/facebook/zstd
+Copyright (c) Meta Platforms, Inc. and affiliates.
+No Zstandard code or binaries are distributed here. If redistributing a
+linked program, include the applicable license and notices from the
+specific libzstd distribution you used.

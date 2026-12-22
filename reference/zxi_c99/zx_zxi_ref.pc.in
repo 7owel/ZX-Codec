@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+libdir=${pcfiledir}/@pc_lib@
+includedir=${pcfiledir}/@pc_inc@
+
+Name: zx_zxi_ref
+Description: Scalar C99 ZXI raster reference decoder
+Version: @PROJECT_VERSION@
+Libs: -L"${libdir}" -lzx_zxi_ref
+Cflags: -I"${includedir}"

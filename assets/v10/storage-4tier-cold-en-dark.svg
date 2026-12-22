@@ -1,0 +1,324 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1072" width="1560" height="1072">
+  <defs>
+    <linearGradient id="bg_c4_en_dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E1A30"/>
+      <stop offset="45%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+    <radialGradient id="ambient_c4_en_dark" cx="0.16" cy="0.08" r="0.62">
+      <stop offset="0%" stop-color="#469AFF" stop-opacity="0.20"/>
+      <stop offset="52%" stop-color="#9982FF" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#090D16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientV_c4_en_dark" cx="0.86" cy="0.14" r="0.54">
+      <stop offset="0%" stop-color="#9982FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090D16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zxBar_c4_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="32%" stop-color="#679DFF"/>
+      <stop offset="68%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="zxUnifiedBar_c4_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="52%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="zxHeroPop_c4_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="54%" stop-color="#5BA8FF"/>
+      <stop offset="100%" stop-color="#A594FF"/>
+    </linearGradient>
+    <linearGradient id="zxPillStroke_c4_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <clipPath id="kpiClip_c4_en_dark_0"><rect x="44" y="136" width="476" height="126" rx="12"/></clipPath>
+    <clipPath id="kpiClip_c4_en_dark_1"><rect x="542" y="136" width="476" height="126" rx="12"/></clipPath>
+    <clipPath id="kpiClip_c4_en_dark_2"><rect x="1040" y="136" width="476" height="126" rx="12"/></clipPath>
+    <clipPath id="panClip_c4_en_dark_0"><rect x="44" y="308" width="724" height="342" rx="14"/></clipPath>
+    <clipPath id="panClip_c4_en_dark_1"><rect x="792" y="308" width="724" height="342" rx="14"/></clipPath>
+    <clipPath id="panClip_c4_en_dark_2"><rect x="44" y="668" width="724" height="342" rx="14"/></clipPath>
+    <clipPath id="panClip_c4_en_dark_3"><rect x="792" y="668" width="724" height="342" rx="14"/></clipPath>
+  </defs>
+  <style>
+    text { font-family: 'Inter', 'Noto Sans SC', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1560" height="1072" rx="18" fill="url(#bg_c4_en_dark)"/>
+  <rect width="1560" height="1072" rx="18" fill="url(#ambient_c4_en_dark)"/>
+  <rect width="1560" height="1072" rx="18" fill="url(#ambientV_c4_en_dark)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="1070.5" rx="17.25" fill="none" stroke="#1E2E4D" stroke-width="1.5"/>
+  <rect x="44" y="28" width="44" height="3.5" rx="1.75" fill="url(#zxBar_c4_en_dark)"/>
+  <text x="98" y="34" font-size="12.5" font-weight="600" letter-spacing="1.6" fill="#82CFFF">FOUR-TIER COLD PHYSICAL DISK · FILE_FLAG_NO_BUFFERING</text>
+  <text x="44" y="72" font-size="30" font-weight="700" fill="#F2F7FF">PCIe 5.0 to 7200 RPM HDD: 4K Alpha <tspan fill="url(#zxBar_c4_en_dark)">6.64× vs FFV1</tspan>, HDD 10K 3.83×</text>
+  <text x="44" y="100" font-size="14.5" fill="#9BB0CE">Every bar displays stored size, space saved, and cold-disk read+decode latency · Sorted fastest to slowest · OS page cache bypassed before each run</text>
+  <text x="1466" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#F2F7FF">ZX-Codec</text>
+  <text x="1466" y="78" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.8" fill="#9BB0CE">PCIE 5.0 / 4.0 / 3.0 · 7200 HDD</text>
+
+  <g transform="translate(1476,34) scale(0.343750)">
+<defs>
+    <linearGradient id="zxlogo_c4_en_dark_zx_dark_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c4_en_dark_zx_dark_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <clipPath id="zxlogo_c4_en_dark_zx_dark_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_c4_en_dark_zx_dark_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#47A4FF"/>
+      <stop offset="0.46" stop-color="#567BFF"/>
+      <stop offset="1" stop-color="#9880FF"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c4_en_dark_zx_dark_rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.90"/>
+      <stop offset="0.38" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#DDD6FE" stop-opacity="0.84"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_c4_en_dark_zx_dark_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_c4_en_dark_zx_dark_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_c4_en_dark_zx_dark_ax)"/>
+  <g clip-path="url(#zxlogo_c4_en_dark_zx_dark_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c4_en_dark_zx_dark_rim)" stroke-width="1.6"/>
+  </g>
+  </g>
+  <line x1="44" y1="118" x2="1516" y2="118" stroke="#1E2E4D" stroke-width="1"/>
+  <line x1="44" y1="1026" x2="1516" y2="1026" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="44" y="1052" font-size="12" fill="#8096B5">Raw unbuffered read baseline: C: PCIe 5.0 (8,421 MiB/s) · D: PCIe 4.0 (3,116 MiB/s) · F: PCIe 3.0 (2,487 MiB/s) · G: 7200 HDD (110.9 MiB/s)</text>
+  <text x="1516" y="1052" text-anchor="end" font-size="12" fill="#8096B5">Full 4-drive cold/warm summary matrix &amp; host specs in docs/benchmarks.md</text>
+  <rect x="44" y="136" width="476" height="126" rx="12" fill="#0D1628"/>
+  <rect x="44" y="136" width="476" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#kpiClip_c4_en_dark_0)"/>
+  <rect x="44" y="136" width="476" height="126" rx="12" fill="none" stroke="#3A6AC2" stroke-width="1.25"/>
+  <text x="66" y="166" font-size="13.2" font-weight="600" fill="#9BB0CE">10K Nebula Image · 7200 RPM HDD Cold Read</text>
+  <text x="66" y="213" font-size="18" font-weight="600" fill="#7E93B0">TIFF 1.81 s</text>
+  <line x1="175" y1="204" x2="191" y2="204" stroke="#6E85A8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 185.5,199.5 L 191,204 L 185.5,208.5" fill="none" stroke="#6E85A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="203" y="213" font-size="37" font-weight="800" letter-spacing="-0.6" fill="url(#zxHeroPop_c4_en_dark)">0.47 s</text>
+  <rect x="321" y="186" width="113" height="28" rx="14" fill="#11284C" stroke="#3B82F6" stroke-width="1.2"/>
+  <text x="377.5" y="204.5" text-anchor="middle" font-size="13.0" font-weight="700" fill="#93E4FF">3.83× faster</text>
+  <text x="66" y="245" font-size="12.2" font-weight="500" fill="#C2D0E6">173.7 MB to 50.0 MB (-71%) · Also 1.64× faster on PCIe 5.0</text>
+  <rect x="542" y="136" width="476" height="126" rx="12" fill="#0D1628"/>
+  <rect x="542" y="136" width="476" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#kpiClip_c4_en_dark_1)"/>
+  <rect x="542" y="136" width="476" height="126" rx="12" fill="none" stroke="#3A6AC2" stroke-width="1.25"/>
+  <text x="564" y="166" font-size="13.2" font-weight="600" fill="#9BB0CE">4K 16-Bit Alpha Video · PCIe 5.0 Cold Read</text>
+  <text x="564" y="213" font-size="18" font-weight="600" fill="#7E93B0">FFV1 1.67 s</text>
+  <line x1="679" y1="204" x2="695" y2="204" stroke="#6E85A8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 689.5,199.5 L 695,204 L 689.5,208.5" fill="none" stroke="#6E85A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="707" y="213" font-size="37" font-weight="800" letter-spacing="-0.6" fill="url(#zxHeroPop_c4_en_dark)">0.25 s</text>
+  <rect x="825" y="186" width="113" height="28" rx="14" fill="#11284C" stroke="#3B82F6" stroke-width="1.2"/>
+  <text x="881.5" y="204.5" text-anchor="middle" font-size="13.0" font-weight="700" fill="#93E4FF">6.64× faster</text>
+  <text x="564" y="245" font-size="12.2" font-weight="500" fill="#C2D0E6">251–264 ms across all 3 NVMe tiers (6.39×–6.64× vs FFV1)</text>
+  <rect x="1040" y="136" width="476" height="126" rx="12" fill="#0D1628"/>
+  <rect x="1040" y="136" width="476" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#kpiClip_c4_en_dark_2)"/>
+  <rect x="1040" y="136" width="476" height="126" rx="12" fill="none" stroke="#3A6AC2" stroke-width="1.25"/>
+  <text x="1062" y="166" font-size="13.2" font-weight="600" fill="#9BB0CE">3.01 GB Industrial CT · 7200 RPM HDD Full Read</text>
+  <text x="1062" y="213" font-size="18" font-weight="600" fill="#7E93B0">TIFF 45.4 s</text>
+  <line x1="1171" y1="204" x2="1187" y2="204" stroke="#6E85A8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 1181.5,199.5 L 1187,204 L 1181.5,208.5" fill="none" stroke="#6E85A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1199" y="213" font-size="37" font-weight="800" letter-spacing="-0.6" fill="url(#zxHeroPop_c4_en_dark)">16.0 s</text>
+  <rect x="1317" y="186" width="113" height="28" rx="14" fill="#11284C" stroke="#3B82F6" stroke-width="1.2"/>
+  <text x="1373.5" y="204.5" text-anchor="middle" font-size="13.0" font-weight="700" fill="#93E4FF">2.84× faster</text>
+  <text x="1062" y="245" font-size="12.2" font-weight="500" fill="#C2D0E6">1,152 files merged into one 1.91 GB .z3 · Leads all 4 drives</text>
+  <rect x="44" y="282" width="16" height="11" rx="3" fill="url(#zxUnifiedBar_c4_en_dark)"/>
+  <text x="68" y="292" font-size="12.5" font-weight="700" fill="#F2F7FF">ZX-Codec</text>
+  <rect x="158" y="282" width="16" height="11" rx="3" fill="#293D60"/>
+  <text x="182" y="292" font-size="12.5" font-weight="500" fill="#C2D0E6">Baseline Formats (Shorter bar = faster cold open)</text>
+  <rect x="44" y="308" width="724" height="342" rx="14" fill="#0D1628"/>
+  <rect x="44" y="308" width="724" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#panClip_c4_en_dark_0)"/>
+  <rect x="44" y="308" width="724" height="342" rx="14" fill="none" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="66" y="339" font-size="15.5" font-weight="700" fill="#F2F7FF">A · 10K Image · 7200 RPM HDD Cold Read</text>
+  <text x="66" y="359" font-size="12" fill="#9BB0CE">173.7 MB raw · Cuts physical disk bytes by 71%</text>
+  <rect x="630.0" y="322" width="118.0" height="25" rx="12.5" fill="#111F3D" stroke="url(#zxPillStroke_c4_en_dark)" stroke-width="1.2"/>
+  <text x="689.0" y="339" text-anchor="middle" font-size="12" font-weight="700" fill="#CBEBFF">3.83× vs TIFF</text>
+  <line x1="304.8" y1="372" x2="304.8" y2="566" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="378.4" y1="372" x2="378.4" y2="566" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="452.0" y1="372" x2="452.0" y2="566" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="525.6" y1="372" x2="525.6" y2="566" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="599.2" y1="372" x2="599.2" y2="566" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="268.0" y1="372" x2="268.0" y2="566" stroke="#203354" stroke-width="1"/>
+  <text x="268.0" y="583" text-anchor="middle" font-size="11.8" fill="#9BB0CE">0</text>
+  <line x1="341.6" y1="372" x2="341.6" y2="566" stroke="#203354" stroke-width="1"/>
+  <text x="341.6" y="583" text-anchor="middle" font-size="11.8" fill="#9BB0CE">0.4</text>
+  <line x1="415.2" y1="372" x2="415.2" y2="566" stroke="#203354" stroke-width="1"/>
+  <text x="415.2" y="583" text-anchor="middle" font-size="11.8" fill="#9BB0CE">0.8</text>
+  <line x1="488.8" y1="372" x2="488.8" y2="566" stroke="#203354" stroke-width="1"/>
+  <text x="488.8" y="583" text-anchor="middle" font-size="11.8" fill="#9BB0CE">1.2</text>
+  <line x1="562.4" y1="372" x2="562.4" y2="566" stroke="#203354" stroke-width="1"/>
+  <text x="562.4" y="583" text-anchor="middle" font-size="11.8" fill="#9BB0CE">1.6</text>
+  <line x1="636.0" y1="372" x2="636.0" y2="566" stroke="#203354" stroke-width="1"/>
+  <text x="636.0" y="583" text-anchor="middle" font-size="11.8" fill="#9BB0CE">2</text>
+  <text x="452.0" y="602" text-anchor="middle" font-size="12" font-weight="600" fill="#9BB0CE">Cold Read + Decode Time (s, lower is faster)</text>
+  <text x="256" y="388" text-anchor="end" font-size="13.5" font-weight="700" fill="#F2F7FF">ZXI Fast (32T)</text>
+  <text x="256" y="404" text-anchor="end" font-size="12" font-weight="600" fill="#82CFFF">50.0 MB · -71%</text>
+  <path d="M 268.00,378.00 H 349.64 Q 354.64,378.00 354.64,383.00 V 397.00 Q 354.64,402.00 349.64,402.00 H 268.00 Z" fill="url(#zxUnifiedBar_c4_en_dark)"/>
+  <text x="364.6" y="396" font-size="14" font-weight="700" fill="url(#zxBar_c4_en_dark)">0.47 s</text>
+  <text x="256" y="437" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">libjxl Lossless e1</text>
+  <text x="256" y="453" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">58.05 MB · -67%</text>
+  <path d="M 268.00,427.00 H 417.07 Q 422.07,427.00 422.07,432.00 V 446.00 Q 422.07,451.00 417.07,451.00 H 268.00 Z" fill="#293D60"/>
+  <text x="432.1" y="445" font-size="14" font-weight="600" fill="#C2D0E6">0.84 s</text>
+  <text x="256" y="486" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">PNG Default L6</text>
+  <text x="256" y="502" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">62.6 MB · -64%</text>
+  <path d="M 268.00,476.00 H 450.70 Q 455.70,476.00 455.70,481.00 V 495.00 Q 455.70,500.00 450.70,500.00 H 268.00 Z" fill="#293D60"/>
+  <text x="465.7" y="494" font-size="14" font-weight="600" fill="#C2D0E6">1.02 s</text>
+  <text x="256" y="535" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">TIFF Uncompressed</text>
+  <text x="256" y="551" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">173.7 MB · 0%</text>
+  <path d="M 268.00,525.00 H 595.23 Q 600.23,525.00 600.23,530.00 V 544.00 Q 600.23,549.00 595.23,549.00 H 268.00 Z" fill="#293D60"/>
+  <text x="610.2" y="543" font-size="14" font-weight="600" fill="#C2D0E6">1.81 s</text>
+  <line x1="268" y1="372" x2="268" y2="566" stroke="#38507A" stroke-width="1.4"/>
+  <text x="66" y="638" font-size="11.5" fill="#8096B5">Same image on NVMe: PCIe 5.0 33.8 vs 55.4 ms (1.64×) · PCIe 3.0 41.0 vs 118.4 ms (2.89×)</text>
+  <rect x="792" y="308" width="724" height="342" rx="14" fill="#0D1628"/>
+  <rect x="792" y="308" width="724" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#panClip_c4_en_dark_1)"/>
+  <rect x="792" y="308" width="724" height="342" rx="14" fill="none" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="814" y="339" font-size="15.5" font-weight="700" fill="#F2F7FF">B · 16K Float HDRI · PCIe 5.0 NVMe Cold Read</text>
+  <text x="814" y="359" font-size="12" fill="#9BB0CE">1,610.6 MB raw · 14,236 MiB/s cold throughput at 32T</text>
+  <rect x="1378.0" y="322" width="118.0" height="25" rx="12.5" fill="#111F3D" stroke="url(#zxPillStroke_c4_en_dark)" stroke-width="1.2"/>
+  <text x="1437.0" y="339" text-anchor="middle" font-size="12" font-weight="700" fill="#CBEBFF">2.23× vs PIZ</text>
+  <line x1="1062.0" y1="372" x2="1062.0" y2="575" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1154.0" y1="372" x2="1154.0" y2="575" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1246.0" y1="372" x2="1246.0" y2="575" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1338.0" y1="372" x2="1338.0" y2="575" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1016.0" y1="372" x2="1016.0" y2="575" stroke="#203354" stroke-width="1"/>
+  <text x="1016.0" y="592" text-anchor="middle" font-size="11.8" fill="#9BB0CE">0</text>
+  <line x1="1108.0" y1="372" x2="1108.0" y2="575" stroke="#203354" stroke-width="1"/>
+  <text x="1108.0" y="592" text-anchor="middle" font-size="11.8" fill="#9BB0CE">200</text>
+  <line x1="1200.0" y1="372" x2="1200.0" y2="575" stroke="#203354" stroke-width="1"/>
+  <text x="1200.0" y="592" text-anchor="middle" font-size="11.8" fill="#9BB0CE">400</text>
+  <line x1="1292.0" y1="372" x2="1292.0" y2="575" stroke="#203354" stroke-width="1"/>
+  <text x="1292.0" y="592" text-anchor="middle" font-size="11.8" fill="#9BB0CE">600</text>
+  <line x1="1384.0" y1="372" x2="1384.0" y2="575" stroke="#203354" stroke-width="1"/>
+  <text x="1384.0" y="592" text-anchor="middle" font-size="11.8" fill="#9BB0CE">800</text>
+  <text x="1200.0" y="611" text-anchor="middle" font-size="12" font-weight="600" fill="#9BB0CE">Cold Read + Decode Time (ms, lower is faster)</text>
+  <text x="1004" y="388" text-anchor="end" font-size="13.5" font-weight="700" fill="#F2F7FF">ZXF Compact</text>
+  <text x="1004" y="404" text-anchor="end" font-size="12" font-weight="600" fill="#82CFFF">288.4 MB · -82%</text>
+  <path d="M 1016.00,378.00 H 1060.63 Q 1065.63,378.00 1065.63,383.00 V 393.00 Q 1065.63,398.00 1060.63,398.00 H 1016.00 Z" fill="url(#zxUnifiedBar_c4_en_dark)"/>
+  <text x="1075.6" y="392" font-size="14" font-weight="700" fill="url(#zxBar_c4_en_dark)">107.9 ms</text>
+  <text x="1004" y="429" text-anchor="end" font-size="13.5" font-weight="700" fill="#F2F7FF">ZXF Fast</text>
+  <text x="1004" y="445" text-anchor="end" font-size="12" font-weight="600" fill="#82CFFF">312.9 MB · -81%</text>
+  <path d="M 1016.00,419.00 H 1063.63 Q 1068.63,419.00 1068.63,424.00 V 434.00 Q 1068.63,439.00 1063.63,439.00 H 1016.00 Z" fill="url(#zxUnifiedBar_c4_en_dark)"/>
+  <text x="1078.6" y="433" font-size="14" font-weight="700" fill="url(#zxBar_c4_en_dark)">114.4 ms</text>
+  <text x="1004" y="470" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">OpenEXR PIZ</text>
+  <text x="1004" y="486" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">306.2 MB · -81%</text>
+  <path d="M 1016.00,460.00 H 1121.58 Q 1126.58,460.00 1126.58,465.00 V 475.00 Q 1126.58,480.00 1121.58,480.00 H 1016.00 Z" fill="#293D60"/>
+  <text x="1136.6" y="474" font-size="14" font-weight="600" fill="#C2D0E6">240.4 ms</text>
+  <text x="1004" y="511" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">OpenEXR ZIP</text>
+  <text x="1004" y="527" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">344.5 MB · -79%</text>
+  <path d="M 1016.00,501.00 H 1126.49 Q 1131.49,501.00 1131.49,506.00 V 516.00 Q 1131.49,521.00 1126.49,521.00 H 1016.00 Z" fill="#293D60"/>
+  <text x="1141.5" y="515" font-size="14" font-weight="600" fill="#C2D0E6">251.1 ms</text>
+  <text x="1004" y="552" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">OpenEXR HTJ2K256</text>
+  <text x="1004" y="568" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">985.2 MB · -39%</text>
+  <path d="M 1016.00,542.00 H 1330.64 Q 1335.64,542.00 1335.64,547.00 V 557.00 Q 1335.64,562.00 1330.64,562.00 H 1016.00 Z" fill="#293D60"/>
+  <text x="1345.6" y="556" font-size="14" font-weight="600" fill="#C2D0E6">694.9 ms</text>
+  <line x1="1016" y1="372" x2="1016" y2="575" stroke="#38507A" stroke-width="1.4"/>
+  <text x="814" y="638" font-size="11.5" fill="#8096B5">Uncompressed EXR NONE (1,611 MB): 3,646 ms (33.8×) · HDD cold: ZXF 2.55 s vs NONE 14.05 s (5.51×)</text>
+  <rect x="44" y="668" width="724" height="342" rx="14" fill="#0D1628"/>
+  <rect x="44" y="668" width="724" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#panClip_c4_en_dark_2)"/>
+  <rect x="44" y="668" width="724" height="342" rx="14" fill="none" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="66" y="699" font-size="15.5" font-weight="700" fill="#F2F7FF">C · 4K 16-Bit Alpha Video · PCIe 5.0 Cold Read</text>
+  <text x="66" y="719" font-size="12" fill="#9BB0CE">1,990.7 MB raw (30f) · 6.39×–6.64× faster than FFV1 across all 3 NVMe tiers</text>
+  <rect x="630.0" y="682" width="118.0" height="25" rx="12.5" fill="#111F3D" stroke="url(#zxPillStroke_c4_en_dark)" stroke-width="1.2"/>
+  <text x="689.0" y="699" text-anchor="middle" font-size="12" font-weight="700" fill="#CBEBFF">6.64× vs FFV1</text>
+  <line x1="298.7" y1="732" x2="298.7" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="360.0" y1="732" x2="360.0" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="421.3" y1="732" x2="421.3" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="482.7" y1="732" x2="482.7" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="544.0" y1="732" x2="544.0" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="605.3" y1="732" x2="605.3" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="268.0" y1="732" x2="268.0" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="268.0" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">0</text>
+  <line x1="329.3" y1="732" x2="329.3" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="329.3" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">300</text>
+  <line x1="390.7" y1="732" x2="390.7" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="390.7" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">600</text>
+  <line x1="452.0" y1="732" x2="452.0" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="452.0" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">900</text>
+  <line x1="513.3" y1="732" x2="513.3" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="513.3" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">1,200</text>
+  <line x1="574.7" y1="732" x2="574.7" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="574.7" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">1,500</text>
+  <line x1="636.0" y1="732" x2="636.0" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="636.0" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">1,800</text>
+  <text x="452.0" y="962" text-anchor="middle" font-size="12" font-weight="600" fill="#9BB0CE">Cold Read + Decode Time (ms, lower is faster)</text>
+  <text x="256" y="748" text-anchor="end" font-size="13.5" font-weight="700" fill="#F2F7FF">ZXV1 MOV Lossless</text>
+  <text x="256" y="764" text-anchor="end" font-size="12" font-weight="600" fill="#82CFFF">261.7 MB · -87%</text>
+  <path d="M 268.00,738.00 H 314.39 Q 319.39,738.00 319.39,743.00 V 757.00 Q 319.39,762.00 314.39,762.00 H 268.00 Z" fill="url(#zxUnifiedBar_c4_en_dark)"/>
+  <text x="329.4" y="756" font-size="14" font-weight="700" fill="url(#zxBar_c4_en_dark)">251.4 ms</text>
+  <text x="256" y="797" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">16-bit PNG Seq</text>
+  <text x="256" y="813" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">448.9 MB · -77%</text>
+  <path d="M 268.00,787.00 H 397.77 Q 402.77,787.00 402.77,792.00 V 806.00 Q 402.77,811.00 397.77,811.00 H 268.00 Z" fill="#293D60"/>
+  <text x="412.8" y="805" font-size="14" font-weight="600" fill="#C2D0E6">659.2 ms</text>
+  <text x="256" y="846" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">Uncompressed NUT</text>
+  <text x="256" y="862" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">1,990.7 MB · 0%</text>
+  <path d="M 268.00,836.00 H 398.41 Q 403.41,836.00 403.41,841.00 V 855.00 Q 403.41,860.00 398.41,860.00 H 268.00 Z" fill="#293D60"/>
+  <text x="413.4" y="854" font-size="14" font-weight="600" fill="#C2D0E6">662.3 ms</text>
+  <text x="256" y="895" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">FFV1 v3 MKV</text>
+  <text x="256" y="911" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">228.6 MB · -89%</text>
+  <path d="M 268.00,885.00 H 604.38 Q 609.38,885.00 609.38,890.00 V 904.00 Q 609.38,909.00 604.38,909.00 H 268.00 Z" fill="#293D60"/>
+  <text x="619.4" y="903" font-size="14" font-weight="600" fill="#C2D0E6">1,669.8 ms</text>
+  <line x1="268" y1="732" x2="268" y2="926" stroke="#38507A" stroke-width="1.4"/>
+  <text x="66" y="998" font-size="11.5" fill="#8096B5">PCIe 4.0: 258.1 ms (6.50× vs FFV1) · PCIe 3.0: 264.4 ms (6.39×) · HDD: 2.77 s vs NUT 16.53 s</text>
+  <rect x="792" y="668" width="724" height="342" rx="14" fill="#0D1628"/>
+  <rect x="792" y="668" width="724" height="4" fill="url(#zxBar_c4_en_dark)" clip-path="url(#panClip_c4_en_dark_3)"/>
+  <rect x="792" y="668" width="724" height="342" rx="14" fill="none" stroke="#1E2E4D" stroke-width="1"/>
+  <text x="814" y="699" font-size="15.5" font-weight="700" fill="#F2F7FF">D · 3.01 GB Industrial CT · 7200 RPM HDD Cold Read</text>
+  <text x="814" y="719" font-size="12" fill="#9BB0CE">Replaces 1,152 TIFF files with 1 single .z3 file to cut random seeks</text>
+  <rect x="1378.0" y="682" width="118.0" height="25" rx="12.5" fill="#111F3D" stroke="url(#zxPillStroke_c4_en_dark)" stroke-width="1.2"/>
+  <text x="1437.0" y="699" text-anchor="middle" font-size="12" font-weight="700" fill="#CBEBFF">2.84× vs TIFF</text>
+  <line x1="1052.8" y1="732" x2="1052.8" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1126.4" y1="732" x2="1126.4" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1200.0" y1="732" x2="1200.0" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1273.6" y1="732" x2="1273.6" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1347.2" y1="732" x2="1347.2" y2="926" stroke="#15233B" stroke-width="0.9"/>
+  <line x1="1016.0" y1="732" x2="1016.0" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="1016.0" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">0</text>
+  <line x1="1089.6" y1="732" x2="1089.6" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="1089.6" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">10</text>
+  <line x1="1163.2" y1="732" x2="1163.2" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="1163.2" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">20</text>
+  <line x1="1236.8" y1="732" x2="1236.8" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="1236.8" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">30</text>
+  <line x1="1310.4" y1="732" x2="1310.4" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="1310.4" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">40</text>
+  <line x1="1384.0" y1="732" x2="1384.0" y2="926" stroke="#203354" stroke-width="1"/>
+  <text x="1384.0" y="943" text-anchor="middle" font-size="11.8" fill="#9BB0CE">50</text>
+  <text x="1200.0" y="962" text-anchor="middle" font-size="12" font-weight="600" fill="#9BB0CE">Full-Volume Cold Read + Decode Time (s, lower is faster)</text>
+  <text x="1004" y="748" text-anchor="end" font-size="13.5" font-weight="700" fill="#F2F7FF">ZXV3D B48 (1 file)</text>
+  <text x="1004" y="764" text-anchor="end" font-size="12" font-weight="600" fill="#82CFFF">1.91 GB · -36%</text>
+  <path d="M 1016.00,738.00 H 1128.73 Q 1133.73,738.00 1133.73,743.00 V 757.00 Q 1133.73,762.00 1128.73,762.00 H 1016.00 Z" fill="url(#zxUnifiedBar_c4_en_dark)"/>
+  <text x="1143.7" y="756" font-size="14" font-weight="700" fill="url(#zxBar_c4_en_dark)">16.00 s</text>
+  <text x="1004" y="797" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">Zarr3 Zstd (2,917)</text>
+  <text x="1004" y="813" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">2.05 GB · -32%</text>
+  <path d="M 1016.00,787.00 H 1183.45 Q 1188.45,787.00 1188.45,792.00 V 806.00 Q 1188.45,811.00 1183.45,811.00 H 1016.00 Z" fill="#293D60"/>
+  <text x="1198.4" y="805" font-size="14" font-weight="600" fill="#C2D0E6">23.43 s</text>
+  <text x="1004" y="846" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">Zarr3 LZ4 (2,917)</text>
+  <text x="1004" y="862" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">2.54 GB · -16%</text>
+  <path d="M 1016.00,836.00 H 1212.01 Q 1217.01,836.00 1217.01,841.00 V 855.00 Q 1217.01,860.00 1212.01,860.00 H 1016.00 Z" fill="#293D60"/>
+  <text x="1227.0" y="854" font-size="14" font-weight="600" fill="#C2D0E6">27.31 s</text>
+  <text x="1004" y="895" text-anchor="end" font-size="13.5" font-weight="600" fill="#C2D0E6">TIFF Stack (1,152)</text>
+  <text x="1004" y="911" text-anchor="end" font-size="12" font-weight="600" fill="#9BB0CE">3.01 GB · 0%</text>
+  <path d="M 1016.00,885.00 H 1345.36 Q 1350.36,885.00 1350.36,890.00 V 904.00 Q 1350.36,909.00 1345.36,909.00 H 1016.00 Z" fill="#293D60"/>
+  <text x="1360.4" y="903" font-size="14" font-weight="600" fill="#C2D0E6">45.43 s</text>
+  <line x1="1016" y1="732" x2="1016" y2="926" stroke="#38507A" stroke-width="1.4"/>
+  <text x="814" y="998" font-size="11.5" fill="#8096B5">PCIe 5.0 XZ coronal 29.3 ms (26.4×) · 96³×16 ROI 591.8 p/s (4.04× LZ4 · 3.47× Zstd)</text>
+</svg>

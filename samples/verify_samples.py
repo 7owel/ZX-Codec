@@ -1,7 +1,6 @@
 """Standalone bit-level conformance verifier for bundled ZXI, ZXIL, and ZXV1 vectors (Python 3.14+ stdlib, or Python 3.10+ with `zstandard`)."""
 from __future__ import annotations
 
-import argparse
 try:
     from compression import zstd as _stdlib_zstd
 except ImportError:
@@ -14,8 +13,6 @@ else:
     _zstandard = None
 from pathlib import Path
 import struct
-import subprocess
-import tempfile
 
 ROOT = Path(__file__).resolve().parent / "vectors"
 MAX_DIM = 300_000
@@ -166,66 +163,13 @@ def check_negative_rejection() -> None:
         raise AssertionError(f"Negative case was not rejected by parser: {label}")
 
 
-def read_uncompressed_tiff_pixels(path: Path) -> tuple[int, int, int, int, bytes]:
-    raw = path.read_bytes()
-    assert raw[:4] == b"II*\x00"
-    (ifd_off,) = struct.unpack_from("<I", raw, 4)
-    (count,) = struct.unpack_from("<H", raw, ifd_off)
-    tags = {}
-    for i in range(count):
-        tag, typ, cnt, val = struct.unpack_from("<HHII", raw, ifd_off + 2 + 12 * i)
-        tags[tag] = (typ, cnt, val)
-    w, h = tags[256][2], tags[257][2]
-    spp = tags[277][2]
-    bps_typ, bps_cnt, bps_val = tags[258]
-    bps = struct.unpack_from("<H", raw, bps_val)[0] if bps_cnt > 1 else bps_val
-    strip_off = tags[273][2]
-    strip_len = tags[279][2]
-    return w, h, spp, bps, raw[strip_off : strip_off + strip_len]
-
-
-def check_reference_cli(cli: Path) -> None:
-    """Cross-implementation check: decode official minimum vectors and reject malformed inputs with zxi_strip."""
-    with tempfile.TemporaryDirectory(prefix="zxi-vectors-") as td:
-        tmp = Path(td)
-        out8 = tmp / "minimum.tif"
-        subprocess.run([str(cli), "decode", str(ROOT / "minimum.zxi"), str(out8)], check=True)
-        w, h, spp, bps, pix = read_uncompressed_tiff_pixels(out8)
-        assert (w, h, spp, bps, pix) == (1, 1, 3, 8, bytes((18, 52, 86))), (w, h, spp, bps, pix)
-
-        out16 = tmp / "minimum16.tif"
-        subprocess.run([str(cli), "decode", str(ROOT / "minimum16.zxi"), str(out16)], check=True)
-        w, h, spp, bps, pix = read_uncompressed_tiff_pixels(out16)
-        assert (w, h, spp, bps) == (1, 1, 4, 16)
-        assert struct.unpack("<HHHH", pix) == (1, 256, 65535, 0)
-
-        good = (ROOT / "minimum.zxi").read_bytes()
-        for name, bad in [
-            ("trunc.zxi", good[:-1]),
-            ("wide.zxi", good[:8] + struct.pack("<I", 300_001) + good[12:]),
-            ("bigstripe.zxi", good[:8] + struct.pack("<III", 200_000, 2000, 2000) + good[20:]),
-        ]:
-            bad_path = tmp / name
-            bad_path.write_bytes(bad)
-            res = subprocess.run([str(cli), "decode", str(bad_path), str(tmp / (name + ".tif"))],
-                                 capture_output=True)
-            assert res.returncode != 0, f"Reference CLI failed to reject malformed vector {name}"
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", type=Path, help="Optional zxi_strip executable for cross-implementation decoding checks")
-    args = parser.parse_args()
     check_zxi_minimum()
     check_zxi_minimum16()
     check_zxv1_minimum()
     check_zxil_layered()
     check_negative_rejection()
-    if args.cli:
-        check_reference_cli(args.cli)
-        print("OK: all 4 conformance vectors + negative bounds + zxi_strip cross-implementation decode verified.")
-    else:
-        print("OK: all 4 conformance vectors (ZXI RGB8, ZXI RGBA16, ZXV1 12-bit, ZXIL 4-layer) and negative bounds verified.")
+    print("OK: all 4 conformance vectors (ZXI RGB8, ZXI RGBA16, ZXV1 12-bit, ZXIL 4-layer) and negative bounds verified.")
 
 
 if __name__ == "__main__":

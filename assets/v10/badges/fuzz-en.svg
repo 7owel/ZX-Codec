@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="322" height="20" role="img" aria-label="Scheduled Fuzzing: C99 Reference · ASan/UBSan">
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+    <stop offset="1" stop-opacity=".1"/>
+  </linearGradient>
+  <clipPath id="r"><rect width="322" height="20" rx="3" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="129" height="20" fill="#334155"/>
+    <rect x="129" width="193" height="20" fill="#4338CA"/>
+    <rect width="322" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,'Noto Sans SC','Microsoft YaHei UI',sans-serif" font-size="11">
+    <text x="64.5" y="14">Scheduled Fuzzing</text>
+    <text x="225.5" y="14">C99 Reference · ASan/UBSan</text>
+  </g>
+</svg>
