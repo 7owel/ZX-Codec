@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Run with python selftest.py ZX_EXE SAMPLES_DIR OUTPUT_DIR."""
+"""Run with python selftest.py ZX_EXE SAMPLES_DIR OUTPUT_DIR [--expect-version VER] [--expect-dll-sha256 HEX]."""
+import argparse
 import base64
+import hashlib
+import importlib.metadata
 import io
 import json
 from pathlib import Path
@@ -8,9 +11,72 @@ import subprocess
 import sys
 import numpy as np
 from PIL import Image
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("zx_exe", type=Path)
+parser.add_argument("samples_dir", type=Path)
+parser.add_argument("output_dir", type=Path)
+parser.add_argument("--expect-version", default=None, help="Expected loaded zxcodec package version")
+parser.add_argument("--expect-dll-sha256", default=None, help="Expected 64-hex SHA-256 of loaded pyzx_core native lib")
+cli_args = parser.parse_args()
+
+import zxcodec
 from zxcodec import VolumeReader
 
-zx, samples, out = [Path(p).resolve() for p in sys.argv[1:]]
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _detect_loaded_version(pkg_file: Path) -> str | None:
+    site_root = pkg_file.parents[1]
+    for meta in sorted(site_root.glob("zx_codec-*.dist-info/METADATA")):
+        for line in meta.read_text("utf-8", errors="replace").splitlines():
+            if line.startswith("Version:"):
+                return line.split(":", 1)[1].strip()
+    mod_ver = getattr(zxcodec, "__version__", None)
+    if isinstance(mod_ver, str) and mod_ver.strip():
+        return mod_ver.strip()
+    for dist in importlib.metadata.distributions():
+        name = (dist.metadata.get("Name") or "").lower().replace("-", "_")
+        if name == "zx_codec":
+            return dist.version
+    return None
+
+
+def _find_native_lib(pkg_dir: Path) -> Path:
+    for name in ("pyzx_core.dll", "pyzx_core.so", "pyzx_core.dylib"):
+        cand = pkg_dir / name
+        if cand.is_file():
+            return cand
+    raise FileNotFoundError(f"pyzx_core native library not found under {pkg_dir}")
+
+
+zxcodec_file = Path(zxcodec.__file__).resolve()
+loaded_version = _detect_loaded_version(zxcodec_file)
+native_lib = _find_native_lib(zxcodec_file.parent)
+native_sha256 = _sha256_file(native_lib)
+print(
+    f"zxcodec_module={zxcodec_file} version={loaded_version} "
+    f"native={native_lib.name} sha256={native_sha256}",
+    flush=True,
+)
+if cli_args.expect_version is not None:
+    assert loaded_version == cli_args.expect_version, (
+        f"zxcodec version mismatch: got {loaded_version!r}, expected {cli_args.expect_version!r} "
+        f"(module={zxcodec_file})"
+    )
+if cli_args.expect_dll_sha256 is not None:
+    assert native_sha256.lower() == cli_args.expect_dll_sha256.lower(), (
+        f"native lib SHA-256 mismatch: got {native_sha256}, expected {cli_args.expect_dll_sha256} "
+        f"(native={native_lib})"
+    )
+
+zx, samples, out = cli_args.zx_exe.resolve(), cli_args.samples_dir.resolve(), cli_args.output_dir.resolve()
 proc = subprocess.Popen([sys.executable, "-B", Path(__file__).with_name("server.py"),
                          "--zx", zx, "--root", samples, "--out", out],
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -73,8 +139,19 @@ try:
         assert missing == denied(outside) == denied(samples / ".." / "outside.zxi")
     print("PASS null params, blank lines, unknown tool, root scope")
     assert {t["name"] for t in rpc("tools/list")["tools"]} == {"zx_inspect", "zx_preview", "zx_crop_roi"}
-    for suffix in ("zxi", "zxil", "zxf", "zxraw", "zxv1", "z3"):
-        path = next(samples.glob("*."+suffix))
+    sample_exts = ("zxi", "zxil", "zxf", "zxraw", "zxv1", "z3")
+    sample_files = sorted(
+        p for p in samples.iterdir()
+        if p.is_file() and p.suffix.lower().lstrip(".") in sample_exts
+    )
+    assert sample_files, f"No sample files found in {samples}"
+    seen_exts = set()
+    tested_files = []
+    tested_zxv1 = []
+    z3_path = None
+    for path in sample_files:
+        suffix = path.suffix.lower().lstrip(".")
+        seen_exts.add(suffix)
         meta = call("zx_inspect", path)
         call("zx_preview", path)
         kwargs = {}
@@ -83,6 +160,8 @@ try:
             if zx.with_name("zxv1_capi.dll").is_file():
                 assert meta["fps"] > 0
             call("zx_preview", path, frame=3, format="JPEG")
+            tested_zxv1.append(path.name)
+            tested_files.append(path.name)
             continue
         if suffix == "zxil":
             assert meta.get("pages"), meta
@@ -95,19 +174,43 @@ try:
         if kwargs:
             call("zx_preview", path, **kwargs)
         if suffix == "z3":
+            z3_path = path
             with VolumeReader(path) as src:
                 for axis, plane in zip(("XY", "XZ", "YZ"), (src.read()[7], src.read()[:, 7], src.read()[:, :, 7])):
                     call("zx_preview", path, axis=axis, slice=7)
                     roi = call("zx_crop_roi", path, axis=axis, slice=7, rect=[8, 5, 16, 12])
                     assert np.array_equal(np.load(roi["native_path"]), plane[5:17, 8:24])
+        elif suffix == "zxraw":
+            assert isinstance(meta.get("crop_supported"), bool), meta
+            if not meta["crop_supported"]:
+                reply = rpc("tools/call", name="zx_crop_roi", arguments={"path": str(path), "rect": [8, 6, 16, 12]})
+                assert reply.get("isError") and "RAW crop disabled under ZX_US_SAFE_FTO" in reply["content"][0]["text"], reply
+                print("PASS zxraw crop_roi cleanly blocked under ZX_US_SAFE_FTO")
+            else:
+                roi = call("zx_crop_roi", path, rect=[8, 6, 16, 12], **kwargs)
+                assert np.load(roi["native_path"]).shape[:2] == (12, 16)
         else:
             roi = call("zx_crop_roi", path, rect=[8, 6, 16, 12], **kwargs)
             assert np.load(roi["native_path"]).shape[:2] == (12, 16)
+        tested_files.append(path.name)
+    assert seen_exts == set(sample_exts), f"Missing sample formats: {set(sample_exts) - seen_exts}"
+    expected_names = [p.name for p in sample_files]
+    expected_zxv1 = [p.name for p in sample_files if p.suffix.lower() == ".zxv1"]
+    assert tested_files == expected_names, f"Untested sample files: {set(expected_names) - set(tested_files)}"
+    assert tested_zxv1 == expected_zxv1, f"Untested zxv1 files: {set(expected_zxv1) - set(tested_zxv1)}"
+    builtin_seven = {"01.zxi", "02.zxil", "03.zxf", "04.zxraw", "05.zxv1", "06.zxv1", "07.z3"}
+    if builtin_seven & set(expected_names):
+        missing_builtin = sorted(builtin_seven - set(tested_files))
+        assert not missing_builtin, f"Missing builtin 7 samples: {missing_builtin}"
+        assert len(tested_zxv1) >= 2 and {"05.zxv1", "06.zxv1"}.issubset(set(tested_zxv1)), tested_zxv1
+    assert z3_path is not None
+    print("PASS zxv1 samples covered:", len(tested_zxv1), tested_zxv1, flush=True)
+    print("PASS samples covered:", len(tested_files), tested_files, flush=True)
     for bad in (dict(slice=-1), dict(axis="YZ", slice=99999), dict(layer=1), dict(rect=[0,0,0,0])):
-        assert rpc("tools/call", name="zx_preview", arguments=dict(path=str(path), **bad))["isError"]
+        assert rpc("tools/call", name="zx_preview", arguments=dict(path=str(z3_path), **bad))["isError"]
     assert rpc("ping") == {}
 
-    # Extended Photoshop blend modes regression: verify ZXE1 edit tree flows through zx.exe info -> zx_inspect
+    # U-05 regression: verify extended Photoshop blend modes (ZXE1 edit tree) flow through zx.exe info -> zx_inspect
     zxil_dll = zx.with_name("zxil_capi.dll")
     if zxil_dll.is_file():
         import ctypes as c
@@ -188,7 +291,7 @@ try:
                     assert page["name"] == lname and page["blend"] == basic_blend, page
                     assert page["ps_blend"] == {"key": tag, "en": exp_en, "zh": exp_zh}, (page, tag, exp_en, exp_zh)
                 assert pages2[-1]["ps_blend"] == {"key": "norm", "en": "Normal", "zh": "正常"}, pages2[-1]
-                print("PASS extended_ps_blend_modes zx_inspect:", len(test_modes))
+                print("PASS U-05 zx_inspect extended PS blend modes:", len(test_modes))
             finally:
                 p2.stdin.close()
                 assert p2.wait(timeout=10) == 0

@@ -7,7 +7,7 @@ The standard desktop installer does not bundle the optional standalone `zxv1_cap
 本地 stdio 服务。适配器采用 Apache-2.0，解码器和样片沿用各自许可。安装 Python 3.11 以上、NumPy、Pillow、同版公开 `zx-codec` wheel 和桌面 CLI。标准桌面安装器未附带可选的独立 `zxv1_capi.dll`，缺失时 `zx_inspect` 会正常返回时间基和名义帧率。仅当另行放置了 `zxv1_capi.dll` 到 `zx.exe` 同目录时，才会按实际时间戳额外计算平均帧率。
 
 ```powershell
-python -m pip install numpy pillow ./zx_codec-2.0.0-py3-none-win_amd64.whl
+python -m pip install numpy pillow ./zx_codec-2.0.1-py3-none-win_amd64.whl
 python server.py --zx C:/ZX/bin/zx.exe --root D:/Media --out D:/Previews
 ```
 

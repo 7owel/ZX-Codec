@@ -251,7 +251,7 @@ def respond(request):
     if method == "initialize":
         version = params.get("protocolVersion")
         return dict(protocolVersion=version if version in VERSIONS else VERSIONS[0],
-                    capabilities={"tools": {}}, serverInfo=dict(name="zx-mcp", version="2.0.0"))
+                    capabilities={"tools": {}}, serverInfo=dict(name="zx-mcp", version="2.0.1"))
     if method == "ping":
         return {}
     if method == "tools/list":

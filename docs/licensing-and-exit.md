@@ -16,10 +16,10 @@ ZX-Codec separates open-source reference components from its proprietary freewar
 
 ## 2. Proprietary Freeware Desktop Suite & Wheels
 
-The Windows desktop suite (`ZX-Codec-Setup-2.0.0-win-x64.exe`), bundled proprietary host plug-ins, prebuilt Python wheels, and standalone offline exporter are distributed as **proprietary freeware** under the *ZX-Codec Community Freeware License Agreement*:
+The Windows desktop suite (`ZX-Codec-Setup-2.0.1-win-x64.exe`), bundled proprietary host plug-ins, prebuilt Python wheels, and standalone offline exporter are distributed as **proprietary freeware** under the *ZX-Codec Community Freeware License Agreement*:
 
-- **Windows desktop installer (`ZX-Codec-Setup-2.0.0-win-x64.exe`):** Bundles full Simplified Chinese, Traditional Chinese, and English license texts (`ZX-Community-Freeware-LICENSE*.txt`).
-- **Standalone offline exporter (`ZX-Codec-Exporter-2.0.0-win-x64.zip` and `ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz`):** Portable single-binary read-only exporter for Windows x64 and Linux x86-64 (`glibc >= 2.28`), bundling Simplified Chinese, Traditional Chinese, and English license texts (`ZX-Community-Freeware-LICENSE*.txt`), `SUPPORTED-FORMATS.md`, `THIRD_PARTY_NOTICES.txt`, and `SHA256SUMS.txt`.
+- **Windows desktop installer (`ZX-Codec-Setup-2.0.1-win-x64.exe`):** Bundles full Simplified Chinese, Traditional Chinese, and English license texts (`ZX-Community-Freeware-LICENSE*.txt`).
+- **Standalone offline exporter (`ZX-Codec-Exporter-2.0.1-win-x64.zip` and `ZX-Codec-Exporter-2.0.1-linux-x86_64.tar.gz`):** Portable single-binary read-only exporter for Windows x64 and Linux x86-64 (`glibc >= 2.28`), bundling Simplified Chinese, Traditional Chinese, and English license texts (`ZX-Community-Freeware-LICENSE*.txt`), `SUPPORTED-FORMATS.md`, `THIRD_PARTY_NOTICES.txt`, and `SHA256SUMS.txt`.
 - **Prebuilt Python wheels (`win_amd64` and `manylinux_2_28_x86_64`):** Both wheels bundle bilingual Simplified Chinese (`LICENSE.txt`) and English (`LICENSE.en.txt`) license texts under `*.dist-info/licenses/`, published by **ZhenXiang (Wuxi) Technology Co., Ltd.**
 
 ### Permitted Free Uses
@@ -37,7 +37,7 @@ ZX-Codec is a general-purpose lossless coding and storage engine. It is not a ce
 
 ## 3. Perpetual Free Offline Export (`ZX-Codec-Exporter`)
 
-`ZX-Codec-Exporter-2.0.0-win-x64.zip` (`2.28 MiB`) and `ZX-Codec-Exporter-2.0.0-linux-x86_64.tar.gz` (`2.29 MiB`) are provided free of charge so anyone lawfully holding their own historical ZX-Codec archives can read and export all 6 ZX formats locally offline at any time, via either the native trilingual GUI (English / 简体 / 繁體) or headless `--cli` batch mode, without installing the desktop suite or maintaining an active commercial license.
+`ZX-Codec-Exporter-2.0.1-win-x64.zip` (`2.28 MiB`) and `ZX-Codec-Exporter-2.0.1-linux-x86_64.tar.gz` (`2.29 MiB`) are provided free of charge so anyone lawfully holding their own historical ZX-Codec archives can read and export all 6 ZX formats locally offline at any time, via either the native trilingual GUI (English / 简体 / 繁體) or headless `--cli` batch mode, without installing the desktop suite or maintaining an active commercial license.
 
 ### Verified Recovery Scope (`SUPPORTED-FORMATS.md`)
 Each format below is verified for bit-exact pixel, voxel, or sensor recovery with clear format boundaries (this product includes DNG technology under license by Adobe):

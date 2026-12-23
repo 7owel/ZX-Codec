@@ -6,10 +6,10 @@ Read and write lossless ZX-Codec images, multi-layer Photoshop workfiles, multi-
 
 ## Installation
 
-1. Install the `zx-codec` 2.0.0 wheel matching your OS and architecture in the Python environment used by ComfyUI (the `zx-codec` wheel supports 64-bit Python 3.10+, and ComfyUI / PyTorch workflows are recommended on Python 3.11+). The Windows x64 wheel selects AVX2 or SSE2 at runtime according to CPU and OS capabilities.
+1. Install the `zx-codec` 2.0.1 wheel matching your OS and architecture in the Python environment used by ComfyUI (the `zx-codec` wheel supports 64-bit Python 3.10+, and ComfyUI / PyTorch workflows are recommended on Python 3.11+). The Windows x64 wheel selects AVX2 or SSE2 at runtime according to CPU and OS capabilities.
 
    ```powershell
-   python -m pip install "zx-codec==2.0.0"
+   python -m pip install "zx-codec==2.0.1"
    ```
 
 2. Copy this folder to `ComfyUI/custom_nodes/ComfyUI-ZX-Codec/` and restart ComfyUI. The nodes reuse ComfyUI's existing PyTorch installation and import `zxcodec`.
@@ -46,7 +46,7 @@ The origin server must return `206 Partial Content` with a matching `Content-Ran
 
 ## Offline Tests
 
-In a Python environment with PyTorch, `pytest`, and `zx-codec==2.0.0`, run from this folder:
+In a Python environment with PyTorch, `pytest`, and `zx-codec==2.0.1`, run from this folder:
 
 ```console
 pytest

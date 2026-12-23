@@ -1,5 +1,11 @@
 # ZX-Codec Change History · 版本记录
 
+## v2.0.1
+
+- **GitHub Release**: [v2.0.1 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.1) · [v2.0.1 PyPI](https://pypi.org/project/zx-codec/2.0.1/)
+- **English**: Capability-gate hardening and maintenance release preserving all 7 first-party creative host plug-ins (Photoshop, DaVinci Resolve, Premiere Pro, After Effects, Media Encoder, Blender, Cinema 4D), full-frame `ZX-RAW` decoding, and public 3D CT volume support (`B48`/`B64`). Restores clean spatial prediction for native 8-bit gray, full 16-bit gray, and Train tiles, unifies cross-page exact tile reuse (`mode 45`) across multi-layer `ZXIL` writers, removes color-transform dual-compression competition in `v2.2` high mode, cleans Linux wheel symbols and binary hygiene, deduplicates bundled Adobe SDK terms inside `ZX-Codec-Setup-2.0.1-win-x64.exe`, exposes `"crop_supported"` in `zx info` for `.zxraw`, and updates `zx-mcp/selftest.py` for installed-environment self-checks across all 7 bundled samples.
+- **中文**：能力闸解耦与合规维护版本，完整保留 7 款创意宿主插件（Photoshop、DaVinci Resolve、Premiere Pro、After Effects、Media Encoder、Blender、Cinema 4D）、`ZX-RAW` 全图无损读取与公开 3D CT 体数据读写（`B48`/`B64`）。恢复原生 8-bit 灰度、满 16-bit 灰度与 Train 瓦片空间预测，统一多图层 `ZXIL` 跨页同坐标精确复用（`mode 45`），消除 `v2.2` 高压缩路径原色与色变换双压择短，完成 Linux wheel 符号清理，完成安装包 `ZX-Codec-Setup-2.0.1-win-x64.exe` 内 Adobe SDK 条款去重，在 `zx info` 为 `.zxraw` 新增 `"crop_supported"` 能力字段并更新 `zx-mcp/selftest.py` 适配安装态全 7 份样片自检。
+
 ## v2.0.0
 
 - **GitHub Release**: [v2.0.0 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.0.0) · [v2.0.0 PyPI](https://pypi.org/project/zx-codec/2.0.0/)

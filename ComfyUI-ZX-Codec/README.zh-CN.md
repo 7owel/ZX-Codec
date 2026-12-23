@@ -6,10 +6,10 @@
 
 ## 安装
 
-1. 在 ComfyUI 使用的 Python 环境中安装匹配系统和架构的 `zx-codec` 2.0.0 wheel（`zx-codec` wheel 支持 64 位 Python 3.10+，ComfyUI 与 PyTorch 推荐使用 Python 3.11+）。Windows x64 wheel 会在运行时按处理器与系统能力自动选择 AVX2 或 SSE2 实现。
+1. 在 ComfyUI 使用的 Python 环境中安装匹配系统和架构的 `zx-codec` 2.0.1 wheel（`zx-codec` wheel 支持 64 位 Python 3.10+，ComfyUI 与 PyTorch 推荐使用 Python 3.11+）。Windows x64 wheel 会在运行时按处理器与系统能力自动选择 AVX2 或 SSE2 实现。
 
    ```powershell
-   python -m pip install "zx-codec==2.0.0"
+   python -m pip install "zx-codec==2.0.1"
    ```
 
 2. 将此目录复制到 `ComfyUI/custom_nodes/ComfyUI-ZX-Codec/`，重启 ComfyUI。节点复用 ComfyUI 现有的 PyTorch，导入模块名为 `zxcodec`。
@@ -46,7 +46,7 @@
 
 ## 离线测试
 
-在已安装 PyTorch、`pytest` 与 `zx-codec==2.0.0` wheel 的 Python 环境中，从本目录直接运行：
+在已安装 PyTorch、`pytest` 与 `zx-codec==2.0.1` wheel 的 Python 环境中，从本目录直接运行：
 
 ```console
 pytest

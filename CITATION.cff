@@ -6,7 +6,7 @@ authors:
   - name: "ZhenXiang (Wuxi) Technology Co., Ltd."
 repository-code: "https://github.com/7owel/ZX-Codec"
 url: "https://github.com/7owel/ZX-Codec"
-version: "2.0.0"
-date-released: "2026-12-22"
+version: "2.0.1"
+date-released: "2026-12-23"
 # Apache-2.0 applies to the public source code, format specifications, and reference decoder in this repository. Prebuilt desktop suites and SDKs use separate licenses (see docs/licensing-and-exit.md).
 license: "Apache-2.0"
