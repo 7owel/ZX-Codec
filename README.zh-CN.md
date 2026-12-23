@@ -18,7 +18,7 @@
 
 <p align="center" class="zx-badges-row">
   <a href="https://github.com/7owel/ZX-Codec/releases/latest"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=182032&color=2563EB" alt="Latest Release" height="20"></a>
-  <a href="https://pypi.org/project/zx-codec/"><img src="https://img.shields.io/pypi/v/zx-codec?style=flat&logo=pypi&logoColor=white&label=PyPI&labelColor=182032&color=3B82F6" alt="PyPI zx-codec" height="20"></a>
+  <a href="https://pypi.org/project/zx-codec/"><img src="https://img.shields.io/pypi/v/zx-codec?style=flat&logo=pypi&logoColor=white&label=PyPI&labelColor=182032&color=3B82F6&cacheSeconds=3600" alt="PyPI zx-codec" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/verify-wheels.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/verify-wheels.yml?style=flat&logo=githubactions&logoColor=white&label=Wheels&labelColor=182032&color=059669" alt="Wheels CI" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-rref.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/fuzz-rref.yml?style=flat&logo=githubactions&logoColor=white&label=Fuzzing&labelColor=182032&color=059669" alt="Scheduled Fuzzing" height="20"></a>
   <a href="docs/licensing-and-exit.md"><img src="https://img.shields.io/badge/Specs%20%26%20C99-Apache--2.0-6366F1?style=flat&logo=apache&logoColor=white&labelColor=182032" alt="Specs and C99 Apache-2.0" height="20"></a>
@@ -128,16 +128,16 @@ ZX-Codec 提供完全离线运行的无损编解码格式，覆盖高分辨摄�
 
 | 测试素材 | 加载后端 | 体积 / 文件 | 吞吐 | GPU<br>均 / 中 | 实测结论 |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| **10K 星云图**<br>A100 · 512 块 | **ZXIL v2**<br>`tile=512` · 8T | **48.48 MB**<br>**1 文件** (3.58×) | CPU **572.18/s**<br>端到端 **125.93/s** | **100.0% / 100.0%**<br>占上限 **98.4%** | 较 Zstd3 小 **46.3%** · 快 **1.63×**<br>较 LZ4 小 **66.0%** · 快 **1.52×** |
-| **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 文件 (1.92×) | CPU 351.51/s<br>端到端 124.97/s | 98.32% / 100.0%<br>占上限 97.6% | 热缓存单卡端到端跑满<br>512/512 逐位 `diff=0` |
-| **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 文件 (1.22×) | CPU 377.26/s<br>端到端 125.26/s | 97.29% / 100.0%<br>占上限 97.8% | 2.95 倍体积（241 文件）<br>512/512 逐位 `diff=0` |
+| **10K 星云图**<br>A100 · 512 块 | **ZXIL v2.0.1**<br>Compact · `tile=512` · 8T | **62.49 MB**<br>**1 文件** (2.78×) | CPU **881.82/s**<br>端到端 **126.65/s** | **100.0% / 100.0%**<br>占上限 **99.0%** | 较 Zstd3 小 **30.8%** · 纯读 **2.49×**<br>较 LZ4 小 **56.2%** · 纯读 **2.34×** |
+| **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-Zstd3 (8w) | 90.30 MB<br>241 文件 (1.92×) | CPU 353.45/s<br>端到端 125.02/s | 98.1% / 100.0%<br>占上限 97.7% | 热缓存单卡端到端跑满<br>512/512 逐位 `diff=0` |
+| **10K 星云图**<br>A100 · 512 块 | Zarr LocalStore<br>Blosc-LZ4 (8w) | 142.78 MB<br>241 文件 (1.22×) | CPU 377.40/s<br>端到端 125.22/s | 97.13% / 100.0%<br>占上限 97.9% | 2.28 倍体积（241 文件）<br>512/512 逐位 `diff=0` |
 | **4K 全帧内**<br>A100 · 192 帧 | **ZXV1 v2**<br>全帧内无损 (8w) | **230.50 MB**<br>编 **0.469s** | **95.49 fps**<br>总耗时 **2.01s** | **91.6% / 95.0%**<br>占上限 **88.5%** | 24/24 全 I 帧 · `diff=0`<br>289.7 W · 峰值 97.0% |
 | **4K 全帧内**<br>A100 · 192 帧 | PyAV HEVC<br>无损 · `keyint=1` · 16T | 232.36 MB<br>编 34.24s | 3.96 fps<br>总耗时 48.46s | 5.17% / 0.0%<br>占上限 3.7% | **ZXV1 快 24.11×** · 编码 **73.0×**<br>体积更小 · `diff=0.0` |
 | **4K 全帧内**<br>A100 · 192 帧 | PyAV HEVC<br>有损 · `crf=18` · `keyint=1` | 21.25 MB<br>编 23.91s | 15.54 fps<br>总耗时 12.35s | 17.79% / 17.0%<br>占上限 14.4% | **ZXV1 无损快 6.14×**<br>有损 `diff=92` · 42.76dB |
 | **4K GOP**<br>同源 GOP 批次 | PyAV HEVC<br>有损 · `crf=18` · `keyint=24` | 13.99 MB<br>编 11.06s | 2.51 fps<br>总耗时 76.39s | 3.39% / 0.0%<br>占上限 2.3% | **ZXV1 无损快 38.5×**<br>有损 `diff=144` · 42.83dB |
 | **4K GOP**<br>同源 GOP 批次 | PyAV HEVC<br>无损 · `keyint=24` · 16T | 224.06 MB<br>编 18.63s | 0.51 fps<br>总耗时 374.69s | 0.61% / 0.0%<br>占上限 0.5% | **ZXV1 快 188.7×** · 总耗时比<br>同为逐位无损 `diff=0` |
 
-*注：运行于 NVIDIA A100-40GB（12 vCPU）、PyTorch `2.14.1+cu130`（`ConvNeXt-Large` BF16+TF32），无损项全量 `diff=0`。本地热缓存下，10K 裁块测试中三种后端均可跑满单卡算力，而 A100 硬件解码器（NVDEC）不支持 4:2:2 10-bit 及无损 HEVC，因此高精度 4K 测项须由 CPU 解码。主对比口径为同属全帧内（`keyint=1`）的三行硬数（`ZXV1` `230.50 MB` / 编 `0.469 s` / 跑 `2.01 s`，对比无损全帧内 HEVC `232.36 MB` / 编 `34.24 s` / 跑 `48.46 s` 快 `24.11×`，对比有损 `crf=18` 全帧内快 `6.14×`）。下方两行 `keyint=24` 常规 GOP 参考对照（`38.5×` 与 `188.7×`，按同源序列常规 GOP 批次 ZXV1 基线 `96.68 fps / 1.986 s` 计算，跨批波动 `1.2%`）反映的是**全帧内随机直读与长 GOP 帧间依赖 CPU 软解的容器结构及访问模式差异**，而非单纯压缩算法倍数，详表见 [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading)。*
+*注：运行于 NVIDIA A100-40GB（12 vCPU）、PyTorch `2.14.1+cu130`（`ConvNeXt-Large` BF16+TF32），无损项全量 `diff=0`。10K 星云图行实测于与 `v2.0.1` 终盘码流零漂移等价的 Linux 轮子：较 `v2.0.0` 提升的 `+54.1%` 仅属纯 CPU 随机裁块解码吞吐而非端到端训练提速，本地热缓存下各后端均已跑满单卡 127.96 算力上限（`97.7%–99.2%`），同场加测的 `ZXIL v2.0.1 Fast` 档为 `63.06 MB`、编 `0.268 s`、纯读 `1,215.56/s`（3 轮 P50 `1,282.57/s` / 较 Zstd3 快 `3.44×`）、端到端 `126.92/s`（`99.2%`）。A100 硬件解码器（NVDEC）不支持 4:2:2 10-bit 及无损 HEVC，因此高精度 4K 测项须由 CPU 解码。主对比口径为同属全帧内（`keyint=1`）的三行硬数（`ZXV1` `230.50 MB` / 编 `0.469 s` / 跑 `2.01 s`，对比无损全帧内 HEVC `232.36 MB` / 编 `34.24 s` / 跑 `48.46 s` 快 `24.11×`，对比有损 `crf=18` 全帧内快 `6.14×`）。下方两行 `keyint=24` 常规 GOP 参考对照（`38.5×` 与 `188.7×`，按同源序列常规 GOP 批次 ZXV1 基线 `96.68 fps / 1.986 s` 计算，跨批波动 `1.2%`）反映的是**全帧内随机直读与长 GOP 帧间依赖 CPU 软解的容器结构及访问模式差异**，而非单纯压缩算法倍数，详表见 [docs/benchmarks.md](docs/benchmarks.md#gpu-data-loading)。*
 
 <p align="center">
   <picture>

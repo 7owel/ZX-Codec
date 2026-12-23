@@ -61,7 +61,7 @@
   <rect x="0.75" y="0.75" width="1558.5" height="858.5" rx="17.25" fill="none" stroke="#1E2E4D" stroke-width="1.5"/>
   <rect x="44" y="28" width="44" height="3.5" rx="1.75" fill="url(#zxBar_c3_zh_dark)"/>
   <text x="98" y="34" font-size="12.5" font-weight="600" letter-spacing="1.6" fill="#82CFFF">云端 A100 数据加载实测 · PYTORCH CONVNEXT-LARGE</text>
-  <text x="44" y="72" font-size="30" font-weight="700" fill="#F2F7FF">云端 A100 训练加载：10K CPU 解码快 <tspan fill="url(#zxBar_c3_zh_dark)">1.63×</tspan>，4K 全帧内快 <tspan fill="url(#zxBar_c3_zh_dark)">24.11×</tspan></text>
+  <text x="44" y="72" font-size="30" font-weight="700" fill="#F2F7FF">云端 A100 训练加载：10K CPU 解码快 <tspan fill="url(#zxBar_c3_zh_dark)">2.49×</tspan>，4K 全帧内快 <tspan fill="url(#zxBar_c3_zh_dark)">24.11×</tspan></text>
   <text x="44" y="100" font-size="14.5" fill="#9BB0CE">真实公开素材 · PyTorch ConvNeXt-Large (BF16 + TF32) · 左 10K 星云图对照 8 线程 Zarr，右 4K 动画片段全帧内与 GOP 对照</text>
   <text x="1466" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#F2F7FF">ZX-Codec</text>
   <text x="1466" y="78" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.8" fill="#9BB0CE">NVIDIA A100-SXM4-40GB · 12 vCPU</text>
@@ -116,7 +116,7 @@
   </g>
   <line x1="44" y1="118" x2="1516" y2="118" stroke="#1E2E4D" stroke-width="1"/>
   <line x1="44" y1="814" x2="1516" y2="814" stroke="#1E2E4D" stroke-width="1"/>
-  <text x="44" y="840" font-size="12" fill="#8096B5">Linux x86-64 预编译 wheel · PyTorch 2.14.1 + CUDA 13.0 · 全部无损项逐位 diff=0（10K 512/512 全验零 · 4K 24/24 全帧内校验）</text>
+  <text x="44" y="840" font-size="12" fill="#8096B5">Linux x86-64 v2.0.1 等价 wheel · PyTorch 2.14.1 + CUDA 13.0 · 全部无损项逐位 diff=0（10K 512/512 全验零 · 4K 24/24 全帧内）</text>
   <text x="1516" y="840" text-anchor="end" font-size="12" fill="#8096B5">完整遥测、热缓存实测与算力上限记录见 docs/benchmarks.md</text>
   <rect x="44" y="132" width="724" height="108" rx="12" fill="#0D1628"/>
   <g clip-path="url(#kpiClipL_c3_zh_dark)">
@@ -127,10 +127,10 @@
   <text x="68" y="159" font-size="12.5" font-weight="600" fill="#9BB0CE">10K 星云图随机裁块 · 512 块全验零 (diff=0)</text>
   <text x="68" y="198" font-size="15" font-weight="500" fill="#7E93B0">Zarr-Zstd3 90.30 MB (241 文件)</text>
   <text x="309" y="196.5" text-anchor="middle" font-size="16" font-weight="600" fill="#6E84A4">→</text>
-  <text x="328" y="198" font-size="30" font-weight="800" letter-spacing="-0.4" fill="url(#kpiPop_c3_zh_dark)">48.48 MB</text>
+  <text x="328" y="198" font-size="30" font-weight="800" letter-spacing="-0.4" fill="url(#kpiPop_c3_zh_dark)">62.49 MB</text>
   <rect x="488" y="174" width="146" height="27" rx="13.5" fill="#11284C" stroke="#3B82F6" stroke-width="1.2"/>
-  <text x="561.0" y="192" text-anchor="middle" font-size="12.2" font-weight="700" fill="#93E4FF">单文件 · 省 46.3%</text>
-  <text x="68" y="225" font-size="12" font-weight="500" fill="#C2D0E6">纯 CPU 8T 裁块 572.18 块/s（快 Zstd3 1.63× / LZ4 1.52×）· 较 LZ4 省 66.0%</text>
+  <text x="561.0" y="192" text-anchor="middle" font-size="12.2" font-weight="700" fill="#93E4FF">单文件 · 省 30.8%</text>
+  <text x="68" y="225" font-size="11.4" font-weight="500" fill="#C2D0E6">Compact 纯读 881.82 块/s（快 Zstd3 2.49× / LZ4 2.34×）· Fast 63.06 MB 达 1,215.56（3.44×）</text>
   <rect x="792" y="132" width="724" height="108" rx="12" fill="#0D1628"/>
   <g clip-path="url(#kpiClipR_c3_zh_dark)">
     <rect x="792" y="132" width="724" height="108" fill="url(#kpiWash_c3_zh_dark)"/>
@@ -158,20 +158,20 @@
   <text x="68" y="312" font-size="16" font-weight="700" fill="#F2F7FF">A · 真实 10K 星云图随机裁块（512 块全验零）</text>
   <text x="68" y="332" font-size="11.8" fill="#9BB0CE">NASA Webb Carina 10000×5791（原始 173.73 MB）· 8 线程 Zarr 对照 · 全量 diff=0</text>
   <rect x="542.0" y="294" width="204" height="26" rx="13" fill="#111F3D" stroke="url(#zxPillStroke_c3_zh_dark)" stroke-width="1.2"/>
-  <text x="644.0" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#CBEBFF">1 文件 vs 241 文件 · 省 46.3%</text>
+  <text x="644.0" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#CBEBFF">1 文件 vs 241 文件 · 省 30.8%</text>
   <rect x="68" y="348" width="676" height="175" rx="10" fill="#0A111F" stroke="#1E2E4D" stroke-width="1"/>
   <text x="82" y="372" font-size="12.5" font-weight="700" fill="#F2F7FF">01 · 单文件体积与碎片数（越短越小 · 原图 173.73 MB）</text>
-  <text x="730" y="372" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">省 46.3% vs Zstd3 · 省 66.0% vs LZ4</text>
-  <text x="82" y="411" font-size="12.2" font-weight="700" fill="#F2F7FF">ZXIL v2.0.0 (tile=512)</text>
+  <text x="730" y="372" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">省 30.8% vs Zstd3 · 省 56.2% vs LZ4</text>
+  <text x="82" y="411" font-size="12.2" font-weight="700" fill="#F2F7FF">ZXIL v2.0.1 Compact</text>
   <path d="M 256.00,396.00 H 523.00 Q 528.00,396.00 528.00,401.00 V 413.00 Q 528.00,418.00 523.00,418.00 H 256.00 Z" fill="#111B2E"/>
-  <path d="M 256.00,396.00 H 326.90 Q 331.90,396.00 331.90,401.00 V 413.00 Q 331.90,418.00 326.90,418.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
-  <text x="520.0" y="411" text-anchor="end" font-size="11" font-weight="700" fill="#CBEBFF">省 46.3% / 66.0%</text>
-  <text x="616" y="411.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_zh_dark)">48.48 MB</text>
-  <text x="730" y="411.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#F2F7FF">1 文件 · 3.58×</text>
+  <path d="M 256.00,396.00 H 348.84 Q 353.84,396.00 353.84,401.00 V 413.00 Q 353.84,418.00 348.84,418.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  <text x="520.0" y="411" text-anchor="end" font-size="11" font-weight="700" fill="#CBEBFF">省 30.8% / 56.2%</text>
+  <text x="616" y="411.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_zh_dark)">62.49 MB</text>
+  <text x="730" y="411.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#F2F7FF">1 文件 · 2.78×</text>
   <text x="82" y="453" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore Zstd3</text>
   <path d="M 256.00,438.00 H 523.00 Q 528.00,438.00 528.00,443.00 V 455.00 Q 528.00,460.00 523.00,460.00 H 256.00 Z" fill="#111B2E"/>
   <path d="M 256.00,438.00 H 392.38 Q 397.38,438.00 397.38,443.00 V 455.00 Q 397.38,460.00 392.38,460.00 H 256.00 Z" fill="#293D60"/>
-  <text x="520.0" y="453" text-anchor="end" font-size="11" font-weight="500" fill="#9BB0CE">体积 1.86×</text>
+  <text x="520.0" y="453" text-anchor="end" font-size="11" font-weight="500" fill="#9BB0CE">体积 1.45×</text>
   <text x="616" y="453.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">90.30 MB</text>
   <text x="730" y="453.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">241 文件 · 1.92×</text>
   <text x="82" y="495" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore LZ4</text>
@@ -182,28 +182,28 @@
   <line x1="256" y1="390" x2="256" y2="506" stroke="#38507A" stroke-width="1.2"/>
   <rect x="68" y="539" width="676" height="175" rx="10" fill="#0A111F" stroke="#1E2E4D" stroke-width="1"/>
   <text x="82" y="563" font-size="12.5" font-weight="700" fill="#F2F7FF">02 · 纯 CPU 随机裁块解码吞吐（8 线程 · 512 块 · 越长越快）</text>
-  <text x="730" y="563" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">快 Zstd3 1.63× · 快 LZ4 1.52×</text>
-  <text x="82" y="602" font-size="12.2" font-weight="700" fill="#F2F7FF">ZXIL v2.0.0 (8T)</text>
+  <text x="730" y="563" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_zh_dark)">快 Zstd3 2.49× · 快 LZ4 2.34×</text>
+  <text x="82" y="602" font-size="12.2" font-weight="700" fill="#F2F7FF">ZXIL v2.0.1 (8T)</text>
   <path d="M 256.00,587.00 H 523.00 Q 528.00,587.00 528.00,592.00 V 604.00 Q 528.00,609.00 523.00,609.00 H 256.00 Z" fill="#111B2E"/>
-  <path d="M 256.00,587.00 H 490.44 Q 495.44,587.00 495.44,592.00 V 604.00 Q 495.44,609.00 490.44,609.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
-  <text x="658" y="602.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_zh_dark)">572.18 块/s</text>
-  <text x="730" y="602.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#F2F7FF">0.895 s</text>
+  <path d="M 256.00,587.00 H 490.86 Q 495.86,587.00 495.86,592.00 V 604.00 Q 495.86,609.00 490.86,609.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_zh_dark)"/>
+  <text x="658" y="602.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_zh_dark)">881.82 块/s</text>
+  <text x="730" y="602.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#F2F7FF">0.581 s</text>
   <text x="82" y="644" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore Zstd3</text>
   <path d="M 256.00,629.00 H 523.00 Q 528.00,629.00 528.00,634.00 V 646.00 Q 528.00,651.00 523.00,651.00 H 256.00 Z" fill="#111B2E"/>
-  <path d="M 256.00,629.00 H 398.09 Q 403.09,629.00 403.09,634.00 V 646.00 Q 403.09,651.00 398.09,651.00 H 256.00 Z" fill="#293D60"/>
-  <text x="520.0" y="644" text-anchor="end" font-size="10.8" font-weight="700" fill="#CBEBFF">ZXIL 领先 1.63×</text>
-  <text x="658" y="644.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">351.51 块/s</text>
-  <text x="730" y="644.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">1.457 s</text>
+  <path d="M 256.00,629.00 H 347.14 Q 352.14,629.00 352.14,634.00 V 646.00 Q 352.14,651.00 347.14,651.00 H 256.00 Z" fill="#293D60"/>
+  <text x="520.0" y="644" text-anchor="end" font-size="10.8" font-weight="700" fill="#CBEBFF">ZXIL 领先 2.49×</text>
+  <text x="658" y="644.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">353.45 块/s</text>
+  <text x="730" y="644.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">1.449 s</text>
   <text x="82" y="686" font-size="12.2" font-weight="500" fill="#C2D0E6">Zarr LocalStore LZ4</text>
   <path d="M 256.00,671.00 H 523.00 Q 528.00,671.00 528.00,676.00 V 688.00 Q 528.00,693.00 523.00,693.00 H 256.00 Z" fill="#111B2E"/>
-  <path d="M 256.00,671.00 H 408.87 Q 413.87,671.00 413.87,676.00 V 688.00 Q 413.87,693.00 408.87,693.00 H 256.00 Z" fill="#293D60"/>
-  <text x="520.0" y="686" text-anchor="end" font-size="10.8" font-weight="700" fill="#CBEBFF">ZXIL 领先 1.52×</text>
-  <text x="658" y="686.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">377.26 块/s</text>
+  <path d="M 256.00,671.00 H 353.65 Q 358.65,671.00 358.65,676.00 V 688.00 Q 358.65,693.00 353.65,693.00 H 256.00 Z" fill="#293D60"/>
+  <text x="520.0" y="686" text-anchor="end" font-size="10.8" font-weight="700" fill="#CBEBFF">ZXIL 领先 2.34×</text>
+  <text x="658" y="686.5" text-anchor="end" font-size="13" font-weight="600" fill="#C2D0E6">377.40 块/s</text>
   <text x="730" y="686.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#9BB0CE">1.357 s</text>
   <line x1="256" y1="581" x2="256" y2="697" stroke="#38507A" stroke-width="1.2"/>
   <rect x="68" y="728" width="676" height="54" rx="8" fill="#121E3A"/>
-  <text x="82" y="750" font-size="11.5" font-weight="600" fill="#CBEBFF">热缓存端到端说明：单卡 A100 三者均达算力上限 97.6%–98.4%（125.93 vs 124.97 / 125.26 块/s）</text>
-  <text x="82" y="770" font-size="11.2" fill="#9BB0CE">核心收益：单文件免目录碎片（1 vs 241 文件）、体积减 46.3%/66.0%、纯 CPU 解码快 1.63×/1.52×（多卡余量更大）</text>
+  <text x="82" y="750" font-size="11.2" font-weight="600" fill="#CBEBFF">热缓存端到端：单卡 A100 均达算力上限 97.7%–99.0%（126.65 vs 125.02 / 125.22 块/s，上限 127.96）</text>
+  <text x="82" y="770" font-size="11.0" fill="#9BB0CE">v2.0.1 Fast 档补充：63.06 MB（单文件）· 编 0.268 s · 纯读 1,215.56（3 轮 P50 1,282.57 / 3.44×）· E2E 99.2%</text>
   <rect x="792" y="278" width="724" height="518" rx="14" fill="#0D1628"/>
   <g clip-path="url(#panelClipB_c3_zh_dark)">
     <rect x="792" y="278" width="724" height="4" fill="url(#zxUnifiedBar_c3_zh_dark)"/>

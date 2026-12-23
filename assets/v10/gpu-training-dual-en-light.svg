@@ -61,7 +61,7 @@
   <rect x="0.75" y="0.75" width="1558.5" height="858.5" rx="17.25" fill="none" stroke="#D4DFEE" stroke-width="1.5"/>
   <rect x="44" y="28" width="44" height="3.5" rx="1.75" fill="url(#zxBar_c3_en_light)"/>
   <text x="98" y="34" font-size="12.5" font-weight="600" letter-spacing="1.6" fill="#2B4CE0">CLOUD A100 DATALOADER BENCHMARK · PYTORCH CONVNEXT-LARGE</text>
-  <text x="44" y="72" font-size="30" font-weight="700" fill="#0B1220">Cloud A100 DataLoader: <tspan fill="url(#zxBar_c3_en_light)">1.63× 10K CPU</tspan> &amp; <tspan fill="url(#zxBar_c3_en_light)">24.11× 4K All-Intra</tspan></text>
+  <text x="44" y="72" font-size="30" font-weight="700" fill="#0B1220">Cloud A100 DataLoader: <tspan fill="url(#zxBar_c3_en_light)">2.49× 10K CPU</tspan> &amp; <tspan fill="url(#zxBar_c3_en_light)">24.11× 4K All-Intra</tspan></text>
   <text x="44" y="100" font-size="14.5" fill="#475569">Real same-source media · PyTorch ConvNeXt-Large (BF16 + TF32) · Left: 10K Nebula vs 8-worker Zarr LocalStore · Right: 4K All-Intra &amp; GOP</text>
   <text x="1466" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#0B1220">ZX-Codec</text>
   <text x="1466" y="78" text-anchor="end" font-size="11.5" font-weight="500" letter-spacing="0.8" fill="#475569">NVIDIA A100-SXM4-40GB · 12 vCPU</text>
@@ -122,7 +122,7 @@
   </g>
   <line x1="44" y1="118" x2="1516" y2="118" stroke="#D4DFEE" stroke-width="1"/>
   <line x1="44" y1="814" x2="1516" y2="814" stroke="#D4DFEE" stroke-width="1"/>
-  <text x="44" y="840" font-size="12" fill="#52637A">Linux x86-64 prebuilt wheel · PyTorch 2.14.1 + CUDA 13.0 · Bit-exact diff=0 (10K 512/512 crops &amp; 4K 24/24 keyframes verified)</text>
+  <text x="44" y="840" font-size="12" fill="#52637A">Linux x86-64 v2.0.1-equivalent wheel · PyTorch 2.14.1 + CUDA 13.0 · Bit-exact diff=0 (10K 512/512 &amp; 4K 24/24 verified)</text>
   <text x="1516" y="840" text-anchor="end" font-size="12" fill="#52637A">Full telemetry, warm-cache notes &amp; ceilings in docs/benchmarks.md</text>
   <rect x="44" y="132" width="724" height="108" rx="12" fill="#FFFFFF"/>
   <g clip-path="url(#kpiClipL_c3_en_light)">
@@ -133,10 +133,10 @@
   <text x="68" y="159" font-size="12.5" font-weight="600" fill="#475569">10K Nebula Random Crops · 512 Bit-Exact (diff=0)</text>
   <text x="68" y="198" font-size="15" font-weight="500" fill="#64748B">Zarr-Zstd3 90.30 MB (241 files)</text>
   <text x="305" y="196.5" text-anchor="middle" font-size="16" font-weight="600" fill="#7A8CA5">→</text>
-  <text x="324" y="198" font-size="30" font-weight="800" letter-spacing="-0.4" fill="url(#kpiPop_c3_en_light)">48.48 MB</text>
+  <text x="324" y="198" font-size="30" font-weight="800" letter-spacing="-0.4" fill="url(#kpiPop_c3_en_light)">62.49 MB</text>
   <rect x="484" y="174" width="128" height="27" rx="13.5" fill="#E8F0FF" stroke="#93B4F5" stroke-width="1.2"/>
-  <text x="548.0" y="192" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1D4ED8">1 file · -46.3%</text>
-  <text x="68" y="225" font-size="12" font-weight="500" fill="#334155">Pure CPU 8T decode 572.18 crops/s (1.63× vs Zstd3 / 1.52× vs LZ4) · -66.0% vs LZ4</text>
+  <text x="548.0" y="192" text-anchor="middle" font-size="12.2" font-weight="700" fill="#1D4ED8">1 file · -30.8%</text>
+  <text x="68" y="225" font-size="11.4" font-weight="500" fill="#334155">Compact CPU 881.82/s (2.49× Zstd3 / 2.34× LZ4) · Fast 63.06 MB hits 1,215.56/s (3.44×)</text>
   <rect x="792" y="132" width="724" height="108" rx="12" fill="#FFFFFF"/>
   <g clip-path="url(#kpiClipR_c3_en_light)">
     <rect x="792" y="132" width="724" height="108" fill="url(#kpiWash_c3_en_light)"/>
@@ -164,20 +164,20 @@
   <text x="68" y="312" font-size="16" font-weight="700" fill="#0B1220">A · Real 10K Nebula Crops (512 Bit-Exact)</text>
   <text x="68" y="332" font-size="11.8" fill="#475569">NASA Webb Carina 10000×5791 (173.73 MB raw) · 8-worker Zarr LocalStore · All diff=0</text>
   <rect x="544.0" y="294" width="202" height="26" rx="13" fill="#EEF2FF" stroke="url(#zxPillStroke_c3_en_light)" stroke-width="1.2"/>
-  <text x="645.0" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#24348F">1 vs 241 Files · -46.3% Size</text>
+  <text x="645.0" y="311" text-anchor="middle" font-size="11.8" font-weight="700" fill="#24348F">1 vs 241 Files · -30.8% Size</text>
   <rect x="68" y="348" width="676" height="175" rx="10" fill="#F7F9FD" stroke="#D4DFEE" stroke-width="1"/>
   <text x="82" y="372" font-size="12.5" font-weight="700" fill="#0B1220">01 · Stored Size &amp; File Count (Shorter = Smaller · 173.73 MB Raw)</text>
-  <text x="730" y="372" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_en_light)">-46.3% vs Zstd3 · -66.0% vs LZ4</text>
-  <text x="82" y="411" font-size="12.2" font-weight="700" fill="#0B1220">ZXIL v2.0.0 (tile=512)</text>
+  <text x="730" y="372" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_en_light)">-30.8% vs Zstd3 · -56.2% vs LZ4</text>
+  <text x="82" y="411" font-size="12.2" font-weight="700" fill="#0B1220">ZXIL v2.0.1 Compact</text>
   <path d="M 256.00,396.00 H 523.00 Q 528.00,396.00 528.00,401.00 V 413.00 Q 528.00,418.00 523.00,418.00 H 256.00 Z" fill="#EDF2F9"/>
-  <path d="M 256.00,396.00 H 326.90 Q 331.90,396.00 331.90,401.00 V 413.00 Q 331.90,418.00 326.90,418.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_en_light)"/>
-  <text x="520.0" y="411" text-anchor="end" font-size="11" font-weight="700" fill="#24348F">-46.3% / -66.0%</text>
-  <text x="616" y="411.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_en_light)">48.48 MB</text>
-  <text x="730" y="411.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#0B1220">1 file · 3.58×</text>
+  <path d="M 256.00,396.00 H 348.84 Q 353.84,396.00 353.84,401.00 V 413.00 Q 353.84,418.00 348.84,418.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_en_light)"/>
+  <text x="520.0" y="411" text-anchor="end" font-size="11" font-weight="700" fill="#24348F">-30.8% / -56.2%</text>
+  <text x="616" y="411.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_en_light)">62.49 MB</text>
+  <text x="730" y="411.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#0B1220">1 file · 2.78×</text>
   <text x="82" y="453" font-size="12.2" font-weight="500" fill="#334155">Zarr LocalStore Zstd3</text>
   <path d="M 256.00,438.00 H 523.00 Q 528.00,438.00 528.00,443.00 V 455.00 Q 528.00,460.00 523.00,460.00 H 256.00 Z" fill="#EDF2F9"/>
   <path d="M 256.00,438.00 H 392.38 Q 397.38,438.00 397.38,443.00 V 455.00 Q 397.38,460.00 392.38,460.00 H 256.00 Z" fill="#CBD5E1"/>
-  <text x="520.0" y="453" text-anchor="end" font-size="11" font-weight="500" fill="#475569">1.86× size</text>
+  <text x="520.0" y="453" text-anchor="end" font-size="11" font-weight="500" fill="#475569">1.45× size</text>
   <text x="616" y="453.5" text-anchor="end" font-size="13" font-weight="600" fill="#334155">90.30 MB</text>
   <text x="730" y="453.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#475569">241 files · 1.92×</text>
   <text x="82" y="495" font-size="12.2" font-weight="500" fill="#334155">Zarr LocalStore LZ4</text>
@@ -188,28 +188,28 @@
   <line x1="256" y1="390" x2="256" y2="506" stroke="#94A3B8" stroke-width="1.2"/>
   <rect x="68" y="539" width="676" height="175" rx="10" fill="#F7F9FD" stroke="#D4DFEE" stroke-width="1"/>
   <text x="82" y="563" font-size="12.5" font-weight="700" fill="#0B1220">02 · Pure CPU Random-Crop Decode (8T · 512 Crops · Higher = Faster)</text>
-  <text x="730" y="563" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_en_light)">1.63× vs Zstd3 · 1.52× vs LZ4</text>
-  <text x="82" y="602" font-size="12.2" font-weight="700" fill="#0B1220">ZXIL v2.0.0 (8T)</text>
+  <text x="730" y="563" text-anchor="end" font-size="11.5" font-weight="700" fill="url(#zxBar_c3_en_light)">2.49× vs Zstd3 · 2.34× vs LZ4</text>
+  <text x="82" y="602" font-size="12.2" font-weight="700" fill="#0B1220">ZXIL v2.0.1 (8T)</text>
   <path d="M 256.00,587.00 H 523.00 Q 528.00,587.00 528.00,592.00 V 604.00 Q 528.00,609.00 523.00,609.00 H 256.00 Z" fill="#EDF2F9"/>
-  <path d="M 256.00,587.00 H 490.44 Q 495.44,587.00 495.44,592.00 V 604.00 Q 495.44,609.00 490.44,609.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_en_light)"/>
-  <text x="658" y="602.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_en_light)">572.18 crops/s</text>
-  <text x="730" y="602.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#0B1220">0.895 s</text>
+  <path d="M 256.00,587.00 H 490.86 Q 495.86,587.00 495.86,592.00 V 604.00 Q 495.86,609.00 490.86,609.00 H 256.00 Z" fill="url(#zxUnifiedBar_c3_en_light)"/>
+  <text x="658" y="602.5" text-anchor="end" font-size="13" font-weight="700" fill="url(#zxBar_c3_en_light)">881.82 crops/s</text>
+  <text x="730" y="602.5" text-anchor="end" font-size="11.8" font-weight="700" fill="#0B1220">0.581 s</text>
   <text x="82" y="644" font-size="12.2" font-weight="500" fill="#334155">Zarr LocalStore Zstd3</text>
   <path d="M 256.00,629.00 H 523.00 Q 528.00,629.00 528.00,634.00 V 646.00 Q 528.00,651.00 523.00,651.00 H 256.00 Z" fill="#EDF2F9"/>
-  <path d="M 256.00,629.00 H 398.09 Q 403.09,629.00 403.09,634.00 V 646.00 Q 403.09,651.00 398.09,651.00 H 256.00 Z" fill="#CBD5E1"/>
-  <text x="520.0" y="644" text-anchor="end" font-size="10.8" font-weight="700" fill="#24348F">ZXIL 1.63× faster</text>
-  <text x="658" y="644.5" text-anchor="end" font-size="13" font-weight="600" fill="#334155">351.51 crops/s</text>
-  <text x="730" y="644.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#475569">1.457 s</text>
+  <path d="M 256.00,629.00 H 347.14 Q 352.14,629.00 352.14,634.00 V 646.00 Q 352.14,651.00 347.14,651.00 H 256.00 Z" fill="#CBD5E1"/>
+  <text x="520.0" y="644" text-anchor="end" font-size="10.8" font-weight="700" fill="#24348F">ZXIL 2.49× faster</text>
+  <text x="658" y="644.5" text-anchor="end" font-size="13" font-weight="600" fill="#334155">353.45 crops/s</text>
+  <text x="730" y="644.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#475569">1.449 s</text>
   <text x="82" y="686" font-size="12.2" font-weight="500" fill="#334155">Zarr LocalStore LZ4</text>
   <path d="M 256.00,671.00 H 523.00 Q 528.00,671.00 528.00,676.00 V 688.00 Q 528.00,693.00 523.00,693.00 H 256.00 Z" fill="#EDF2F9"/>
-  <path d="M 256.00,671.00 H 408.87 Q 413.87,671.00 413.87,676.00 V 688.00 Q 413.87,693.00 408.87,693.00 H 256.00 Z" fill="#CBD5E1"/>
-  <text x="520.0" y="686" text-anchor="end" font-size="10.8" font-weight="700" fill="#24348F">ZXIL 1.52× faster</text>
-  <text x="658" y="686.5" text-anchor="end" font-size="13" font-weight="600" fill="#334155">377.26 crops/s</text>
+  <path d="M 256.00,671.00 H 353.65 Q 358.65,671.00 358.65,676.00 V 688.00 Q 358.65,693.00 353.65,693.00 H 256.00 Z" fill="#CBD5E1"/>
+  <text x="520.0" y="686" text-anchor="end" font-size="10.8" font-weight="700" fill="#24348F">ZXIL 2.34× faster</text>
+  <text x="658" y="686.5" text-anchor="end" font-size="13" font-weight="600" fill="#334155">377.40 crops/s</text>
   <text x="730" y="686.5" text-anchor="end" font-size="11.8" font-weight="500" fill="#475569">1.357 s</text>
   <line x1="256" y1="581" x2="256" y2="697" stroke="#94A3B8" stroke-width="1.2"/>
   <rect x="68" y="728" width="676" height="54" rx="8" fill="#EFF3FF"/>
-  <text x="82" y="750" font-size="11.5" font-weight="600" fill="#24348F">Warm-cache E2E: All 3 saturate single A100 (97.6%–98.4% of 128.03 ceiling · 125.93 vs 124.97/125.26)</text>
-  <text x="82" y="770" font-size="11.2" fill="#475569">Core wins: 1 file vs 241, -46.3%/-66.0% storage &amp; 1.63×/1.52× CPU decode headroom for multi-GPU</text>
+  <text x="82" y="750" font-size="11.2" font-weight="600" fill="#24348F">Warm-cache E2E: All 3 saturate single A100 (97.7%–99.0% of 127.96 ceiling · 126.65 vs 125.02/125.22)</text>
+  <text x="82" y="770" font-size="10.9" fill="#475569">v2.0.1 Fast: 63.06 MB (1 file) · enc 0.268 s · CPU 1,215.56/s (3-run P50 1,282.57 · 3.44×) · E2E 99.2%</text>
   <rect x="792" y="278" width="724" height="518" rx="14" fill="#FFFFFF"/>
   <g clip-path="url(#panelClipB_c3_en_light)">
     <rect x="792" y="278" width="724" height="4" fill="url(#zxUnifiedBar_c3_en_light)"/>
