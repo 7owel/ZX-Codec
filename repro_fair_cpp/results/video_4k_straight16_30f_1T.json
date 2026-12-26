@@ -1,0 +1,33 @@
+{
+  "benchmark": "symmetric_cpp_ffmpeg_libavcodec_vs_libzxdec_zxv1",
+  "libzxdec_version": "libzxdec 2.1.0 (C11 ABI 1)",
+  "libzxdec_simd_caps_hex": "0x3f",
+  "libavcodec_ident": "Lavc60.31.102",
+  "threads": 1,
+  "warmup": 1,
+  "iters": 3,
+  "width": 3840,
+  "height": 2160,
+  "pix_fmt": "gbrap16le",
+  "frames": 30,
+  "raw_bytes": 1990656000,
+  "bit_exact_sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8",
+  "zxv1": {
+    "file": "vi2_liquid_glass_4k60_straight16.zxv1",
+    "file_bytes": 1059931696,
+    "ratio": 1.8781,
+    "warm_p50_fps": 34.27,
+    "mem_prealloc_reuse": {"cold_ms": 879.2746, "warm_p50_ms": 875.4655, "warm_p99_ms": 883.4129, "warm_min_ms": 814.0448, "warm_max_ms": 883.5751, "warm_p50_MiB_s": 2168.49, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [875.4655, 883.5751, 814.0448]}
+  },
+  "ffv1": {
+    "file": "lg30_ffv1.mkv",
+    "file_bytes": 226548644,
+    "ratio": 8.7869,
+    "warm_p50_fps_tight_copy": 2.39,
+    "warm_p50_fps_raw_avframe": 2.39,
+    "mem_packet_reuse_tight_copy": {"cold_ms": 12733.1812, "warm_p50_ms": 12553.2836, "warm_p99_ms": 12636.8518, "warm_min_ms": 12551.4992, "warm_max_ms": 12638.5573, "warm_p50_MiB_s": 151.23, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [12638.5573, 12553.2836, 12551.4992]},
+    "mem_packet_reuse_raw_avframe": {"cold_ms": 12793.3028, "warm_p50_ms": 12533.6203, "warm_p99_ms": 12576.4578, "warm_min_ms": 12415.5514, "warm_max_ms": 12577.3320, "warm_p50_MiB_s": 151.47, "per_round_sha256_verified": false, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [12577.3320, 12415.5514, 12533.6203]},
+    "zxv1_speedup_tight_copy": 14.3390,
+    "zxv1_speedup_raw_avframe": 14.3165
+  }
+}

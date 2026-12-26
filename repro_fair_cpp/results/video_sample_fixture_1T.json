@@ -1,0 +1,33 @@
+{
+  "benchmark": "symmetric_cpp_ffmpeg_libavcodec_vs_libzxdec_zxv1",
+  "libzxdec_version": "libzxdec 2.1.0 (C11 ABI 1)",
+  "libzxdec_simd_caps_hex": "0x3f",
+  "libavcodec_ident": "Lavc60.31.102",
+  "threads": 1,
+  "warmup": 2,
+  "iters": 21,
+  "width": 96,
+  "height": 64,
+  "pix_fmt": "gbrap",
+  "frames": 3,
+  "raw_bytes": 73728,
+  "bit_exact_sha256": "10ba7723bd424f650669d74a999f3024b19b01750ce89725011b8642f854bbee",
+  "zxv1": {
+    "file": "sample.zxv1",
+    "file_bytes": 13647,
+    "ratio": 5.4025,
+    "warm_p50_fps": 1916.06,
+    "mem_prealloc_reuse": {"cold_ms": 1.6751, "warm_p50_ms": 1.5657, "warm_p99_ms": 1.5828, "warm_min_ms": 1.5433, "warm_max_ms": 1.5831, "warm_p50_MiB_s": 44.91, "per_round_sha256_verified": true, "sha256": "10ba7723bd424f650669d74a999f3024b19b01750ce89725011b8642f854bbee", "warm_trials_ms": [1.5486, 1.5831, 1.5433, 1.5657, 1.5580, 1.5462, 1.5511, 1.5723, 1.5817, 1.5434, 1.5793, 1.5693, 1.5735, 1.5613, 1.5593, 1.5695, 1.5690, 1.5547, 1.5473, 1.5717, 1.5676]}
+  },
+  "ffv1": {
+    "file": "sample_zxv1_ffv1.mkv",
+    "file_bytes": 37904,
+    "ratio": 1.9451,
+    "warm_p50_fps_tight_copy": 2860.05,
+    "warm_p50_fps_raw_avframe": 2871.74,
+    "mem_packet_reuse_tight_copy": {"cold_ms": 1.1373, "warm_p50_ms": 1.0489, "warm_p99_ms": 1.0721, "warm_min_ms": 1.0307, "warm_max_ms": 1.0722, "warm_p50_MiB_s": 67.03, "per_round_sha256_verified": true, "sha256": "10ba7723bd424f650669d74a999f3024b19b01750ce89725011b8642f854bbee", "warm_trials_ms": [1.0397, 1.0526, 1.0719, 1.0307, 1.0496, 1.0489, 1.0710, 1.0509, 1.0689, 1.0513, 1.0429, 1.0339, 1.0480, 1.0448, 1.0581, 1.0350, 1.0362, 1.0427, 1.0722, 1.0528, 1.0344]},
+    "mem_packet_reuse_raw_avframe": {"cold_ms": 1.0984, "warm_p50_ms": 1.0447, "warm_p99_ms": 1.1286, "warm_min_ms": 1.0141, "warm_max_ms": 1.1333, "warm_p50_MiB_s": 67.31, "per_round_sha256_verified": false, "sha256": "10ba7723bd424f650669d74a999f3024b19b01750ce89725011b8642f854bbee", "warm_trials_ms": [1.0405, 1.0458, 1.0447, 1.0141, 1.0403, 1.1100, 1.0541, 1.0165, 1.1333, 1.0948, 1.0587, 1.1041, 1.0890, 1.0440, 1.0384, 1.0387, 1.0908, 1.0315, 1.0210, 1.0277, 1.0482]},
+    "zxv1_speedup_tight_copy": 0.6699,
+    "zxv1_speedup_raw_avframe": 0.6672
+  }
+}

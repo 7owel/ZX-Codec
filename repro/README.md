@@ -41,6 +41,11 @@ Each benchmarked file prints one self-contained JSON line to `stdout`:
 {"cpu":"AMD Ryzen 9 9950X3D","os":"linux","arch":"x86_64","version":"libzxdec 2.1.0 (C11 ABI 1)","abi":1,"simd_caps":"0x3f","file":"sample.zxi","format":"ZXI","width":96,"height":64,"depth":1,"raw_bytes":18432,"threads":16,"iters":5,"p50_ms":0.042,"min_ms":0.038,"p95_ms":0.051,"mib_s":418.4,"sha256":"...64-hex...","git_sha":"a091302"}
 ```
 
+## Symmetric Cross-Codec & Volumetric Benchmark Suites
+
+- **Symmetric Native C++ OpenEXR & FFmpeg `libavcodec` Suite**: [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md) (in-process C++20 comparison against `Imf::InputFile` and `libavcodec` with per-round SHA-256 verification and zero proprietary dependencies)
+- **Zarr 3 Sharding (Blosc1) 3D CT Reproduction Script**: [`repro/bench_zarr3_ct3d.py`](bench_zarr3_ct3d.py) (exact 5 shard/chunk configurations and `np.random.default_rng(20261217)` slice/ROI schedule for `docs/benchmarks.md` Section 3)
+
 ## Public Fuzzing Harnesses (ASan + UBSan + LSan)
 
 - Production C++20 SIMD 6-format decoder (`libzxdec`): [`fuzz_repro_kit/libzxdec/README.md`](../fuzz_repro_kit/libzxdec/README.md)

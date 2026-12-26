@@ -127,6 +127,24 @@ Two files inside the optional `1.43 GB` public sample pack (`ZX-Codec-4K-Pro-Sam
 1. **`04_The_Lone_Monk_14ch.zxf`**: The member inside `ZX-Codec-4K-Pro-Samples.zip` is **`162.99 MB`** (`162,989,873 B`), encoded with anchor-free unified single-stream (`layout=1`) for maximum public-profile simplicity, compared with **`160.21 MB`** for the default anchored Compact benchmark file in Section 2.1. Decoded floating-point pixels are bit-identical.
 2. **`03_Carina_5_Layers_P3.zxil`**: The member inside `ZX-Codec-4K-Pro-Samples.zip` is **`76.08 MB`** (`76,076,440 B`), consisting of **`36.08 MB`** (`36,083,468 B`) of 5-layer payload, **`39.99 MB`** (`39,986,410 B`) of full-resolution 16-bit Composite preview page plus 4-level pyramid for instant viewer browsing, and `6,562 B` of container directory and metadata. By contrast, **`36.09 MB`** (`36,088,943 B`) in Section 2.3 is the standalone 5-layer benchmark file without an embedded Composite preview page.
 
+### 2.7 Symmetric Pure C++ Verification (`OpenEXR 3.1.5` & `FFmpeg libavcodec 60.31.102`)
+
+To eliminate cross-language and process-spawn timing boundary differences between `libzxdec` buffer-reuse timings and the Windows Python OpenEXR / FFmpeg CLI comparisons in Sections 2.1 and 2.2, we publish a zero-proprietary-dependency C++20 suite ([`repro_fair_cpp/`](../repro_fair_cpp/README.md)) that benchmarks `libzxdec`, native C++ `OpenEXR` (`Imf::InputFile` + `Imf::setGlobalThreadCount`), and native C `FFmpeg libavcodec` (preloaded in-memory `AVPacket`s, zero CLI spawn, zero demux overhead) in the same process with per-round FIPS 180-4 SHA-256 bit-exact checks.
+
+Measured on AMD Ryzen 9 9950X3D (16C/32T, WSL2 Ubuntu 24.04, GCC `13.3.0`, `libzxdec 2.1.0` `simd_caps=0x3f`, `OpenEXR 3.1.5`, `FFmpeg Lavc60.31.102`):
+
+| Workload & Symmetric Boundary (16T unless noted) | `libzxdec` P50 (P99) | Native C/C++ Baseline P50 (P99) | `libzxdec` Ratio & Parity |
+| :--- |---:|---:| :--- |
+| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **17.23 ms** (`18.75`, `17,448 MiB/s`) | OpenEXR ZIP **`73.72 ms`** (`80.45`) / PIZ **`93.42 ms`** (`108.38`) | **`4.28x`** vs ZIP, **`5.42x`** vs PIZ (`BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* · Mem Prealloc Reuse (1T)** | **183.22 ms** (`207.07`, `1,641 MiB/s`) | OpenEXR ZIP `891.59 ms` / PIZ `947.97 ms` | **`4.87x`** vs ZIP, **`5.17x`** vs PIZ (`BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (16T)** | **112.77 ms** | OpenEXR ZIP `177.21 ms` / PIZ `205.90 ms` | **`1.57x`** vs ZIP, **`1.83x`** vs PIZ (`~95 ms` OS page-fault floor on both) |
+| **4K 16-bit Straight-Alpha 30f (`1,990.66 MB`) · Mem Packet Reuse (16T)** | **137.70 ms** (`142.89`, `217.9 fps`) | FFV1 tight **`1,046.44 ms`** / raw `AVFrame` **`1,032.35 ms`** | **`7.60x`** tight, **`7.50x`** zero-copy `AVFrame` (`BIT-EXACT`, FFV1 ~13% smaller) |
+| **4K 16-bit Straight-Alpha 30f · Mem Packet Reuse (1T)** | **875.47 ms** (`883.41`, `34.3 fps`) | FFV1 tight `12,553.28 ms` / raw `AVFrame` `12,533.62 ms` | **`14.34x`** tight, **`14.32x`** raw `AVFrame` (`BIT-EXACT`) |
+| **1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) · 16T** | `694.53 ms` (`86.4 fps`, `106.7 MB`) | **FFV1** tight **`443.95 ms`** / raw **`443.49 ms`** (`83.3 MB`) | **`0.64x`** — **FFV1 wins** (`1.56x` faster, `21.9%` smaller, `BIT-EXACT`) |
+| **1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) · 16T** | `829.51 ms` (`217.0 fps`, `174.1 MB`) | **FFV1** tight **`688.81 ms`** / raw **`697.90 ms`** (`140.3 MB`) | **`0.83x`** — **FFV1 wins** (`1.20x` faster, `19.4%` smaller, `BIT-EXACT`) |
+
+Build instructions and raw JSON records are published in [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md). Headline comparisons alongside `OpenEXR` should cite both `ZIP` (`4.28x` symmetric 16T reuse, `3.11x–3.69x` across prior suites) and `PIZ` (`5.42x` symmetric 16T reuse), rather than `HTJ2K256` alone.
+
 ---
 
 ## 3. `v2.1.0` 3.005 GB Industrial 3D CT (`.z3` vs `Zarr 3.4.2` Sharding `Blosc1`)
@@ -159,6 +177,37 @@ cmake --build build --parallel
   1. Unsharded `2,917`-file Zarr 3 edges out `.z3` on fresh-open full-volume alloc read (`1,060.5 ms` vs `.z3` B64 `1,084.3 ms` and B48 `1,097.2 ms`), while hot-handle full-volume decode favors `.z3` (`783.1 / 796.6 ms` vs `937.8 ms`).
   2. Sharded LZ4 pure RAM-to-Zarr write (`1,620.4 ms`, excluding reading `battery.raw` from disk) is slightly faster than `.z3` disk-to-disk write (`1,683.0 ms`), at the cost of `+32.8%` larger stored volume (`2.539 GB` vs `1.912 GB`) and slower disk-to-disk write (`2,366.9 ms`).
 - **Scope disclaimer:** `.z3` is a general-purpose lossless volumetric storage engine for industrial and research data and is **not intended for clinical or diagnostic medical use**.
+
+### 3.2 Exact Zarr 3 Configuration Matrix and One-Command Reproduction
+
+All five `Zarr 3.4.2` + `numcodecs.blosc 1.21.7.dev` (Blosc1 C library, `blosc2` Python package not installed, `blosc.use_threads = False`) rows in Section 3.1 use the exact shard/chunk shapes, compressor parameters, and Zarr worker pool lock below:
+
+| Row Name in Section 3.1 | `shards` `(Z, Y, X)` | `chunks` `(Z, Y, X)` | `BloscCodec` Parameters | Stored Files |
+| :--- | :--- | :--- | :--- |---:|
+| `Zarr3_Sharded_Blosc1_Zstd3_Shuffle` | `(128, 512, 512)` | `(32, 128, 128)` | `cname="zstd", clevel=3, shuffle="shuffle", typesize=2` | `82` |
+| `Zarr3_Sharded_Blosc1_Zstd3_Bitshuffle` | `(128, 512, 512)` | `(32, 128, 128)` | `cname="zstd", clevel=3, shuffle="bitshuffle", typesize=2` | `82` |
+| `Zarr3_Sharded_Blosc1_LZ4_Shuffle` | `(128, 512, 512)` | `(32, 128, 128)` | `cname="lz4", clevel=3, shuffle="shuffle", typesize=2` | `82` |
+| `Zarr3_Sharded_FineChunk_Blosc1_Zstd3` | `(64, 256, 256)` | `(16, 64, 64)` | `cname="zstd", clevel=3, shuffle="shuffle", typesize=2` | `451` |
+| `Zarr3_Unsharded_Blosc1_Zstd3` | `None` (unsharded) | `(32, 128, 128)` | `cname="zstd", clevel=3, shuffle="shuffle", typesize=2` | `2,917` |
+
+- **Locked Zarr 3 worker pool (`--threads 16`)**: `zarr.config.set({"async.concurrency": 16, "threading.max_workers": 16, "codec_pipeline.max_workers": 16})`.
+- **Deterministic query schedule (`np.random.default_rng(20261217)`)**: orthogonal slices `XY` (`z = 576`), `XZ` (`y = 571`), `YZ` (`x = 571`), plus 16 random `96 x 96 x 96` cubic ROIs. Every timed round is readback-verified with FIPS 180-4 SHA-256 outside the timer.
+- **Public reproduction script**: [`repro/bench_zarr3_ct3d.py`](../repro/bench_zarr3_ct3d.py)
+
+```bash
+# Install exact public Python dependencies
+pip install "zarr==3.4.2" "numcodecs>=0.15" numpy tifffile
+
+# 1. Full 3.005 GB reproduction on Zenodo 17010124 (Li_Fe_S2_full-battery_recon.zip, CC BY 4.0)
+#    Optionally pass --z3-file ZX-Codec-Battery-CT-Full.z3 --libzxdec /path/to/libzxdec.so
+python repro/bench_zarr3_ct3d.py \
+  --tiff-zip /path/to/Li_Fe_S2_full-battery_recon.zip \
+  --threads 16 --rounds 3 \
+  --out-json zarr3_ct3d_repro.json
+
+# 2. Fast local smoke test without downloading 3 GB of CT slices
+python repro/bench_zarr3_ct3d.py --synthetic 128x128x128 --threads 8 --rounds 3
+```
 
 ---
 
