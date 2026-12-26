@@ -1,11 +1,12 @@
 name: ZXI C99 Reference Decoder CI
 
 # Primary cross-platform CI (Linux x64 + Windows x64) wired to the README CI badge.
-# Covers both the standalone C99 reference decoder (`reference/zxi_c99`) and the
-# standalone Apache-2.0 C++20 multi-core 6-format decoder (`libzxdec`).
-# macOS ARM64 (AppleClang C99 + Zstd) runs in the dedicated `.github/workflows/ci-macos.yml`
-# workflow so GitHub free-tier macOS runner queue saturation (15-min queue cancellation with
-# zero code errors) does not falsely mark the primary cross-platform CI badge as failing.
+# Covers:
+#   1) Standalone C99 reference decoder (`reference/zxi_c99`) on Windows MSVC and Ubuntu GCC (+ libzstd)
+#   2) Standalone Apache-2.0 C++20 6-format decoder (`libzxdec`) on BOTH Ubuntu GCC and Windows MSVC,
+#      including 7/7 CTest, `zxdec-bench --json`, `cmake --install`, `find_package`, `pkg-config`,
+#      and `nm` zero-third-party-symbol-leak + system libzstd/liblz4 co-linking assertions.
+# macOS ARM64 (AppleClang C99 + Zstd) runs in `.github/workflows/ci-macos.yml`.
 on:
   push:
     paths:
@@ -66,16 +67,198 @@ jobs:
           ctest --test-dir build-ref-zstd -C Release --output-on-failure --no-tests=error
 
   libzxdec-ubuntu:
-    name: Ubuntu x64 (GCC C++20 libzxdec)
+    name: Ubuntu x64 (GCC C++20 libzxdec + install + nm gate)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Install system libzstd-dev, liblz4-dev, and pkg-config for co-linking gate
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libzstd-dev liblz4-dev pkg-config python3
       - name: Configure standalone libzxdec (Apache-2.0 C++20 pure decoder)
         run: cmake -S libzxdec -B build-libzxdec -DCMAKE_BUILD_TYPE=Release
       - name: Build standalone libzxdec
         run: cmake --build build-libzxdec --parallel
       - name: Run libzxdec 6-format, C11 ABI, OIIO/FFmpeg contract & scalar parity CTest
         run: ctest --test-dir build-libzxdec --output-on-failure --no-tests=error
+      - name: Verify zxdec-bench --json machine output
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$(ZXDEC_GIT_SHA="${GITHUB_SHA::8}" ./build-libzxdec/zxdec-bench --threads 2 --iters 2 --json libzxdec/tests/fixtures/sample.zxi)"
+          echo "${OUT}"
+          python3 - "${OUT}" <<'PY'
+          import json, sys
+          obj = json.loads(sys.argv[1].strip())
+          for k in ("cpu", "os", "threads", "p50_ms", "sha256", "git_sha"):
+              assert k in obj and obj[k] not in ("", None), f"Missing JSON key {k}"
+          assert len(obj["sha256"]) == 64, "Expected 64-char FIPS SHA-256"
+          print("BENCH_JSON_OK", obj["format"], obj["p50_ms"], obj["sha256"][:16])
+          PY
+      - name: Install libzxdec and assert zero vendored ZSTD/LZ4/libdeflate symbol leaks via nm
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --install build-libzxdec --prefix /tmp/zxdec-inst
+          test -f /tmp/zxdec-inst/lib/libzxdec.a
+          test -f /tmp/zxdec-inst/lib/libzxdec.so
+          test -f /tmp/zxdec-inst/lib/cmake/libzxdec/libzxdecTargets.cmake
+          test -f /tmp/zxdec-inst/lib/pkgconfig/libzxdec.pc
+
+          LEAKS_A="$(nm -g --defined-only /tmp/zxdec-inst/lib/libzxdec.a | awk '$2 ~ /^[TDBR]$/ {print $3}' | grep -E '^(ZSTD_|ZBUFF_|FSE_|HUF_|HIST_|POOL_|XXH|LZ4_|ERR_getErrorString$|g_ZSTD_|g_debuglevel$|libdeflate_)' || true)"
+          if [ -n "${LEAKS_A}" ]; then
+            echo "FAIL: third-party symbols leaked in libzxdec.a:"
+            echo "${LEAKS_A}"
+            exit 1
+          fi
+
+          SO_SYMS="$(nm -D --defined-only /tmp/zxdec-inst/lib/libzxdec.so | awk '$2 ~ /^[TDBR]$/ {print $3}' | sort -u)"
+          SO_CNT="$(printf '%s\n' "${SO_SYMS}" | wc -l)"
+          echo "Shared libzxdec.so defined dynamic symbols: ${SO_CNT}"
+          test "${SO_CNT}" -eq 44
+          LEAKS_SO="$(printf '%s\n' "${SO_SYMS}" | grep -E '^(ZSTD_|ZBUFF_|FSE_|HUF_|HIST_|POOL_|XXH|LZ4_|libdeflate_)' || true)"
+          test -z "${LEAKS_SO}"
+      - name: Verify external C11/C++20 find_package, pkg-config, and system libzstd+liblz4 co-linking
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zxdec-ext
+          cat > /tmp/zxdec-ext/c_app.c <<'EOF'
+          #include <zxdec/zxdec.h>
+          #include <stdio.h>
+          int main(int argc, char **argv) {
+              if (zxdec_abi_version() != ZXDEC_ABI_VERSION || argc < 2) return 1;
+              zxdec_reader *r = NULL;
+              if (zxdec_open_file(argv[1], &r) != ZXDEC_OK) return 2;
+              zxdec_info info;
+              if (zxdec_get_info(r, &info) != ZXDEC_OK) { zxdec_close(r); return 3; }
+              printf("EXT_C11_OK fmt=%u %ux%u\n", (unsigned)info.format, info.width, info.height);
+              zxdec_close(r);
+              return 0;
+          }
+          EOF
+          cat > /tmp/zxdec-ext/cpp_app.cpp <<'EOF'
+          #include <zxdec/zxdec.hpp>
+          #include <iostream>
+          int main(int argc, char **argv) {
+              if (argc < 2) return 1;
+              auto r = zxdec::Reader::open_file(argv[1]);
+              auto info = r.info();
+              std::cout << "EXT_CPP20_OK fmt=" << info.format << " " << info.width << "x" << info.height << "\n";
+              return 0;
+          }
+          EOF
+          cat > /tmp/zxdec-ext/CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.20)
+          project(zxdec_ext_consumer C CXX)
+          find_package(libzxdec CONFIG REQUIRED)
+          add_executable(c_shared c_app.c)
+          set_target_properties(c_shared PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+          target_compile_options(c_shared PRIVATE -Wall -Wextra -Wpedantic)
+          target_link_libraries(c_shared PRIVATE libzxdec::shared)
+          add_executable(c_static c_app.c)
+          set_target_properties(c_static PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+          target_compile_options(c_static PRIVATE -Wall -Wextra -Wpedantic)
+          target_link_libraries(c_static PRIVATE libzxdec::static)
+          add_executable(cpp_default cpp_app.cpp)
+          target_compile_features(cpp_default PRIVATE cxx_std_20)
+          target_compile_options(cpp_default PRIVATE -Wall -Wextra -Wpedantic)
+          target_link_libraries(cpp_default PRIVATE libzxdec::libzxdec)
+          EOF
+          cmake -S /tmp/zxdec-ext -B /tmp/zxdec-ext/build -DCMAKE_PREFIX_PATH=/tmp/zxdec-inst
+          cmake --build /tmp/zxdec-ext/build --parallel
+          /tmp/zxdec-ext/build/c_shared libzxdec/tests/fixtures/sample.zxi
+          /tmp/zxdec-ext/build/c_static libzxdec/tests/fixtures/sample.zxf
+          /tmp/zxdec-ext/build/cpp_default libzxdec/tests/fixtures/sample.zxv3d
+
+          export PKG_CONFIG_PATH=/tmp/zxdec-inst/lib/pkgconfig
+          gcc -std=c11 -Wall -Wextra -Wpedantic /tmp/zxdec-ext/c_app.c $(pkg-config --cflags --libs libzxdec) -Wl,-rpath,/tmp/zxdec-inst/lib -o /tmp/zxdec-ext/pc_shared
+          /tmp/zxdec-ext/pc_shared libzxdec/tests/fixtures/sample.zxi
+
+          # Static link libzxdec.a TOGETHER with system libzstd and liblz4 to prove zero symbol collision
+          cat > /tmp/zxdec-ext/colink.c <<'EOF'
+          #include <zxdec/zxdec.h>
+          #include <zstd.h>
+          #include <lz4.h>
+          #include <stdio.h>
+          int main(int argc, char **argv) {
+              if (argc < 2 || ZSTD_versionNumber() == 0 || LZ4_versionNumber() == 0) return 1;
+              zxdec_reader *r = NULL;
+              if (zxdec_open_file(argv[1], &r) != ZXDEC_OK) return 2;
+              zxdec_info info;
+              if (zxdec_get_info(r, &info) != ZXDEC_OK) { zxdec_close(r); return 3; }
+              printf("COLINK_SYSTEM_ZSTD_LZ4_OK zstd=%s lz4=%s fmt=%u\n",
+                     ZSTD_versionString(), LZ4_versionString(), (unsigned)info.format);
+              zxdec_close(r);
+              return 0;
+          }
+          EOF
+          gcc -std=c11 -Wall -Wextra -Wpedantic -DZXDEC_STATIC=1 /tmp/zxdec-ext/colink.c \
+            $(pkg-config --cflags libzxdec libzstd liblz4) \
+            /tmp/zxdec-inst/lib/libzxdec.a \
+            $(pkg-config --libs libzstd liblz4) \
+            $(pkg-config --libs-only-l --static libzxdec | sed 's/-lzxdec//g') \
+            -o /tmp/zxdec-ext/colink
+          /tmp/zxdec-ext/colink libzxdec/tests/fixtures/sample.zxf
+
+  libzxdec-windows:
+    name: Windows x64 (MSVC C++20 libzxdec + install)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Configure standalone libzxdec (MSVC x64, default CRT)
+        run: cmake -S libzxdec -B build-libzxdec -A x64
+      - name: Build standalone libzxdec (Release)
+        run: cmake --build build-libzxdec --config Release --parallel 2
+      - name: Run libzxdec 7/7 CTest on Windows MSVC
+        run: ctest --test-dir build-libzxdec -C Release --output-on-failure --no-tests=error
+      - name: Verify zxdec-bench --json on Windows
+        shell: pwsh
+        run: |
+          $env:PATH = "$PWD\build-libzxdec\Release;$env:PATH"
+          $env:ZXDEC_GIT_SHA = $env:GITHUB_SHA.Substring(0, 8)
+          $out = & .\build-libzxdec\Release\zxdec-bench.exe --threads 2 --iters 2 --json libzxdec\tests\fixtures\sample.zxi
+          Write-Host $out
+          python -c "import json, sys; o = json.loads(sys.argv[1]); assert all(k in o for k in ('cpu','os','threads','p50_ms','sha256','git_sha')) and len(o['sha256'])==64; print('WIN_BENCH_JSON_OK', o['format'], o['p50_ms'])" "$out"
+      - name: Install libzxdec and verify external find_package C11/C++20 consumers
+        shell: pwsh
+        run: |
+          cmake --install build-libzxdec --config Release --prefix C:\zxdec-inst
+          New-Item -ItemType Directory -Force -Path C:\zxdec-ext | Out-Null
+          @'
+          #include <zxdec/zxdec.h>
+          #include <stdio.h>
+          int main(int argc, char **argv) {
+              if (zxdec_abi_version() != ZXDEC_ABI_VERSION || argc < 2) return 1;
+              zxdec_reader *r = NULL;
+              if (zxdec_open_file(argv[1], &r) != ZXDEC_OK) return 2;
+              zxdec_info info;
+              if (zxdec_get_info(r, &info) != ZXDEC_OK) { zxdec_close(r); return 3; }
+              printf("WIN_EXT_C11_OK fmt=%u %ux%u\n", (unsigned)info.format, info.width, info.height);
+              zxdec_close(r);
+              return 0;
+          }
+          '@ | Set-Content -Encoding UTF8 C:\zxdec-ext\c_app.c
+          @'
+          cmake_minimum_required(VERSION 3.20)
+          project(zxdec_win_ext C CXX)
+          find_package(libzxdec CONFIG REQUIRED)
+          add_executable(c_shared c_app.c)
+          target_link_libraries(c_shared PRIVATE libzxdec::shared)
+          add_executable(c_static c_app.c)
+          target_link_libraries(c_static PRIVATE libzxdec::static)
+          '@ | Set-Content -Encoding UTF8 C:\zxdec-ext\CMakeLists.txt
+          cmake -S C:\zxdec-ext -B C:\zxdec-ext\build -A x64 -DCMAKE_PREFIX_PATH=C:\zxdec-inst
+          cmake --build C:\zxdec-ext\build --config Release --parallel 2
+          $env:PATH = "C:\zxdec-inst\bin;$env:PATH"
+          & C:\zxdec-ext\build\Release\c_shared.exe "$PWD\libzxdec\tests\fixtures\sample.zxi"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & C:\zxdec-ext\build\Release\c_static.exe "$PWD\libzxdec\tests\fixtures\sample.zxf"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

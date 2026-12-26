@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -18,6 +19,15 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+#  include <intrin.h>
+#elif (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
+#  include <cpuid.h>
+#endif
+#if defined(__APPLE__)
+#  include <sys/sysctl.h>
+#endif
 
 namespace {
 
@@ -33,6 +43,133 @@ const char* format_name(zxdec_format fmt) noexcept {
     }
 }
 
+const char* host_os_name() noexcept {
+#if defined(_WIN32)
+    return "windows";
+#elif defined(__APPLE__)
+    return "macos";
+#elif defined(__linux__)
+    return "linux";
+#else
+    return "unknown";
+#endif
+}
+
+const char* host_arch_name() noexcept {
+#if defined(_M_X64) || defined(__x86_64__)
+    return "x86_64";
+#elif defined(_M_ARM64) || defined(__aarch64__)
+    return "arm64";
+#else
+    return "unknown";
+#endif
+}
+
+std::string trim_spaces(std::string s) {
+    const auto is_sp = [](unsigned char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+    while (!s.empty() && is_sp(static_cast<unsigned char>(s.front()))) s.erase(s.begin());
+    while (!s.empty() && is_sp(static_cast<unsigned char>(s.back()))) s.pop_back();
+    std::string out;
+    out.reserve(s.size());
+    bool prev_sp = false;
+    for (char ch : s) {
+        if (is_sp(static_cast<unsigned char>(ch))) {
+            if (!prev_sp) out.push_back(' ');
+            prev_sp = true;
+        } else {
+            out.push_back(ch);
+            prev_sp = false;
+        }
+    }
+    return out;
+}
+
+std::string detect_cpu_brand() {
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+    int regs[4] = {0, 0, 0, 0};
+    __cpuid(regs, static_cast<int>(0x80000000u));
+    if (static_cast<unsigned>(regs[0]) >= 0x80000004u) {
+        char brand[49] = {};
+        for (unsigned i = 0; i < 3u; ++i) {
+            __cpuid(regs, static_cast<int>(0x80000002u + i));
+            std::memcpy(brand + i * 16u, regs, 16u);
+        }
+        std::string s = trim_spaces(std::string(brand));
+        if (!s.empty()) return s;
+    }
+#elif (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
+    unsigned eax = 0, ebx = 0, ecx = 0, edx = 0;
+    if (__get_cpuid(0x80000000u, &eax, &ebx, &ecx, &edx) && eax >= 0x80000004u) {
+        char brand[49] = {};
+        for (unsigned i = 0; i < 3u; ++i) {
+            __get_cpuid(0x80000002u + i, &eax, &ebx, &ecx, &edx);
+            unsigned r[4] = {eax, ebx, ecx, edx};
+            std::memcpy(brand + i * 16u, r, 16u);
+        }
+        std::string s = trim_spaces(std::string(brand));
+        if (!s.empty()) return s;
+    }
+#endif
+#if defined(__APPLE__)
+    char buf[256] = {};
+    size_t sz = sizeof(buf) - 1;
+    if (sysctlbyname("machdep.cpu.brand_string", buf, &sz, nullptr, 0) == 0 && buf[0] != '\0') {
+        std::string s = trim_spaces(std::string(buf));
+        if (!s.empty()) return s;
+    }
+#elif defined(__linux__)
+    std::ifstream f("/proc/cpuinfo");
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.rfind("model name", 0) == 0 || line.rfind("Model", 0) == 0) {
+            const auto colon = line.find(':');
+            if (colon != std::string::npos) {
+                std::string s = trim_spaces(line.substr(colon + 1));
+                if (!s.empty()) return s;
+            }
+        }
+    }
+#endif
+    return "unknown";
+}
+
+std::string detect_git_sha() {
+#if defined(ZXDEC_GIT_SHA)
+    return ZXDEC_GIT_SHA;
+#else
+    if (const char* env = std::getenv("ZXDEC_GIT_SHA")) {
+        if (*env) return std::string(env);
+    }
+    return "unknown";
+#endif
+}
+
+std::string json_escape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 8u);
+    for (unsigned char c : s) {
+        switch (c) {
+        case '"': out += "\\\""; break;
+        case '\\': out += "\\\\"; break;
+        case '\b': out += "\\b"; break;
+        case '\f': out += "\\f"; break;
+        case '\n': out += "\\n"; break;
+        case '\r': out += "\\r"; break;
+        case '\t': out += "\\t"; break;
+        default:
+            if (c < 0x20u) {
+                char buf[8];
+                std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned>(c));
+                out += buf;
+            } else {
+                out.push_back(static_cast<char>(c));
+            }
+            break;
+        }
+    }
+    return out;
+}
+
 bool parse_u32_strict(const std::string& s, uint32_t& out) {
     if (s.empty() || s[0] == '-' || s[0] == '+') return false;
     try {
@@ -46,11 +183,17 @@ bool parse_u32_strict(const std::string& s, uint32_t& out) {
     }
 }
 
-double compute_median(std::vector<double> v) {
+double compute_percentile(std::vector<double> v, double q) {
     if (v.empty()) return 0.0;
     std::sort(v.begin(), v.end());
-    const size_t n = v.size();
-    return (n % 2u == 1u) ? v[n / 2u] : 0.5 * (v[n / 2u - 1u] + v[n / 2u]);
+    if (v.size() == 1u) return v[0];
+    if (q <= 0.0) return v.front();
+    if (q >= 1.0) return v.back();
+    const double idx = q * static_cast<double>(v.size() - 1u);
+    const size_t lo = static_cast<size_t>(std::floor(idx));
+    const size_t hi = static_cast<size_t>(std::ceil(idx));
+    const double frac = idx - static_cast<double>(lo);
+    return v[lo] * (1.0 - frac) + v[hi] * frac;
 }
 
 bool decode_all(zxdec_reader* r, uint32_t threads, std::vector<uint8_t>& out, std::string& err) {
@@ -155,7 +298,8 @@ bool decode_all(zxdec_reader* r, uint32_t threads, std::vector<uint8_t>& out, st
     }
 }
 
-bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t iters, bool verify_hash) {
+bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t iters, bool verify_hash,
+               bool json_mode, const std::string& cpu_brand, const std::string& git_sha) {
     const auto u8 = path.u8string();
     const std::string utf8(reinterpret_cast<const char*>(u8.data()), u8.size());
     zxdec_reader* r = nullptr;
@@ -204,19 +348,53 @@ bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t ite
             }
         }
     }
-    const double med_ms = compute_median(times_ms);
-    const double mib_s = med_ms > 0.0 ? (double(buf.size()) / (1024.0 * 1024.0)) / (med_ms / 1000.0) : 0.0;
-    std::cout << format_name(info.format) << " | " << path.filename().string()
-              << " | " << info.width << "x" << info.height << "x" << info.depth
-              << " | raw=" << buf.size() << "B"
-              << " | threads=" << effective_threads
-              << " | median=" << std::fixed << std::setprecision(3) << med_ms << "ms"
-              << " | " << std::setprecision(1) << mib_s << "MiB/s"
-              << " | sha256=" << digest.substr(0, 16);
-    if (effective_threads != threads) {
-        std::cout << " | requested_threads=" << threads;
+    const double p50_ms = compute_percentile(times_ms, 0.50);
+    const double p95_ms = compute_percentile(times_ms, 0.95);
+    const double min_ms = compute_percentile(times_ms, 0.0);
+    const double mib_s = p50_ms > 0.0 ? (double(buf.size()) / (1024.0 * 1024.0)) / (p50_ms / 1000.0) : 0.0;
+
+    if (json_mode) {
+        const auto fn_u8 = path.filename().u8string();
+        const std::string fname(reinterpret_cast<const char*>(fn_u8.data()), fn_u8.size());
+        char simd_buf[24];
+        std::snprintf(simd_buf, sizeof(simd_buf), "0x%x", zxdec_simd_caps());
+        std::ostringstream js;
+        js << std::fixed;
+        js << "{\"cpu\":\"" << json_escape(cpu_brand) << "\""
+           << ",\"os\":\"" << host_os_name() << "\""
+           << ",\"arch\":\"" << host_arch_name() << "\""
+           << ",\"version\":\"" << json_escape(zxdec_version_string()) << "\""
+           << ",\"abi\":" << zxdec_abi_version()
+           << ",\"simd_caps\":\"" << simd_buf << "\""
+           << ",\"file\":\"" << json_escape(fname) << "\""
+           << ",\"format\":\"" << format_name(info.format) << "\""
+           << ",\"width\":" << info.width
+           << ",\"height\":" << info.height
+           << ",\"depth\":" << info.depth
+           << ",\"raw_bytes\":" << buf.size()
+           << ",\"threads\":" << effective_threads
+           << ",\"iters\":" << iters
+           << ",\"p50_ms\":" << std::setprecision(3) << p50_ms
+           << ",\"min_ms\":" << std::setprecision(3) << min_ms
+           << ",\"p95_ms\":" << std::setprecision(3) << p95_ms
+           << ",\"mib_s\":" << std::setprecision(1) << mib_s
+           << ",\"sha256\":\"" << digest << "\""
+           << ",\"git_sha\":\"" << json_escape(git_sha) << "\""
+           << "}\n";
+        std::cout << js.str();
+    } else {
+        std::cout << format_name(info.format) << " | " << path.filename().string()
+                  << " | " << info.width << "x" << info.height << "x" << info.depth
+                  << " | raw=" << buf.size() << "B"
+                  << " | threads=" << effective_threads
+                  << " | median=" << std::fixed << std::setprecision(3) << p50_ms << "ms"
+                  << " | " << std::setprecision(1) << mib_s << "MiB/s"
+                  << " | sha256=" << digest.substr(0, 16);
+        if (effective_threads != threads) {
+            std::cout << " | requested_threads=" << threads;
+        }
+        std::cout << "\n";
     }
-    std::cout << "\n";
     zxdec_close(r);
     return true;
 }
@@ -229,6 +407,7 @@ int main(int argc, char** argv) {
         uint32_t threads = zxdec_default_threads();
         uint32_t iters = 3u;
         bool verify_hash = true;
+        bool json_mode = false;
         std::vector<std::filesystem::path> files;
 
         for (int i = 1; i < argc; ++i) {
@@ -265,6 +444,8 @@ int main(int argc, char** argv) {
                 verify_hash = true;
             } else if (arg == "--no-sha256") {
                 verify_hash = false;
+            } else if (arg == "--json") {
+                json_mode = true;
             } else if (arg == "--dir") {
                 if (i + 1 >= argc) {
                     std::cerr << "ERROR: --dir requires a directory path\n";
@@ -280,12 +461,12 @@ int main(int argc, char** argv) {
                     if (!e.is_regular_file(ec) || ec) continue;
                     const auto ext = e.path().extension().string();
                     if (ext == ".zxi" || ext == ".zxil" || ext == ".zxf" ||
-                        ext == ".zxv1" || ext == ".zxraw" || ext == ".zxv3d") {
+                        ext == ".zxv1" || ext == ".zxraw" || ext == ".zxv3d" || ext == ".z3") {
                         files.push_back(e.path());
                     }
                 }
             } else if (arg == "--help" || arg == "-h") {
-                std::cout << "Usage: zxdec-bench [--threads auto|1..64] [--iters N] [--verify-sha256|--no-sha256] [--dir DIR] [files...]\n";
+                std::cout << "Usage: zxdec-bench [--threads auto|1..64] [--iters N] [--verify-sha256|--no-sha256] [--json] [--dir DIR] [files...]\n";
                 return 0;
             } else if (!arg.empty() && arg[0] == '-') {
                 std::cerr << "ERROR: unknown option '" << arg << "'\n";
@@ -302,13 +483,17 @@ int main(int argc, char** argv) {
             return 2;
         }
         std::sort(files.begin(), files.end());
-        std::cout << zxdec_version_string() << " | abi=" << zxdec_abi_version()
-                  << " | simd_caps=0x" << std::hex << zxdec_simd_caps() << std::dec
-                  << " | default_threads=" << zxdec_default_threads() << "\n";
+        const std::string cpu_brand = json_mode ? detect_cpu_brand() : std::string();
+        const std::string git_sha = json_mode ? detect_git_sha() : std::string();
+        if (!json_mode) {
+            std::cout << zxdec_version_string() << " | abi=" << zxdec_abi_version()
+                      << " | simd_caps=0x" << std::hex << zxdec_simd_caps() << std::dec
+                      << " | default_threads=" << zxdec_default_threads() << "\n";
+        }
 
         bool ok = true;
         for (const auto& f : files) {
-            if (!bench_one(f, threads, iters, verify_hash)) ok = false;
+            if (!bench_one(f, threads, iters, verify_hash, json_mode, cpu_brand, git_sha)) ok = false;
         }
         return ok ? 0 : 1;
     } catch (const std::filesystem::filesystem_error& e) {

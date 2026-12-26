@@ -1,0 +1,45 @@
+name: Independent Reproduction (zxdec-bench --json)
+description: Submit an independent hardware verification or benchmark reproduction (win, lose, or regression report).
+title: "ZX-Codec independent repro: <CPU> <OS> <result>"
+labels: ["reproduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for independently testing `libzxdec`. Paste the exact single-line JSON output from `zxdec-bench --json` below (see `repro/README.md`). Both confirmations and counter-examples / slower runs are equally valuable.
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU & Memory
+      placeholder: "e.g., Apple M3 Max (64 GB) / Intel i9-14900K (64 GB DDR5) / AWS c7i.4xlarge"
+    validations:
+      required: true
+  - type: input
+    id: os_compiler
+    attributes:
+      label: OS & Compiler
+      placeholder: "e.g., Ubuntu 22.04 LTS / GCC 11.4.0 / CMake 3.22.1"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Exact Command Run
+      placeholder: "./build/zxdec-bench --threads auto --iters 5 --verify-sha256 --json --dir libzxdec/tests/fixtures"
+    validations:
+      required: true
+  - type: textarea
+    id: json_output
+    attributes:
+      label: Raw `zxdec-bench --json` Output
+      description: Paste one or more unmodified JSON lines emitted by `zxdec-bench --json`.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Observations / Discrepancies / Baseline Comparison (Optional)
+      description: Note any baseline comparison (OpenEXR, FFmpeg, Zarr/Blosc, etc.), SHA-256 mismatch, build friction, or performance anomaly.
+    validations:
+      required: false

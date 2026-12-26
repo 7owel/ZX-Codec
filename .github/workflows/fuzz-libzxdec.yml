@@ -1,0 +1,44 @@
+name: Continuous Fuzzing (libzxdec C++20 SIMD ASan+UBSan+LSan)
+
+on:
+  push:
+    paths:
+      - 'libzxdec/**'
+      - 'fuzz_repro_kit/libzxdec/**'
+      - '.github/workflows/fuzz-libzxdec.yml'
+  pull_request:
+    paths:
+      - 'libzxdec/**'
+      - 'fuzz_repro_kit/libzxdec/**'
+      - '.github/workflows/fuzz-libzxdec.yml'
+  schedule:
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      fuzz_seconds:
+        description: LibFuzzer duration in seconds after strict 6-format fixture replay
+        required: false
+        type: string
+        default: '30'
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz-libzxdec-linux-clang:
+    name: Ubuntu Clang ASan+UBSan+LSan (libzxdec 6-format libFuzzer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Clang and CMake build tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang cmake ninja-build
+      - name: Build instrumented libzxdec and run 6-format ASan+UBSan+LSan replay + smoke fuzz
+        shell: bash
+        env:
+          FUZZ_SEC: ${{ inputs.fuzz_seconds || '25' }}
+        run: |
+          chmod +x fuzz_repro_kit/libzxdec/repro_libzxdec_clang.sh
+          ./fuzz_repro_kit/libzxdec/repro_libzxdec_clang.sh "${GITHUB_WORKSPACE}/libzxdec" "${FUZZ_SEC}"

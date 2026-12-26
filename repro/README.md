@@ -1,0 +1,46 @@
+# 60-Second Independent Reproduction Guide (`zxdec-bench --json`)
+
+Verify ZX-Codec's open-source Apache-2.0 `libzxdec` decoder on your own hardware in under a minute—zero proprietary binaries, zero network calls, and per-iteration FIPS 180-4 SHA-256 verification.
+
+## Option A: Build & Run from Source (Linux / macOS / Windows)
+
+```bash
+git clone --depth 1 https://github.com/7owel/ZX-Codec.git
+cd ZX-Codec
+cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target zxdec-bench --parallel
+
+# Machine-readable single-line JSON per file (CPU, OS, threads, p50_ms, full SHA-256, git_sha)
+ZXDEC_GIT_SHA="$(git rev-parse --short HEAD)" \
+  ./build/zxdec-bench --threads auto --iters 5 --verify-sha256 --json --dir libzxdec/tests/fixtures
+```
+
+On Windows PowerShell (Visual Studio / MSVC):
+
+```powershell
+cmake -S libzxdec -B build -A x64
+cmake --build build --config Release --target zxdec-bench --parallel
+$env:PATH = "$PWD\build\Release;$env:PATH"
+$env:ZXDEC_GIT_SHA = (git rev-parse --short HEAD)
+.\build\Release\zxdec-bench.exe --threads auto --iters 5 --verify-sha256 --json --dir libzxdec\tests\fixtures
+```
+
+## Option B: Large Public Release Samples (4K Pro Pack or 3.01 GB Battery CT Volume)
+
+Download `ZX-Codec-Battery-CT-Full.z3` or `ZX-Codec-4K-Pro-Samples.zip` from the [Releases](https://github.com/7owel/ZX-Codec/releases/latest) page and verify its `SHA256SUMS.txt` checksum first, then run:
+
+```bash
+./build/zxdec-bench --threads auto --iters 5 --verify-sha256 --json ZX-Codec-Battery-CT-Full.z3
+```
+
+## JSON Output Schema
+
+Each benchmarked file prints one self-contained JSON line to `stdout`:
+
+```json
+{"cpu":"AMD Ryzen 9 9950X3D","os":"linux","arch":"x86_64","version":"libzxdec 2.1.0 (C11 ABI 1)","abi":1,"simd_caps":"0x3f","file":"sample.zxi","format":"ZXI","width":96,"height":64,"depth":1,"raw_bytes":18432,"threads":16,"iters":5,"p50_ms":0.042,"min_ms":0.038,"p95_ms":0.051,"mib_s":418.4,"sha256":"...64-hex...","git_sha":"a091302"}
+```
+
+## Submit Your Independent Result (Win or Lose)
+
+Open an issue using the [**Independent Benchmark / Verification Reproduction**](../.github/ISSUE_TEMPLATE/independent_repro.yml) template and paste your `--json` output. All verified third-party runs (faster, slower, or bug reports) are welcomed and credited.
