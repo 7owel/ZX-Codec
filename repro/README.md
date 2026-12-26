@@ -41,6 +41,11 @@ Each benchmarked file prints one self-contained JSON line to `stdout`:
 {"cpu":"AMD Ryzen 9 9950X3D","os":"linux","arch":"x86_64","version":"libzxdec 2.1.0 (C11 ABI 1)","abi":1,"simd_caps":"0x3f","file":"sample.zxi","format":"ZXI","width":96,"height":64,"depth":1,"raw_bytes":18432,"threads":16,"iters":5,"p50_ms":0.042,"min_ms":0.038,"p95_ms":0.051,"mib_s":418.4,"sha256":"...64-hex...","git_sha":"a091302"}
 ```
 
+## Public Fuzzing Harnesses (ASan + UBSan + LSan)
+
+- Production C++20 SIMD 6-format decoder (`libzxdec`): [`fuzz_repro_kit/libzxdec/README.md`](../fuzz_repro_kit/libzxdec/README.md)
+- Single-threaded C99 reference decoder (`reference/zxi_c99`): [`fuzz_repro_kit/README.md`](../fuzz_repro_kit/README.md)
+
 ## Submit Your Independent Result (Win or Lose)
 
 Open an issue using the [**Independent Benchmark / Verification Reproduction**](../.github/ISSUE_TEMPLATE/independent_repro.yml) template and paste your `--json` output. All verified third-party runs (faster, slower, or bug reports) are welcomed and credited.
