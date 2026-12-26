@@ -15,7 +15,11 @@
   "zxv1": {
     "file": "vi2_liquid_glass_4k60_straight16.zxv1",
     "file_bytes": 1059931696,
-    "ratio": 1.8781,
+    "total_frames_in_file": 120,
+    "slice_mode": "first_30_of_120f",
+    "file_ratio_comparable": false,
+    "ratio": null,
+    "storage_ratio_note": "Timed first 30 frames of 120-frame master; standalone 30-frame ZXV1 clip size (261.74 MB, 7.61x vs FFV1 228.62 MB / 8.71x) is reported in docs/benchmarks.md Section 2.2.",
     "warm_p50_fps": 217.86,
     "mem_prealloc_reuse": {"cold_ms": 155.4475, "warm_p50_ms": 137.7015, "warm_p99_ms": 142.8934, "warm_min_ms": 124.3170, "warm_max_ms": 143.0777, "warm_p50_MiB_s": 13786.61, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [124.3170, 130.2275, 139.7715, 143.0777, 140.7733, 129.3101, 134.8638, 140.2616, 137.7015]}
   },

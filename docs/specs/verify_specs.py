@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Independent pure-Python bit-level specification verifier for:
-  - SPEC-ZXF-HDR.md  (ZXF2 multi-channel HDR)
-  - SPEC-ZXRAW.md    (ZXRW v1/v2/v3 camera RAW)
-  - SPEC-ZXV3D-Z3.md (ZXD3 / ZXV3D .z3 volumetric 16-bit CT + full reference decode)
+"""Independent pure-Python bit-level specification verifier & reference decoder for:
+  - SPEC-ZXF-HDR.md  (ZXF2 multi-channel HDR — full independent pixel decode + SHA-256)
+  - SPEC-ZXRAW.md    (ZXRW v1/v2/v3 camera RAW — full independent pixel decode + SHA-256)
+  - SPEC-ZXV3D-Z3.md (ZXD3 / ZXV3D .z3 volumetric 16-bit CT — full independent voxel decode + SHA-256)
 
-Uses Python standard library only (zero third-party packages, zero libzxdec calls)
-to prove every documented header field, offset, directory bound, whitelist mode,
-and CRC-32 matches the public fixtures in libzxdec/tests/fixtures/.
+Uses Python standard library only (including Python 3.14+ stdlib compression.zstd
+for RFC 8878 Zstandard frames in ZXF2, with fallback to zstandard / ctypes libzstd)
+and ZERO libzxdec calls to prove every documented header field, offset, directory bound,
+prediction formula, entropy decoder, and CRC-32 reproduces the exact pixel/voxel SHA-256
+in libzxdec/tests/fixtures/expected_manifest.txt.
 """
 
 from __future__ import annotations
 
 import argparse
+import ctypes
+import ctypes.util
 import hashlib
-import math
 import struct
 import sys
 import zlib
@@ -38,16 +41,121 @@ def crc32_ieee(data: bytes, init: int = 0) -> int:
     return zlib.crc32(data, init) & 0xFFFFFFFF
 
 
+def clamp(v: int, lo: int, hi: int) -> int:
+    return lo if v < lo else (hi if v > hi else v)
+
+
+def median_predict(a: int, b: int, c: int) -> int:
+    lo = a if a < b else b
+    hi = b if a < b else a
+    return a + b - clamp(c, lo, hi)
+
+
 def read_cstr(buf: bytes, pos: int, max_len: int = 255) -> tuple[str, int]:
     end = buf.find(b"\x00", pos)
     require(end != -1 and 1 <= end - pos <= max_len, f"Invalid C-string at offset {pos}")
     return buf[pos:end].decode("ascii"), end + 1
 
 
+def zstd_decompress_exact(frame: bytes, expected_size: int) -> bytes:
+    """Decompress a dictionary-free RFC 8878 Zstandard frame using stdlib compression.zstd (Python 3.14+)
+    or fallback to zstandard / ctypes libzstd. Fails explicitly if no Zstd backend is available."""
+    try:
+        from compression import zstd as std_zstd  # Python 3.14+ PEP 784 stdlib
+
+        out = std_zstd.decompress(frame)
+        require(len(out) == expected_size, f"Zstd decoded {len(out)} B != expected {expected_size} B")
+        return out
+    except ImportError:
+        pass
+    try:
+        import zstandard  # type: ignore
+
+        out = zstandard.ZstdDecompressor().decompress(frame, max_output_size=expected_size)
+        require(len(out) == expected_size, f"Zstd decoded {len(out)} B != expected {expected_size} B")
+        return out
+    except ImportError:
+        pass
+    lib_name = ctypes.util.find_library("zstd")
+    if lib_name:
+        lib = ctypes.CDLL(lib_name)
+        lib.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
+        lib.ZSTD_decompress.restype = ctypes.c_size_t
+        lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_isError.restype = ctypes.c_uint
+        buf = ctypes.create_string_buffer(expected_size)
+        rc = lib.ZSTD_decompress(buf, expected_size, frame, len(frame))
+        require(not lib.ZSTD_isError(rc) and rc == expected_size, f"libzstd ZSTD_decompress failed rc={rc}")
+        return buf.raw
+    raise RuntimeError(
+        "No RFC 8878 Zstandard decoder available for ZXF2 full pixel verification. "
+        "Run with Python 3.14+ (stdlib compression.zstd), install 'zstandard', or provide system libzstd."
+    )
+
+
 # ---------------------------------------------------------------------------
-# 1. SPEC-ZXF-HDR.md verifier
+# 1. SPEC-ZXF-HDR.md verifier + full independent pixel decoder
 # ---------------------------------------------------------------------------
-def verify_zxf(path: Path) -> dict:
+def zxf_key(a: int, width_bits: int) -> int:
+    mask = (1 << width_bits) - 1
+    sign = 1 << (width_bits - 1)
+    return ((~a) & mask) if (a & sign) else ((a ^ sign) & mask)
+
+
+def zxf_unkey(a: int, width_bits: int) -> int:
+    mask = (1 << width_bits) - 1
+    sign = 1 << (width_bits - 1)
+    return ((a ^ sign) & mask) if (a & sign) else ((~a) & mask)
+
+
+def zxf_reconstruct_planes(
+    planes: list[bytes],
+    w: int,
+    rows: int,
+    unit: int,
+    floating: bool,
+    pred: int,
+    root_bytes: bytes | None,
+) -> bytes:
+    width_bits = 16 if unit == 2 else 32
+    mask = (1 << width_bits) - 1
+    fmt = "<H" if unit == 2 else "<I"
+    out = bytearray(w * rows * unit)
+    prev = [0] * w
+    root_vals = None
+    if root_bytes is not None:
+        root_vals = struct.unpack(f"<{w * rows}{'H' if unit == 2 else 'I'}", root_bytes)
+
+    for y in range(rows):
+        carry = 0
+        row_base = y * w
+        for x in range(w):
+            p = row_base + x
+            d = 0
+            for b in range(unit):
+                d |= planes[b][p] << (8 * b)
+            v = ((d >> 1) ^ (mask if (d & 1) else 0)) & mask
+            if pred & 1:
+                carry = (carry + v) & mask
+                v = carry
+            if pred & 2:
+                if y > 0:
+                    v = (v + prev[x]) & mask
+                prev[x] = v
+            if root_vals is not None:
+                base = root_vals[p]
+                v = (v + (zxf_key(base, width_bits) if floating else base)) & mask
+            final_u = zxf_unkey(v, width_bits) if floating else v
+            struct.pack_into(fmt, out, p * unit, final_u)
+    return bytes(out)
+
+
+def verify_zxf(
+    path: Path,
+    expected_sha256: str | None = None,
+    expected_raw_bytes: int | None = None,
+    decode_pixels: bool = True,
+) -> dict:
     data = path.read_bytes()
     total = len(data)
     require(total >= 48, "ZXF file shorter than 48 bytes")
@@ -126,11 +234,13 @@ def verify_zxf(path: Path) -> dict:
         expected_off += s_len
     require(expected_off == total, f"Stripe end {expected_off} != file_size {total}")
 
-    # Inspect every channel packet header inside every stripe per §3
+    ch_plane_bufs = [bytearray(w * h * (2 if c["type_id"] == 1 else 4)) for c in channels] if decode_pixels else None
     packet_kinds: dict[str, int] = {}
+
     for s_idx, (s_off, s_len, rows) in enumerate(stripes):
         p = s_off
         end = s_off + s_len
+        stripe_pkts: list[bytes] = []
         for c_idx, ch in enumerate(channels):
             require(p + 4 <= end, f"Truncated packet len in stripe {s_idx} ch {c_idx}")
             plen = struct.unpack_from("<I", data, p)[0]
@@ -140,6 +250,7 @@ def verify_zxf(path: Path) -> dict:
             require(1 <= plen <= plimit and p + plen <= end, f"Invalid packet len {plen}")
             pkt = data[p : p + plen]
             p += plen
+            stripe_pkts.append(pkt)
             kind = pkt[0]
             require(kind in (0, 2, 3, 4, 7), f"Non-whitelisted or invalid ZXF2 packet kind {kind}")
             if kind == 0:
@@ -175,7 +286,62 @@ def verify_zxf(path: Path) -> dict:
             packet_kinds[tag] = packet_kinds.get(tag, 0) + 1
         require(p == end, f"Stripe {s_idx} trailing bytes")
 
-    return {
+        if decode_pixels and ch_plane_bufs is not None:
+            n = w * rows
+            y0 = s_idx * stripe_rows
+            decoded_stripe: list[bytes | None] = [None] * ch_count
+
+            def decode_ch(ci: int) -> bytes:
+                if decoded_stripe[ci] is not None:
+                    return decoded_stripe[ci]  # type: ignore[return-value]
+                ch = channels[ci]
+                pkt = stripe_pkts[ci]
+                unit = 2 if ch["type_id"] == 1 else 4
+                floating = ch["type_id"] != 0
+                kind = pkt[0]
+                root_b = None
+                if anchors is not None and anchors[ci] != 0xFFFF:
+                    root_b = decode_ch(anchors[ci])
+
+                if kind == 0:
+                    val_b = pkt[1 : 1 + unit]
+                    raw_ch = val_b * n
+                elif kind == 7:
+                    flags = pkt[1]
+                    pred = flags & 0x0F
+                    layout = flags >> 4
+                    if layout == 2:
+                        raw_ch = pkt[2 : 2 + n * unit]
+                    elif layout == 0:
+                        flat = zstd_decompress_exact(pkt[2:], n * unit)
+                        planes = [flat[b * n : (b + 1) * n] for b in range(unit)]
+                        raw_ch = zxf_reconstruct_planes(planes, w, rows, unit, floating, pred, None)
+                    else:
+                        micro = zstd_decompress_exact(pkt[2:], n * unit)
+                        planes_ba = [bytearray(n) for _ in range(unit)]
+                        in_pos = 0
+                        for block_pos in range(0, n, 1024):
+                            cnt = min(1024, n - block_pos)
+                            for b in range(unit):
+                                planes_ba[b][block_pos : block_pos + cnt] = micro[in_pos : in_pos + cnt]
+                                in_pos += cnt
+                        require(in_pos == len(micro), "MICRO1024 length mismatch")
+                        raw_ch = zxf_reconstruct_planes([bytes(x) for x in planes_ba], w, rows, unit, floating, pred, None)
+                elif kind == 3 and pkt[1] == 0:
+                    require(root_b is not None, "Anchored exact copy missing root")
+                    raw_ch = root_b
+                else:
+                    raise NotImplementedError(f"ZXF full pixel verifier does not implement packet kind={kind} yet")
+
+                decoded_stripe[ci] = raw_ch
+                row_bytes = w * unit
+                ch_plane_bufs[ci][y0 * row_bytes : (y0 + rows) * row_bytes] = raw_ch
+                return raw_ch
+
+            for ci in range(ch_count):
+                decode_ch(ci)
+
+    res = {
         "file": path.name,
         "bytes": total,
         "version": ver,
@@ -186,12 +352,428 @@ def verify_zxf(path: Path) -> dict:
         "has_anchors": anchors is not None,
         "packet_kinds": packet_kinds,
     }
+    if decode_pixels and ch_plane_bufs is not None:
+        full_planar = b"".join(ch_plane_bufs)
+        digest = hashlib.sha256(full_planar).hexdigest()
+        if expected_raw_bytes is not None:
+            require(len(full_planar) == expected_raw_bytes, f"ZXF decoded {len(full_planar)} B != expected {expected_raw_bytes}")
+        if expected_sha256 is not None:
+            require(digest == expected_sha256, f"ZXF decoded SHA-256 {digest} != expected {expected_sha256}")
+        res["decoded_bytes"] = len(full_planar)
+        res["decoded_sha256"] = digest
+        res["parity_verified"] = expected_sha256 is not None
+    return res
 
 
 # ---------------------------------------------------------------------------
-# 2. SPEC-ZXRAW.md verifier
+# 2. SPEC-ZXRAW.md verifier + full independent pure-Python pixel decoder
 # ---------------------------------------------------------------------------
-def verify_zxraw(path: Path) -> dict:
+def expand_zt(stream: bytes, expected_size: int) -> bytes:
+    if len(stream) >= 4 and stream[0:4] == b"\x28\xb5\x2f\xfd":
+        return zstd_decompress_exact(stream, expected_size)
+    require(len(stream) >= 3 and stream[0:2] == b"ZT", "Unknown ZXRAW model-table format")
+    method = stream[2]
+    if method == 0:
+        require(len(stream) == 3 + expected_size, "ZT method 0 size mismatch")
+        return stream[3:]
+    require(method == 1, f"Unsupported ZT method {method}")
+    out = bytearray(expected_size)
+    pos = 3
+    written = 0
+    slen = len(stream)
+    while pos < slen:
+        tag = stream[pos]
+        pos += 1
+        if tag < 128:
+            n = tag + 1
+            require(pos + n <= slen and written + n <= expected_size, "ZT literal overflow")
+            out[written : written + n] = stream[pos : pos + n]
+            pos += n
+            written += n
+        else:
+            n = tag - 128 + 3
+            require(pos + 2 <= slen and written + n <= expected_size, "ZT match overflow")
+            dist = struct.unpack_from("<H", stream, pos)[0]
+            pos += 2
+            require(1 <= dist <= written, f"Invalid ZT match distance {dist}")
+            for k in range(n):
+                out[written + k] = out[written + k - dist]
+            written += n
+    require(written == expected_size, f"ZT incomplete table: {written} != {expected_size}")
+    return bytes(out)
+
+
+class RawBitReader:
+    def __init__(self, source: bytes) -> None:
+        self.source = source
+        self.pos = 0
+        self.buf = 0
+        self.avail = 0
+
+    def fill(self) -> None:
+        slen = len(self.source)
+        if self.avail <= 32 and slen - self.pos >= 4:
+            n = struct.unpack_from("<I", self.source, self.pos)[0]
+            self.buf |= n << self.avail
+            self.avail += 32
+            self.pos += 4
+        else:
+            while self.avail <= 32 and self.pos < slen:
+                self.buf |= self.source[self.pos] << self.avail
+                self.avail += 8
+                self.pos += 1
+
+    def get(self, n: int) -> int:
+        if self.avail < n:
+            self.fill()
+        require(self.avail >= n, "Truncated ZXRAW residual bits")
+        val = self.buf & ((1 << n) - 1)
+        self.buf >>= n
+        self.avail -= n
+        return val
+
+    def end(self) -> None:
+        require(self.pos == len(self.source) and self.avail < 8 and self.buf == 0, "Trailing ZXRAW residual bits")
+
+
+class RawRansReader:
+    ALPHABET = 112
+    CONTEXTS = 108
+    SCALE = 12
+    TOTAL = 4096
+    RANS_L = 1 << 23
+
+    def __init__(self, data: bytes) -> None:
+        require(len(data) >= 8, "Truncated ZXRAW RansReader header")
+        tbl_bytes, packed = struct.unpack_from("<II", data, 0)
+        require(tbl_bytes <= self.CONTEXTS * (1 + 3 * self.ALPHABET), "Invalid ZXRAW rANS table size")
+        pos = 8
+        require(pos + packed <= len(data), "Truncated ZXRAW rANS tables")
+        tables = expand_zt(data[pos : pos + packed], tbl_bytes)
+        pos += packed
+
+        self.freq: list[list[int]] = [[0] * self.ALPHABET for _ in range(self.CONTEXTS)]
+        self.start: list[list[int]] = [[0] * self.ALPHABET for _ in range(self.CONTEXTS)]
+        self.lut: list[bytearray | None] = [None] * self.CONTEXTS
+
+        mp = 0
+        mlen = len(tables)
+        for c in range(self.CONTEXTS):
+            require(mp < mlen, "Truncated ZXRAW rANS context count")
+            cnt = tables[mp]
+            mp += 1
+            if cnt == 0:
+                continue
+            fc = self.freq[c]
+            sc = self.start[c]
+            for _ in range(cnt):
+                require(mp + 3 <= mlen, "Truncated ZXRAW rANS entry")
+                sym = tables[mp]
+                fr = struct.unpack_from("<H", tables, mp + 1)[0]
+                mp += 3
+                require(sym < self.ALPHABET and fr > 0 and fc[sym] == 0, "Invalid ZXRAW rANS frequency")
+                fc[sym] = fr
+            acc = 0
+            for s in range(self.ALPHABET):
+                sc[s] = acc
+                acc += fc[s]
+            require(acc == self.TOTAL, f"ZXRAW rANS context {c} total {acc} != 4096")
+            if c > 0 and self.lut[c - 1] is not None and self.freq[c - 1] == fc:
+                self.lut[c] = self.lut[c - 1]
+                continue
+            lut = bytearray(self.TOTAL)
+            for s in range(self.ALPHABET):
+                if fc[s]:
+                    lut[sc[s] : sc[s] + fc[s]] = bytes([s]) * fc[s]
+            self.lut[c] = lut
+        require(mp == mlen, "Trailing bytes in ZXRAW rANS table block")
+
+        require(pos + 4 <= len(data), "Truncated ZXRAW extra length")
+        extra_len = struct.unpack_from("<I", data, pos)[0]
+        pos += 4
+        require(pos + extra_len + 16 <= len(data), "Truncated ZXRAW extra/states")
+        self.extra = RawBitReader(data[pos : pos + extra_len])
+        pos += extra_len
+        self.states = list(struct.unpack_from("<4I", data, pos))
+        pos += 16
+        for st in self.states:
+            require(st >= self.RANS_L, "Invalid ZXRAW initial rANS state")
+        self.stream = data
+        self.spos = pos
+        self.event = 0
+
+    def value(self, c: int) -> int:
+        lut = self.lut[c]
+        require(lut is not None, f"Missing ZXRAW rANS context {c}")
+        lane = self.event & 3
+        self.event += 1
+        x = self.states[lane]
+        at = x & 4095
+        s = lut[at]
+        x = self.freq[c][s] * (x >> 12) + at - self.start[c][s]
+        while x < self.RANS_L:
+            require(self.spos < len(self.stream), "ZXRAW rANS stream underflow")
+            x = (x << 8) | self.stream[self.spos]
+            self.spos += 1
+        self.states[lane] = x
+        if s < 16:
+            return s
+        length = 1 + (s - 16) // 8
+        base = (8 + (s - 16) % 8) << length
+        return base + self.extra.get(length)
+
+    def end(self) -> None:
+        self.extra.end()
+        require(self.spos == len(self.stream), f"Trailing ZXRAW rANS bytes: {len(self.stream) - self.spos}")
+        for st in self.states:
+            require(st == self.RANS_L, f"Invalid ZXRAW terminal rANS state {st} != {self.RANS_L}")
+
+
+def decode_raw_model_strip(
+    body: bytes, w: int, h: int, ch: int, bayer: int, cfa: list[int], black_hint: int, green: bool, context: bool
+) -> list[int]:
+    step = 2 if bayer else 1
+    row = w * ch
+    n = row * h
+    a = [0] * n
+    plane = [0] * n
+    errors = [0] * n
+    guide = green and bool(bayer)
+    coder = RawRansReader(body)
+    dx = step * ch
+    dy = step * row
+
+    for p_idx in range(2 if guide else 1):
+        for y in range(h):
+            if guide:
+                first = 0 if ((cfa[(y & 1) * 2] == 1) == (p_idx == 0)) else 1
+                skip = 2
+            else:
+                first = 0
+                skip = 1
+            for x in range(first, w, skip):
+                for c in range(ch):
+                    ph = ((y & 1) * 2 + (x & 1)) if bayer else c
+                    i = y * row + x * ch + c
+                    has_l = x >= step
+                    has_u = y >= step
+                    base = 0
+                    if guide and p_idx == 1:
+                        s_g = 0
+                        num = 0
+                        if x > 0:
+                            s_g += a[i - 1]
+                            num += 1
+                        if x + 1 < w:
+                            s_g += a[i + 1]
+                            num += 1
+                        if y > 0:
+                            s_g += a[i - row]
+                            num += 1
+                        if y + 1 < h:
+                            s_g += a[i + row]
+                            num += 1
+                        base = (s_g + num // 2) // num if num else 0
+                    l_val = plane[i - dx] if has_l else 0
+                    u_val = plane[i - dy] if has_u else l_val
+                    if not has_l:
+                        l_val = u_val
+                    ul_val = plane[i - dy - dx] if (has_l and has_u) else u_val
+                    p = median_predict(l_val, u_val, ul_val)
+                    if guide and p_idx == 0 and y > 0:
+                        west = x > 0
+                        east = x + 1 < w
+                        nw = a[i - row - 1] if west else 0
+                        ne = a[i - row + 1] if east else nw
+                        if not west:
+                            nw = ne
+                        gl = abs(nw - a[i - 2 * row - 2]) if (west and y >= 2 and x >= 2) else 0
+                        gr = abs(ne - a[i - 2 * row + 2]) if (east and y >= 2 and x + 2 < w) else 0
+                        if gl > 2 * gr + 2:
+                            diag = (nw + 3 * ne + 2) // 4
+                        elif gr > 2 * gl + 2:
+                            diag = (3 * nw + ne + 2) // 4
+                        else:
+                            diag = (nw + ne + 1) // 2
+                        p = (3 * diag + p + 2) // 4 if has_u else diag
+                    pred = clamp(p + base, 0, 65535)
+                    ctx = ph * 27
+                    if context:
+                        act = (
+                            abs(l_val - ul_val)
+                            + abs(u_val - ul_val)
+                            + (errors[i - dx] if has_l else 0)
+                            + (errors[i - dy] if has_u else 0)
+                            + 2
+                        ) // 4
+                        grad = min(8, act.bit_length())
+                        level = max(0, pred - black_hint)
+                        light = 0 if level < 32 else (1 if level < 256 else 2)
+                        ctx += light * 9 + grad
+                    tok = coder.value(ctx)
+                    val = (pred + unfold_u32(tok)) & 0xFFFF
+                    a[i] = val
+                    errors[i] = min(65535, abs(val - pred))
+                    plane[i] = val - base
+    coder.end()
+    return a
+
+
+def decode_raw_local_strip(
+    body: bytes, w: int, h: int, cfa: list[int], black_hint: int, split: bool, adaptive: bool
+) -> list[int]:
+    """Implements SPEC-ZXRAW.md §5.5 (modes 7, 8, 10) directly from the documented equations."""
+    cells = ceil_div(w, 256)
+    count = cells * 4
+    require(len(body) >= 4, "Truncated ZXRAW local param length")
+    param_len = struct.unpack_from("<I", body, 0)[0]
+    require(4 + param_len <= len(body), "Truncated ZXRAW local params")
+    expected_tbl = count * 9 * 2 + (2 + count * 2 if adaptive else 0)
+    tbl = expand_zt(body[4 : 4 + param_len], expected_tbl)
+    tp = 0
+    noise = 0
+    gains: list[int] = []
+    if adaptive:
+        noise = struct.unpack_from("<H", tbl, tp)[0]
+        tp += 2
+        require(noise <= 63, f"Invalid ZXRAW noise floor {noise}")
+        gains = list(struct.unpack_from(f"<{count}H", tbl, tp))
+        tp += count * 2
+        for g in gains:
+            require(g <= 1024, f"Invalid ZXRAW green gain {g}")
+    coeffs: list[tuple[int, ...]] = []
+    for _ in range(count):
+        coeffs.append(struct.unpack_from("<9h", tbl, tp))
+        tp += 18
+    require(tp == len(tbl), "Trailing bytes in ZXRAW local params")
+
+    coder = RawRansReader(body[4 + param_len :])
+    n = w * h
+    a = [0] * n
+    v = [0] * n
+    guide = [0] * n
+    errors = [0] * n
+    dy = 2 * w
+    anchor_green = 0 if cfa[0] == 1 else 1
+    floor = (16 + 8 * noise) if adaptive else 32
+
+    for p_idx in range(3 if split else 2):
+        chroma = p_idx == (2 if split else 1)
+        if chroma:
+            for y in range(h):
+                x0 = 1 if cfa[(y & 1) * 2] == 1 else 0
+                for x in range(x0, w, 2):
+                    i = y * w + x
+                    s_g = 0
+                    num = 0
+                    if x > 0:
+                        s_g += a[i - 1]
+                        num += 1
+                    if x + 1 < w:
+                        s_g += a[i + 1]
+                        num += 1
+                    if y > 0:
+                        s_g += a[i - w]
+                        num += 1
+                    if y + 1 < h:
+                        s_g += a[i + w]
+                        num += 1
+                    g = (s_g + num // 2) // num if num else 0
+                    ph = (y & 1) * 2 + (x & 1)
+                    guide[i] = ((g * gains[(x // 256) * 4 + ph] + 128) // 256) if adaptive else g
+        elif split and p_idx == 1:
+            for y in range(1, h, 2):
+                for x in range(1 - anchor_green, w, 2):
+                    i = y * w + x
+                    diag = [0, 0, 0, 0]
+                    pres = [False, False, False, False]
+                    s_g = 0
+                    cnt = 0
+                    for j in range(4):
+                        xx = x + (1 if (j & 1) else -1)
+                        yy = y + (1 if (j & 2) else -1)
+                        if 0 <= xx < w and 0 <= yy < h:
+                            pres[j] = True
+                            diag[j] = a[yy * w + xx]
+                            s_g += diag[j]
+                            cnt += 1
+                    g = (s_g + cnt // 2) // cnt if cnt else 0
+                    if pres[0] and pres[1] and pres[2] and pres[3]:
+                        d1 = abs(diag[0] - diag[3])
+                        d2 = abs(diag[1] - diag[2])
+                        if d1 * 2 + 2 < d2:
+                            g = (2 * g + diag[0] + diag[3] + 2) // 4
+                        if d2 * 2 + 2 < d1:
+                            g = (2 * g + diag[1] + diag[2] + 2) // 4
+                    guide[i] = g
+
+        is_guided = chroma or (split and p_idx == 1)
+        for y in range(h):
+            if split and not chroma and (y & 1) != p_idx:
+                continue
+            parity = 1 if ((cfa[(y & 1) * 2] == 1) == chroma) else 0
+            ph = (y & 1) * 2 + parity
+            for first in range(0, w, 256):
+                co = coeffs[(first // 256) * 4 + ph]
+                xmax = min(first + 256, w)
+                for x in range(first + parity, xmax, 2):
+                    i = y * w + x
+                    l_val = v[i - 2] if x >= 2 else (v[i - dy] if y >= 2 else 0)
+                    u_val = v[i - dy] if y >= 2 else l_val
+                    ul_val = v[i - dy - 2] if (x >= 2 and y >= 2) else u_val
+                    ur_val = v[i - dy + 2] if (x + 2 < w and y >= 2) else u_val
+                    l2_val = v[i - 4] if x >= 4 else l_val
+                    u2_val = v[i - 2 * dy] if y >= 4 else u_val
+                    target = median_predict(l_val, u_val, ul_val)
+
+                    if split and ph == anchor_green:
+                        n1 = (v[i - dy - 4] if (y >= 2 and x >= 4) else l_val) - target
+                        n2 = (v[i - 2 * dy + 2] if (y >= 4 and x + 2 < w) else u_val) - target
+                    elif cfa[ph] == 1 and not split:
+                        n1 = (a[i - w - 1] if (y >= 1 and x >= 1) else u_val) - target
+                        n2 = (a[i - w + 1] if (y >= 1 and x + 1 < w) else u_val) - target
+                    else:
+                        n1 = (guide[i] - guide[i - 2]) if x >= 2 else 0
+                        n2 = (guide[i] - guide[i - dy]) if y >= 2 else 0
+
+                    feats = (
+                        l_val - target,
+                        u_val - target,
+                        ul_val - target,
+                        ur_val - target,
+                        l2_val - target,
+                        u2_val - target,
+                        n1,
+                        n2,
+                        16,
+                    )
+                    sum64 = 128
+                    for j in range(9):
+                        sum64 += co[j] * feats[j]
+                    p = clamp(target + (sum64 >> 8) + guide[i], 0, 65535)
+                    act = (
+                        abs(l_val - ul_val)
+                        + abs(u_val - ul_val)
+                        + (errors[i - 2] if x >= 2 else 0)
+                        + (errors[i - dy] if y >= 2 else 0)
+                        + 2
+                    ) // 4
+                    level = max(0, p - black_hint)
+                    ctx = ph * 27 + (0 if level < floor else (9 if level < floor * 8 else 18)) + min(8, act.bit_length())
+                    val = (p + unfold_u32(coder.value(ctx))) & 0xFFFF
+                    a[i] = val
+                    v[i] = val - guide[i]
+                    errors[i] = abs(val - p)
+    coder.end()
+    return a
+
+
+def verify_zxraw(
+    path: Path,
+    expected_sha256: str | None = None,
+    expected_raw_bytes: int | None = None,
+    decode_pixels: bool = True,
+) -> dict:
     data = path.read_bytes()
     total = len(data)
     require(total >= 80, "ZXRAW file shorter than 80 bytes")
@@ -233,13 +815,13 @@ def verify_zxraw(path: Path) -> dict:
         base, shift, n_vals = struct.unpack_from("<HBI", map_block, mp)
         mp += 7
         require(shift <= 15 and n_vals <= 65536 and mp + 2 * n_vals <= len(map_block), f"Bad ADC map {ph}")
+        sparse = list(struct.unpack_from(f"<{n_vals}H", map_block, mp)) if n_vals else []
         last = -1
-        for k in range(n_vals):
-            v = struct.unpack_from("<H", map_block, mp + 2 * k)[0]
-            require(v > last, "Unordered sparse ADC map")
-            last = v
+        for sv in sparse:
+            require(sv > last, "Unordered sparse ADC map")
+            last = sv
         mp += 2 * n_vals
-        adc_maps.append({"base": base, "shift": shift, "sparse_count": n_vals})
+        adc_maps.append({"base": base, "shift": shift, "sparse_count": n_vals, "sparse": sparse})
     require(mp == len(map_block), "Trailing bytes in ADC map block")
 
     # Strip directory & layout per §3.3
@@ -259,6 +841,8 @@ def verify_zxraw(path: Path) -> dict:
     mode_hist: dict[int, int] = {}
     excluded_modes = {0, 9, 12}
     valid_public_modes = {1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13}
+    sensor_out = bytearray(w * h * ch * 2) if decode_pixels else None
+
     for s_idx in range(strip_count):
         slen = struct.unpack_from("<I", data, dir_pos + 4 * s_idx)[0]
         require(slen > 0 and at + slen <= total, f"Invalid strip {s_idx} length {slen}")
@@ -268,7 +852,45 @@ def verify_zxraw(path: Path) -> dict:
         if ver == 1:
             require(mode <= 8, f"v1 strip {s_idx} mode {mode} > 8")
         mode_hist[mode] = mode_hist.get(mode, 0) + 1
+        body = data[at + 1 : at + slen]
         at += slen
+
+        if decode_pixels and sensor_out is not None:
+            y0 = s_idx * strip_rows
+            sh = min(strip_rows, h - y0)
+            if mode in (1, 2, 3, 4):
+                ranked = decode_raw_model_strip(body, w, sh, ch, bayer, cfa, black_hint, green=(mode in (2, 4)), context=(mode in (3, 4)))
+            elif mode == 5:
+                stride = w * ch * (2 if bayer else 1)
+                n_s = w * sh * ch
+                bits_b = expand_zt(body, 2 * n_s)
+                ranked = [0] * n_s
+                for i in range(n_s):
+                    z = bits_b[i] | (bits_b[n_s + i] << 8)
+                    ranked[i] = (unfold_u32(z) + (ranked[i - stride] if i >= stride else 0)) & 0xFFFF
+            elif mode in (7, 8, 10):
+                require(bayer == 1 and ch == 1, f"Mode {mode} requires Bayer")
+                ranked = decode_raw_local_strip(body, w, sh, cfa, black_hint, split=(mode == 8), adaptive=(mode == 10))
+            else:
+                raise NotImplementedError(f"ZXRAW full pixel verifier does not implement strip mode={mode} yet")
+
+            # Inverse ADC CodeMap restoration per §3.2
+            row_stride = w * ch
+            for sy in range(sh):
+                dst_row = (y0 + sy) * row_stride
+                src_row = sy * row_stride
+                for x in range(w):
+                    for c_i in range(ch):
+                        ph = (((y0 + sy) & 1) * 2 + (x & 1)) if bayer else c_i
+                        am = adc_maps[ph]
+                        rv = ranked[src_row + x * ch + c_i]
+                        if am["sparse"]:
+                            require(rv < len(am["sparse"]), "Invalid sparse ADC index")
+                            restored = am["sparse"][rv]
+                        else:
+                            restored = am["base"] + (rv << am["shift"])
+                            require(restored <= 65535, "Invalid dense ADC index")
+                        struct.pack_into("<H", sensor_out, (dst_row + x * ch + c_i) * 2, restored)
     require(at == strip_start + payload_bytes, "Strip sum != payload_bytes")
 
     # Inspect trailing companion metadata framing per §6.1
@@ -292,7 +914,7 @@ def verify_zxraw(path: Path) -> dict:
         else:
             companion_kind = f"v{ver}_meta(flags={flags})"
 
-    return {
+    res = {
         "file": path.name,
         "bytes": total,
         "version": ver,
@@ -300,10 +922,20 @@ def verify_zxraw(path: Path) -> dict:
         "strip_rows": strip_rows,
         "strips": strip_count,
         "col1": col1_present,
-        "adc_maps": adc_maps,
+        "adc_maps": [{k: v for k, v in m.items() if k != "sparse"} for m in adc_maps],
         "strip_modes": mode_hist,
         "companion": companion_kind,
     }
+    if decode_pixels and sensor_out is not None:
+        digest = hashlib.sha256(sensor_out).hexdigest()
+        if expected_raw_bytes is not None:
+            require(len(sensor_out) == expected_raw_bytes, f"ZXRAW decoded {len(sensor_out)} B != expected {expected_raw_bytes}")
+        if expected_sha256 is not None:
+            require(digest == expected_sha256, f"ZXRAW decoded SHA-256 {digest} != expected {expected_sha256}")
+        res["decoded_bytes"] = len(sensor_out)
+        res["decoded_sha256"] = digest
+        res["parity_verified"] = expected_sha256 is not None
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -374,7 +1006,7 @@ def decode_z3_plane(
     cursor = 18
     bit_pos = 0
     prev = [0] * w
-    err = [0] * (w + 2)  # err[1..w], padded with 0 at 0 and w+1
+    err = [0] * (w + 2)
     out = [0] * (w * h)
 
     for y in range(h):
@@ -484,7 +1116,6 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
         expected_off += blen
     require(expected_off == plen, "L1 bricks do not end strictly at EOF")
 
-    # Verify every brick Tier-2 + Tier-3 CRC and perform full bit-exact reference decode
     vol = bytearray(depth * height * width * 2)
     shared = kind != 3
     can_ref = kind == 4
@@ -533,7 +1164,6 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
             slice_crcs.append(scrc)
         require(ends[-1] == blen, f"Brick {bid} L2 end {ends[-1]} != {blen}")
 
-        # Verify Tier-3 slice CRCs
         slice_views = []
         for s in range(d):
             sv = body[ends[s] : ends[s + 1]]
@@ -602,43 +1232,49 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
 
 def load_manifest(fixtures_dir: Path) -> dict[str, tuple[str, int]]:
     mpath = fixtures_dir / "expected_manifest.txt"
-    if not mpath.is_file():
-        return {}
+    require(mpath.is_file(), f"Missing required reference manifest: {mpath}")
     out: dict[str, tuple[str, int]] = {}
     for line in mpath.read_text(encoding="utf-8").splitlines():
         parts = line.strip().split()
         if len(parts) == 3:
             out[parts[0]] = (parts[1], int(parts[2]))
+    for req_name in ("sample.zxf", "sample.zxraw", "sample.zxv3d", "sample_b48root.zxv3d"):
+        require(req_name in out, f"Manifest {mpath} missing required fixture entry: {req_name}")
     return out
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Verify SPEC-ZXF-HDR, SPEC-ZXRAW, and SPEC-ZXV3D-Z3 against fixtures.")
+    ap = argparse.ArgumentParser(description="Verify SPEC-ZXF-HDR, SPEC-ZXRAW, and SPEC-ZXV3D-Z3 with full pixel decoding.")
     ap.add_argument("--fixtures", type=Path, required=True, help="Path to libzxdec/tests/fixtures directory")
-    ap.add_argument("--extra-zxf", type=Path, default=None, help="Optional extra .zxf file to verify")
+    ap.add_argument("--extra-zxf", type=Path, default=None, help="Optional extra .zxf file to verify structure")
     args = ap.parse_args()
 
     fdir = args.fixtures.resolve()
     manifest = load_manifest(fdir)
 
-    print("=== [1/3] SPEC-ZXF-HDR.md Verification ===")
-    zxf_res = verify_zxf(fdir / "sample.zxf")
+    print("=== [1/3] SPEC-ZXF-HDR.md Verification (Full Independent Pixel Decode + SHA-256) ===")
+    zxf_sha, zxf_bytes = manifest["sample.zxf"]
+    zxf_res = verify_zxf(fdir / "sample.zxf", expected_sha256=zxf_sha, expected_raw_bytes=zxf_bytes, decode_pixels=True)
+    require(zxf_res.get("parity_verified") is True, "ZXF SHA-256 parity not verified")
     print(f"  PASS {zxf_res}")
     if args.extra_zxf is not None and args.extra_zxf.is_file():
-        extra_res = verify_zxf(args.extra_zxf.resolve())
+        extra_res = verify_zxf(args.extra_zxf.resolve(), decode_pixels=False)
         print(f"  PASS (extra) {extra_res}")
 
-    print("=== [2/3] SPEC-ZXRAW.md Verification ===")
-    raw_res = verify_zxraw(fdir / "sample.zxraw")
+    print("=== [2/3] SPEC-ZXRAW.md Verification (Full Independent Pure-Python Pixel Decode + SHA-256) ===")
+    raw_sha, raw_bytes = manifest["sample.zxraw"]
+    raw_res = verify_zxraw(fdir / "sample.zxraw", expected_sha256=raw_sha, expected_raw_bytes=raw_bytes, decode_pixels=True)
+    require(raw_res.get("parity_verified") is True, "ZXRAW SHA-256 parity not verified")
     print(f"  PASS {raw_res}")
 
-    print("=== [3/3] SPEC-ZXV3D-Z3.md Verification (Header + 3-Tier CRC-32 + Full Independent Decode) ===")
+    print("=== [3/3] SPEC-ZXV3D-Z3.md Verification (Header + 3-Tier CRC-32 + Full Independent Decode + SHA-256) ===")
     for name in ("sample.zxv3d", "sample_b48root.zxv3d"):
-        exp_sha, exp_bytes = manifest.get(name, (None, None))
+        exp_sha, exp_bytes = manifest[name]
         z3_res = verify_z3(fdir / name, expected_sha256=exp_sha, expected_raw_bytes=exp_bytes)
+        require(z3_res.get("parity_verified") is True, f"ZXV3D {name} SHA-256 parity not verified")
         print(f"  PASS {z3_res}")
 
-    print("ALL SPEC BIT-LEVEL CHECKS PASSED.")
+    print("ALL SPEC BIT-LEVEL & FULL PIXEL SHA-256 CHECKS PASSED.")
     return 0
 
 

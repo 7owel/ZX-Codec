@@ -129,21 +129,21 @@ Two files inside the optional `1.43 GB` public sample pack (`ZX-Codec-4K-Pro-Sam
 
 ### 2.7 Symmetric Pure C++ Verification (`OpenEXR 3.1.5` & `FFmpeg libavcodec 60.31.102`)
 
-To eliminate cross-language and process-spawn timing boundary differences between `libzxdec` buffer-reuse timings and the Windows Python OpenEXR / FFmpeg CLI comparisons in Sections 2.1 and 2.2, we publish a zero-proprietary-dependency C++20 suite ([`repro_fair_cpp/`](../repro_fair_cpp/README.md)) that benchmarks `libzxdec`, native C++ `OpenEXR` (`Imf::InputFile` + `Imf::setGlobalThreadCount`), and native C `FFmpeg libavcodec` (preloaded in-memory `AVPacket`s, zero CLI spawn, zero demux overhead) in the same process with per-round FIPS 180-4 SHA-256 bit-exact checks.
+To eliminate cross-language and process-spawn timing boundary differences between `libzxdec` buffer-reuse timings and the Windows Python OpenEXR / FFmpeg CLI comparisons in Sections 2.1 and 2.2, we publish a zero-proprietary-dependency C++20 suite ([`repro_fair_cpp/`](../repro_fair_cpp/README.md)) that benchmarks `libzxdec`, native C++ `OpenEXR` (`Imf::InputFile` + `Imf::setGlobalThreadCount`), and native C `FFmpeg libavcodec` (preloaded in-memory `AVPacket`s, zero CLI spawn, zero demux overhead) in the same process with per-round FIPS 180-4 SHA-256 bit-exact checks on every tight-output decode path (the zero-copy raw `AVFrame` FFmpeg lower-bound control omits per-round planar copy and SHA hashing by design).
 
 Measured on AMD Ryzen 9 9950X3D (16C/32T, WSL2 Ubuntu 24.04, GCC `13.3.0`, `libzxdec 2.1.0` `simd_caps=0x3f`, `OpenEXR 3.1.5`, `FFmpeg Lavc60.31.102`):
 
 | Workload & Symmetric Boundary (16T unless noted) | `libzxdec` P50 (P99) | Native C/C++ Baseline P50 (P99) | `libzxdec` Ratio & Parity |
 | :--- |---:|---:| :--- |
-| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **17.23 ms** (`18.75`, `17,448 MiB/s`) | OpenEXR ZIP **`73.72 ms`** (`80.45`) / PIZ **`93.42 ms`** (`108.38`) | **`4.28x`** vs ZIP, **`5.42x`** vs PIZ (`BIT-EXACT`) |
-| **4K 14ch *The Lone Monk* · Mem Prealloc Reuse (1T)** | **183.22 ms** (`207.07`, `1,641 MiB/s`) | OpenEXR ZIP `891.59 ms` / PIZ `947.97 ms` | **`4.87x`** vs ZIP, **`5.17x`** vs PIZ (`BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **17.23 ms** (`18.75`, `17,448 MiB/s`) | OpenEXR ZIP **`73.72 ms`** (`80.44`) / PIZ **`93.41 ms`** (`108.38`) | **`4.28x`** vs ZIP, **`5.42x`** vs PIZ (`BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* · Mem Prealloc Reuse (1T)** | **183.22 ms** (`207.07`, `1,641 MiB/s`) | OpenEXR ZIP `891.59 ms` / PIZ `947.96 ms` | **`4.87x`** vs ZIP, **`5.17x`** vs PIZ (`BIT-EXACT`) |
 | **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (16T)** | **112.77 ms** | OpenEXR ZIP `177.21 ms` / PIZ `205.90 ms` | **`1.57x`** vs ZIP, **`1.83x`** vs PIZ (`~95 ms` OS page-fault floor on both) |
-| **4K 16-bit Straight-Alpha 30f (`1,990.66 MB`) · Mem Packet Reuse (16T)** | **137.70 ms** (`142.89`, `217.9 fps`) | FFV1 tight **`1,046.44 ms`** / raw `AVFrame` **`1,032.35 ms`** | **`7.60x`** tight, **`7.50x`** zero-copy `AVFrame` (`BIT-EXACT`, FFV1 ~13% smaller) |
-| **4K 16-bit Straight-Alpha 30f · Mem Packet Reuse (1T)** | **875.47 ms** (`883.41`, `34.3 fps`) | FFV1 tight `12,553.28 ms` / raw `AVFrame` `12,533.62 ms` | **`14.34x`** tight, **`14.32x`** raw `AVFrame` (`BIT-EXACT`) |
-| **1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) · 16T** | `694.53 ms` (`86.4 fps`, `106.7 MB`) | **FFV1** tight **`443.95 ms`** / raw **`443.49 ms`** (`83.3 MB`) | **`0.64x`** — **FFV1 wins** (`1.56x` faster, `21.9%` smaller, `BIT-EXACT`) |
-| **1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) · 16T** | `829.51 ms` (`217.0 fps`, `174.1 MB`) | **FFV1** tight **`688.81 ms`** / raw **`697.90 ms`** (`140.3 MB`) | **`0.83x`** — **FFV1 wins** (`1.20x` faster, `19.4%` smaller, `BIT-EXACT`) |
+| **4K 16-bit Straight-Alpha 30f (`1,990.66 MB`) · Mem Packet Reuse (16T)** | **137.70 ms** (`142.89`, `217.9 fps`) | FFV1 tight **`1,046.44 ms`** / raw `AVFrame` **`1,032.35 ms`** | **`7.60x`** tight, **`7.50x`** zero-copy `AVFrame` (`BIT-EXACT` tight, standalone 30f sizes in §2.2: FFV1 `12.7%` smaller) |
+| **4K 16-bit Straight-Alpha 30f · Mem Packet Reuse (1T)** | **875.47 ms** (`883.41`, `34.3 fps`) | FFV1 tight `12,553.28 ms` / raw `AVFrame` `12,533.62 ms` | **`14.34x`** tight, **`14.32x`** raw `AVFrame` (`BIT-EXACT` tight) |
+| **1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) · 16T** | `694.53 ms` (`86.4 fps`, `106.7 MB`) | **FFV1** tight **`443.95 ms`** / raw **`443.49 ms`** (`83.3 MB`) | **`0.64x`** — **FFV1 wins** (`1.56x` faster, `21.9%` smaller, `BIT-EXACT` tight) |
+| **1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) · 16T** | `829.51 ms` (`217.0 fps`, `174.1 MB`) | **FFV1** tight **`688.81 ms`** / raw **`697.90 ms`** (`140.3 MB`) | **`0.83x`** — **FFV1 wins** (`1.20x` faster, `19.4%` smaller, `BIT-EXACT` tight) |
 
-Build instructions and raw JSON records are published in [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md). Headline comparisons alongside `OpenEXR` should cite both `ZIP` (`4.28x` symmetric 16T reuse, `3.11x–3.69x` across prior suites) and `PIZ` (`5.42x` symmetric 16T reuse), rather than `HTJ2K256` alone.
+Build instructions and raw JSON records are published in [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md). Headline comparisons alongside `OpenEXR` should cite both `ZIP` (`4.28x` symmetric 16T reuse, `3.11x–3.69x` across prior suites) and `PIZ` (`5.42x` symmetric 16T reuse), rather than `HTJ2K256` alone. For the 4K 16-bit Straight-Alpha 30f speed run, `libzxdec` decodes the first 30 frames of the 120-frame master (`ratio: null` in JSON), while identical 30-frame file sizes (`261.74 MB` ZXV1 vs `228.62 MB` FFV1) are compared in Section 2.2.
 
 ---
 
@@ -190,8 +190,8 @@ All five `Zarr 3.4.2` + `numcodecs.blosc 1.21.7.dev` (Blosc1 C library, `blosc2`
 | `Zarr3_Sharded_FineChunk_Blosc1_Zstd3` | `(64, 256, 256)` | `(16, 64, 64)` | `cname="zstd", clevel=3, shuffle="shuffle", typesize=2` | `451` |
 | `Zarr3_Unsharded_Blosc1_Zstd3` | `None` (unsharded) | `(32, 128, 128)` | `cname="zstd", clevel=3, shuffle="shuffle", typesize=2` | `2,917` |
 
-- **Locked Zarr 3 worker pool (`--threads 16`)**: `zarr.config.set({"async.concurrency": 16, "threading.max_workers": 16, "codec_pipeline.max_workers": 16})`.
-- **Deterministic query schedule (`np.random.default_rng(20261217)`)**: orthogonal slices `XY` (`z = 576`), `XZ` (`y = 571`), `YZ` (`x = 571`), plus 16 random `96 x 96 x 96` cubic ROIs. Every timed round is readback-verified with FIPS 180-4 SHA-256 outside the timer.
+- **Locked Zarr 3 worker pool (`--threads 16`)**: `numcodecs.blosc.use_threads = False` and `zarr.config.set({"async.concurrency": 16, "threading.max_workers": 16, "codec_pipeline.max_workers": 16})`.
+- **Deterministic query schedule (`np.random.default_rng(20261217)`)**: orthogonal slices `XY` (`z = 576`), `XZ` (`y = 571`), `YZ` (`x = 571`), plus 16 random `96 x 96 x 96` cubic ROIs. Every timed round is readback-verified with FIPS 180-4 SHA-256 outside the timer. *(Cold ROI handle-boundary note: `.z3` cold 16x ROI opens 1 handle to issue the batch via `zxdec_volume_read_rois`, whereas Zarr 3 cold 16x ROI re-opens the array per query (16 opens). Both hot 16x ROI rows reuse 1 already-open handle.)*
 - **Public reproduction script**: [`repro/bench_zarr3_ct3d.py`](../repro/bench_zarr3_ct3d.py)
 
 ```bash

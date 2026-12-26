@@ -78,10 +78,10 @@ Environment: AMD Ryzen 9 9950X3D (16C/32T), Linux `6.18.58.1-microsoft-standard-
 | :--- |---:|---|---:|---:|---:|---:|
 | **4K 14ch *The Lone Monk*** (`315.19 MB`, `9xFP16 + 5xFP32`) | 1T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **183.22** / `207.07 ms` (`1,641`) | **269.64 ms** | `1.00x` / `1.00x` |
 | 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `891.59` / `895.36 ms` (`337`) | `994.92 ms` | **`4.87x`** / `3.69x` |
-| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `947.97` / `950.66 ms` (`317`) | `1,058.72 ms` | **`5.17x`** / `3.93x` |
+| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `947.96` / `950.66 ms` (`317`) | `1,058.72 ms` | **`5.17x`** / `3.93x` |
 | **4K 14ch *The Lone Monk*** (`315.19 MB`) | 16T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **17.23** / `18.75 ms` (**`17,448`**) | **112.77 ms** | `1.00x` / `1.00x` |
-| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `73.72` / `80.45 ms` (`4,077`) | `177.21 ms` | **`4.28x`** / `1.57x` |
-| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `93.42` / `108.38 ms` (`3,218`) | `205.90 ms` | **`5.42x`** / `1.83x` |
+| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `73.72` / `80.44 ms` (`4,077`) | `177.21 ms` | **`4.28x`** / `1.57x` |
+| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `93.41` / `108.38 ms` (`3,218`) | `205.90 ms` | **`5.42x`** / `1.83x` |
 | Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 1T | **`libzxdec` ZXF** vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | **`0.013`** vs `0.237` / `0.089 ms` | **`0.025`** vs `0.237` / `0.296 ms` | **`18.63x`** ZIP / **`7.01x`** PIZ |
 | Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 16T | `libzxdec` ZXF vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | `0.110` vs **`0.062`** / **`0.091 ms`** | **`0.104`** vs `0.147` / `0.286 ms` | `0.57x` ZIP / `0.82x` PIZ (pool overhead > 73 KB work) |
 
@@ -100,5 +100,5 @@ Environment: AMD Ryzen 9 9950X3D (16C/32T), Linux `6.18.58.1-microsoft-standard-
 | Repo Fixture `sample.zxv1` (`96x64 gbrap 3f`, `73.7 KB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | **`13.6 KB`** vs `37.9 KB` | `0.666` vs **`0.536`** / **`0.515 ms`** | `4,502` vs `5,601 fps` | `0.80x` / `0.77x` (tiny 3-frame fixture) |
 
 *Key finding (workload specialization disclosed plainly):*
-- On **4K 16-bit straight-alpha VFX/compositing masters (`gbrap16le`)**, removing all FFmpeg CLI spawn and MKV demux overhead still leaves `libzxdec` **`7.60x` faster at 16T (`7.50x` even against zero-copy raw `AVFrame` receive)** and **`14.34x` faster at 1T**, while FFV1 remains ~`13%` smaller on disk.
-- On **standard 8-bit/10-bit live-action YUV clips (`yuv420p` and `yuv444p10le`)**, native in-memory `libavcodec` FFV1 beats `libzxdec` in both file size (`19%–22%` smaller) and 16T decode speed (`1.20x–1.56x` faster). Use `ZXV1` where 16-bit RGBA/straight-alpha throughput or random-access editing dominates, and use `FFV1` for standard 8/10-bit YUV archival.
+- On **4K 16-bit straight-alpha VFX/compositing masters (`gbrap16le`)**, removing all FFmpeg CLI spawn and MKV demux overhead still leaves `libzxdec` **`7.60x` faster at 16T (`7.50x` even against zero-copy raw `AVFrame` receive)** and **`14.34x` faster at 1T**. *(Note: This in-memory speed run times the first 30 frames of the 120-frame ZXV1 master, so `ratio` is marked `null` / non-comparable in the JSON. Standalone 30-frame file sizes are compared on identical frame counts in `docs/benchmarks.md` Section 2.2, where FFV1 `228.62 MB` is `12.7%` smaller than ZXV1 `261.74 MB`.)*
+- On **standard 8-bit/10-bit live-action YUV clips (`yuv420p` and `yuv444p10le`)**, native in-memory `libavcodec` FFV1 beats `libzxdec` in both file size (`19%–22%` smaller) and 16T decode speed (`1.20x–1.56x` faster). Use `ZXV1` where 16-bit RGBA/straight-alpha throughput or random-access editing dominates, and use `FFV1` for standard 8/10-bit YUV archival. *(Per-round FIPS 180-4 SHA-256 verification covers every tight-output decode path, whereas the zero-copy raw `AVFrame` lower-bound control omits per-round planar copy and hashing by design.)*

@@ -387,7 +387,8 @@ def main() -> int:
     ap.add_argument("--out-json", type=Path, default=None, help="Optional JSON report output path")
     args = ap.parse_args()
 
-    # Lock Zarr 3 async/thread pool concurrency to match --threads
+    # Lock Zarr 3 async/thread pool concurrency to match --threads and disable nested Blosc1 threads
+    nc_blosc.use_threads = False
     zarr.config.set({
         "async.concurrency": args.threads,
         "threading.max_workers": args.threads,
@@ -606,6 +607,7 @@ def main() -> int:
                 "rounds": args.rounds,
                 "threads": args.threads,
                 "roi_size": rs,
+                "cold_roi_handle_boundary": "libzxdec cold 16x ROI opens 1 handle for the batch call (zxdec_volume_read_rois), whereas Zarr 3 cold 16x ROI re-opens the array per query (16 opens). Both hot 16x ROI rows reuse 1 already-open handle.",
             },
             "rows": rows,
         }

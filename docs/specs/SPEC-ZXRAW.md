@@ -196,18 +196,57 @@ Wire layout: `u32 param_len`, followed by `param_len` bytes decompressed via `ex
 - If `mode == 10` (`NoiseFit`): read `u16 noise` (`<= 63`), then `count` `u16` green gains (`<= 1024`). Light threshold is `floor = 16 + 8 * noise` (else `32`).
 - Read `count` arrays of 9 signed `i16` coefficients `co[cell * 4 + ph][0..8]`.
 
-Pass structure:
+Pass structure and guide planes (`guide[0..w*h-1]`):
 
-- Modes `7, 10` (2 passes): pass 0 decodes Green (`guide = 0`), pass 1 computes 4-neighbor Green `guide` (scaled by `(g * gain + 128) // 256` when `mode == 10`) and decodes R/B.
-- Mode `8` (`TwoGreen`, 3 passes): pass 0 decodes anchor Green on even rows, pass 1 computes diagonal edge-directed guides from pass-0 Greens and decodes the second Green on odd rows, pass 2 computes 4-neighbor Green guides and decodes R/B.
+- **Modes `7, 10` (2 passes)**:
+  - **Pass 0 (Green, `cfa[ph] == 1`)**: `guide[i] = 0` (unguided).
+  - **Pass 1 (Chroma R/B, `cfa[ph] != 1`)**: For each non-Green sample `(x, y)`, compute the rounded average of all in-bounds 4-axial decoded Green neighbors `(x-1, y)`, `(x+1, y)`, `(x, y-1)`, `(x, y+1)`: `g = (sum + num // 2) // num` (or `0` if `num == 0`). Set `guide[i] = g` for mode `7`, or `guide[i] = (g * gains[(x // 256) * 4 + ph] + 128) // 256` for mode `10`.
+- **Mode `8` (`TwoGreen`, 3 passes)**: Let `anchorGreen = 0` if `cfa[0] == 1` else `1`.
+  - **Pass 0 (Anchor Green on even rows `y = 0, 2, ...`, `x = anchorGreen, anchorGreen + 2, ...`)**: `guide[i] = 0` (unguided).
+  - **Pass 1 (Second Green on odd rows `y = 1, 3, ...`, `x = 1 - anchorGreen, ...`)**: Collect in-bounds diagonal pass-0 Green neighbors `d0 = (x-1, y-1)`, `d1 = (x+1, y-1)`, `d2 = (x-1, y+1)`, `d3 = (x+1, y+1)` and base mean `g = (sum + count // 2) // count`. When all 4 diagonal neighbors exist, let `e1 = |d0 - d3|` and `e2 = |d1 - d2|`: if `2 * e1 + 2 < e2` set `g = (2 * g + d0 + d3 + 2) // 4`, and if `2 * e2 + 2 < e1` set `g = (2 * g + d1 + d2 + 2) // 4`. Store `guide[i] = g` (guided pass).
+  - **Pass 2 (Chroma R/B)**: Identical 4-axial Green `guide[i]` as mode `7` Pass 1 (guided pass).
 
-At each sample `(x, y)` of residual plane `v = a - guide`, let `target = med(l, u, ul)` using same-phase neighbors `(l, u, ul, ur, l2, u2)` and two pass-dependent auxiliary taps `(n1, n2)` (cross-row diagonal Greens in 2-pass green, extended same-phase taps in pass-0 TwoGreen, or guide differences `guide[i] - guide[i - 2]` and `guide[i] - guide[i - 2*w]` on guided passes). With feature vector `f = [l-target, u-target, ul-target, ur-target, l2-target, u2-target, n1, n2, 16]`:
+Let `dy = 2 * w` and define the residual plane `v[i] = a[i] - guide[i]`. For each sample `(x, y)` (index `i = y * w + x`, phase `ph = phase(x, y, 0)`, coefficient vector `co = co[(x // 256) * 4 + ph]`), compute same-phase neighbors with exact boundary substitutions:
 
 ```text
-p = clamp(target + ((128 + sum_{j=0..8} co[j] * f[j]) >> 8) + guide[i], 0, 65535)
+l      = v[i - 2]       if x >= 2           else (v[i - dy] if y >= 2 else 0)
+u      = v[i - dy]      if y >= 2           else l
+ul     = v[i - dy - 2]  if x >= 2 & y >= 2  else u
+ur     = v[i - dy + 2]  if x + 2 < w & y >= 2 else u
+l2     = v[i - 4]       if x >= 4           else l
+u2     = v[i - 2 * dy]  if y >= 4           else u
+target = med(l, u, ul)
 ```
 
-Context uses `ph * 27 + (0 if level < floor else 9 if level < 8*floor else 18) + min(8, bw(activity))`. Reconstruct `a[i] = (p + unfold(v_tok)) mod 2^16`.
+Define the two pass-dependent auxiliary taps `(n1, n2)` (including exact centering `- target` on unguided passes and boundary fallbacks):
+
+- **Mode `8` Pass 0 (anchor Green, `split == true` and `ph == anchorGreen`)**:
+  ```text
+  n1 = (v[i - dy - 4]     if y >= 2 & x >= 4      else l) - target
+  n2 = (v[i - 2 * dy + 2] if y >= 4 & x + 2 < w   else u) - target
+  ```
+- **Modes `7, 10` Pass 0 (unsplit Green, `cfa[ph] == 1` and `split == false`)**:
+  ```text
+  n1 = (a[i - w - 1]      if y >= 1 & x >= 1      else u) - target
+  n2 = (a[i - w + 1]      if y >= 1 & x + 1 < w   else u) - target
+  ```
+- **Guided passes (chroma R/B pass in modes `7, 8, 10`, and odd-row Green Pass 1 in mode `8`)**:
+  ```text
+  n1 = (guide[i] - guide[i - 2])  if x >= 2 else 0
+  n2 = (guide[i] - guide[i - dy]) if y >= 2 else 0
+  ```
+  *(Note: guided `n1, n2` are already guide differences and MUST NOT subtract `target`.)*
+
+Form the 9-element signed integer feature vector `f = [l - target, u - target, ul - target, ur - target, l2 - target, u2 - target, n1, n2, 16]` and evaluate the integer prediction using arithmetic right-shift (`>> 8`, i.e., floor division by `256` on signed two's-complement 64-bit sums):
+
+```text
+sum64 = 128 + sum_{j=0..8} co[j] * f[j]
+p     = clamp(target + (sum64 >> 8) + guide[i], 0, 65535)
+```
+
+*(On interior pixels `x >= 4, x + 2 < w, y >= 4`, factoring `center = 256 - sum_{j=0..k-1} co[j]` with `k = 6` on guided passes and `k = 8` on unguided passes produces the algebraically identical `sum64`.)*
+
+Compute `activity = (|l - ul| + |u - ul| + (errors[i - 2] if x >= 2 else 0) + (errors[i - dy] if y >= 2 else 0) + 2) // 4`, `level = max(0, p - black_hint)`, and context `ph * 27 + (0 if level < floor else 9 if level < 8 * floor else 18) + min(8, bw(activity))`. Reconstruct `a[i] = (p + unfold(v_tok)) mod 2^16`, update `v[i] = a[i] - guide[i]`, and record `errors[i] = |a[i] - p|`.
 
 ### 5.6 Mode `11`: 4-Phase Checkerboard Lifting (`Lifted`)
 

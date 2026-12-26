@@ -490,9 +490,14 @@ int main(int argc, char** argv) {
         const double ffv1_tight_fps = (ffv1_tight.p50_ms > 0.0) ? (double(frames) * 1000.0 / ffv1_tight.p50_ms) : 0.0;
         const double ffv1_nocopy_fps = (ffv1_nocopy.p50_ms > 0.0) ? (double(frames) * 1000.0 / ffv1_nocopy.p50_ms) : 0.0;
 
-        std::cout << "  [libzxdec ZXV1 mem-reuse] size=" << zxv1_bytes.size() << " B ("
-                  << std::fixed << std::setprecision(2) << (double(total_raw) / double(zxv1_bytes.size())) << "x)"
-                  << " | p50=" << std::setprecision(3) << zxv1_stats.p50_ms << "ms (p99=" << zxv1_stats.p99_ms
+        const bool zxv1_is_slice = (frames < total_frames);
+        std::cout << "  [libzxdec ZXV1 mem-reuse] size=" << zxv1_bytes.size() << " B";
+        if (zxv1_is_slice) {
+            std::cout << " (slice " << frames << "/" << total_frames << "f, ratio N/A for partial slice)";
+        } else {
+            std::cout << " (" << std::fixed << std::setprecision(2) << (double(total_raw) / double(zxv1_bytes.size())) << "x)";
+        }
+        std::cout << std::fixed << " | p50=" << std::setprecision(3) << zxv1_stats.p50_ms << "ms (p99=" << zxv1_stats.p99_ms
                   << "ms, " << std::setprecision(2) << zxv1_fps << " fps, " << std::setprecision(1) << zxv1_stats.mib_s_p50 << " MiB/s)"
                   << " | sha=" << zxv1_stats.sha256.substr(0, 16) << "\n";
         std::cout << "  [FFmpeg FFV1 tight-copy ] size=" << ffv1_pre.file_bytes << " B ("
@@ -524,8 +529,15 @@ int main(int argc, char** argv) {
                << "  \"zxv1\": {\n"
                << "    \"file\": \"" << fair_bench::json_escape(zxv1_path.filename().string()) << "\",\n"
                << "    \"file_bytes\": " << zxv1_bytes.size() << ",\n"
-               << "    \"ratio\": " << std::fixed << std::setprecision(4) << (double(total_raw) / double(zxv1_bytes.size())) << ",\n"
-               << "    \"warm_p50_fps\": " << std::setprecision(2) << zxv1_fps << ",\n"
+               << "    \"total_frames_in_file\": " << total_frames << ",\n"
+               << "    \"slice_mode\": \"" << (zxv1_is_slice ? ("first_" + std::to_string(frames) + "_of_" + std::to_string(total_frames) + "f") : "full_file") << "\",\n"
+               << "    \"file_ratio_comparable\": " << (zxv1_is_slice ? "false" : "true") << ",\n";
+            if (zxv1_is_slice) {
+                js << "    \"ratio\": null,\n";
+            } else {
+                js << "    \"ratio\": " << std::fixed << std::setprecision(4) << (double(total_raw) / double(zxv1_bytes.size())) << ",\n";
+            }
+            js << "    \"warm_p50_fps\": " << std::setprecision(2) << zxv1_fps << ",\n"
                << "    \"mem_prealloc_reuse\": " << fair_bench::timing_to_json(zxv1_stats) << "\n"
                << "  },\n"
                << "  \"ffv1\": {\n"

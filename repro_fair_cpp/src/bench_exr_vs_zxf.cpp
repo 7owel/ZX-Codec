@@ -265,17 +265,20 @@ fair_bench::TimingStats bench_zxf_fresh_alloc(const std::vector<uint8_t>& file_b
                                               uint32_t threads,
                                               uint32_t iters) {
     auto run_once = [&]() -> std::pair<double, std::string> {
+        std::vector<uint8_t> buf;
         const auto t0 = Clock::now();
-        zxdec_reader* r = nullptr;
-        if (zxdec_open_memory(file_bytes.data(), file_bytes.size(), &r) != ZXDEC_OK) {
-            throw std::runtime_error(std::string("zxdec_open_memory failed: ") + zxdec_last_error());
-        }
-        std::vector<uint8_t> buf(lay.total_bytes);
-        if (zxdec_hdr_read_channels(r, nullptr, 0, nullptr, buf.data(), buf.size(), threads) != ZXDEC_OK) {
+        {
+            zxdec_reader* r = nullptr;
+            if (zxdec_open_memory(file_bytes.data(), file_bytes.size(), &r) != ZXDEC_OK) {
+                throw std::runtime_error(std::string("zxdec_open_memory failed: ") + zxdec_last_error());
+            }
+            buf.resize(lay.total_bytes);
+            if (zxdec_hdr_read_channels(r, nullptr, 0, nullptr, buf.data(), buf.size(), threads) != ZXDEC_OK) {
+                zxdec_close(r);
+                throw std::runtime_error("libzxdec fresh decode failed");
+            }
             zxdec_close(r);
-            throw std::runtime_error("libzxdec fresh decode failed");
         }
-        zxdec_close(r);
         const auto t1 = Clock::now();
         return {elapsed_ms(t0, t1), fair_bench::Sha256::hash_bytes(buf.data(), buf.size())};
     };
@@ -342,13 +345,16 @@ fair_bench::TimingStats bench_exr_fresh_alloc(const std::vector<uint8_t>& file_b
                                               uint32_t iters) {
     Imf::setGlobalThreadCount(static_cast<int>(threads));
     auto run_once = [&]() -> std::pair<double, std::string> {
+        std::vector<uint8_t> buf;
         const auto t0 = Clock::now();
-        MemoryIStream stream(file_bytes.data(), file_bytes.size(), "mem.exr");
-        Imf::InputFile file(stream, static_cast<int>(threads));
-        const Imath::Box2i dw = file.header().dataWindow();
-        std::vector<uint8_t> buf(lay.total_bytes);
-        file.setFrameBuffer(build_exr_framebuffer(lay, dw, buf.data()));
-        file.readPixels(dw.min.y, dw.max.y);
+        {
+            MemoryIStream stream(file_bytes.data(), file_bytes.size(), "mem.exr");
+            Imf::InputFile file(stream, static_cast<int>(threads));
+            const Imath::Box2i dw = file.header().dataWindow();
+            buf.resize(lay.total_bytes);
+            file.setFrameBuffer(build_exr_framebuffer(lay, dw, buf.data()));
+            file.readPixels(dw.min.y, dw.max.y);
+        }
         const auto t1 = Clock::now();
         return {elapsed_ms(t0, t1), fair_bench::Sha256::hash_bytes(buf.data(), buf.size())};
     };
