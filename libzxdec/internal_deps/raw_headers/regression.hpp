@@ -100,7 +100,7 @@ inline void local_pixels(Local&l,const std::vector<Coeff>&co,E&e){
                         p=std::clamp(nb.anchor+int(sum>>8)+l.guide[i],0,65535);activity=nb.activity;
                     }
                     int level=std::max(0,p-s.black);
-                    unsigned ctx=ph*27+(level<floor?0:level<floor*8?9:18)+std::min(8,std::bit_width(unsigned(activity)));
+                    unsigned ctx=ph*27+(level<floor?0:level<floor*8?9:18)+std::min<unsigned>(8u,static_cast<unsigned>(std::bit_width(unsigned(activity))));
                     a[i]=uint16_t(p+unfold(e.value(ctx)));
                     left2=left;left=int(a[i])-l.guide[i];l.v[i]=left;
                     errLeft=std::abs(int(a[i])-p);l.errors[i]=uint16_t(errLeft);

@@ -1,0 +1,49 @@
+name: ZXI C99 Reference Decoder CI (macOS ARM64)
+
+# Dedicated macOS ARM64 AppleClang C99 + Zstd CI workflow, separated from
+# `ci-cross-platform.yml` so GitHub free-tier macOS runner queue saturation does not
+# block or falsely fail the primary Linux/Windows CI badge.
+on:
+  push:
+    paths:
+      - 'reference/zxi_c99/**'
+      - '.github/workflows/ci-macos.yml'
+  pull_request:
+    paths:
+      - 'reference/zxi_c99/**'
+      - '.github/workflows/ci-macos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    name: macOS ARM64 (AppleClang C99 + Zstd)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Configure standalone C99 reference decoder (no external deps)
+        run: cmake -S reference/zxi_c99 -B build-ref-core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=OFF -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+      - name: Build standalone C99 reference decoder
+        run: cmake --build build-ref-core --config Release --parallel 2
+      - name: Run frozen conformance vectors and Python verifier (core)
+        run: ctest --test-dir build-ref-core -C Release --output-on-failure --no-tests=error
+      - name: Install libzstd development headers (macOS)
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install zstd
+      - name: Configure and test with external libzstd callback
+        shell: bash
+        run: |
+          ZSTD_PREFIX="$(brew --prefix zstd)"
+          cmake -S reference/zxi_c99 -B build-ref-zstd -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=ON -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DZX_ZSTD_INCLUDE_DIR="${ZSTD_PREFIX}/include" -DZX_ZSTD_LIBRARY="${ZSTD_PREFIX}/lib/libzstd.dylib"
+          cmake --build build-ref-zstd --config Release --parallel 2
+          ctest --test-dir build-ref-zstd -C Release --output-on-failure --no-tests=error

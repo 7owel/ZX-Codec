@@ -1,12 +1,22 @@
 name: ZXI C99 Reference Decoder CI
 
+# Primary cross-platform CI (Linux x64 + Windows x64) wired to the README CI badge.
+# Covers both the standalone C99 reference decoder (`reference/zxi_c99`) and the
+# standalone Apache-2.0 C++20 multi-core 6-format decoder (`libzxdec`).
+# macOS ARM64 (AppleClang C99 + Zstd) runs in the dedicated `.github/workflows/ci-macos.yml`
+# workflow so GitHub free-tier macOS runner queue saturation (15-min queue cancellation with
+# zero code errors) does not falsely mark the primary cross-platform CI badge as failing.
 on:
   push:
     paths:
+      - 'CMakeLists.txt'
+      - 'libzxdec/**'
       - 'reference/zxi_c99/**'
       - '.github/workflows/ci-cross-platform.yml'
   pull_request:
     paths:
+      - 'CMakeLists.txt'
+      - 'libzxdec/**'
       - 'reference/zxi_c99/**'
       - '.github/workflows/ci-cross-platform.yml'
   workflow_dispatch:
@@ -28,10 +38,6 @@ jobs:
             target: Ubuntu x64 (GCC/Clang C99 + Zstd)
             cmake_args: ''
             with_zstd: true
-          - runner: macos-15
-            target: macOS ARM64 (AppleClang C99 + Zstd)
-            cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
-            with_zstd: true
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
@@ -51,22 +57,25 @@ jobs:
       - name: Install libzstd development headers (Ubuntu)
         if: matrix.runner == 'ubuntu-latest' && matrix.with_zstd
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libzstd-dev
-      - name: Install libzstd development headers (macOS)
-        if: startsWith(matrix.runner, 'macos-') && matrix.with_zstd
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-        run: brew install zstd
       - name: Configure and test with external libzstd callback
         if: matrix.with_zstd
         shell: bash
         run: |
-          EXTRA_ARGS=""
-          if [[ "${{ matrix.runner }}" == macos-* ]]; then
-            ZSTD_PREFIX="$(brew --prefix zstd)"
-            EXTRA_ARGS="-DZX_ZSTD_INCLUDE_DIR=${ZSTD_PREFIX}/include -DZX_ZSTD_LIBRARY=${ZSTD_PREFIX}/lib/libzstd.dylib"
-          fi
-          cmake -S reference/zxi_c99 -B build-ref-zstd -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=ON ${{ matrix.cmake_args }} ${EXTRA_ARGS}
+          cmake -S reference/zxi_c99 -B build-ref-zstd -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=ON ${{ matrix.cmake_args }}
           cmake --build build-ref-zstd --config Release --parallel 2
           ctest --test-dir build-ref-zstd -C Release --output-on-failure --no-tests=error
 
+  libzxdec-ubuntu:
+    name: Ubuntu x64 (GCC C++20 libzxdec)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Configure standalone libzxdec (Apache-2.0 C++20 pure decoder)
+        run: cmake -S libzxdec -B build-libzxdec -DCMAKE_BUILD_TYPE=Release
+      - name: Build standalone libzxdec
+        run: cmake --build build-libzxdec --parallel
+      - name: Run libzxdec 6-format, C11 ABI, OIIO/FFmpeg contract & scalar parity CTest
+        run: ctest --test-dir build-libzxdec --output-on-failure --no-tests=error
