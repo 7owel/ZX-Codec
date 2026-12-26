@@ -30,9 +30,10 @@ extern "C" {
 #define ZXDEC_LAYER_PREVIEW UINT32_MAX
 
 /* Status code semantics:
- *   - ZXDEC_OK (0): Operation succeeded. Note that ZX container formats do not
- *     embed a mandatory full-frame CRC; verify storage/transfer integrity
- *     externally when end-to-end bit-flip detection is required.
+ *   - ZXDEC_OK (0): Operation succeeded. Note that 2D/HDR/video/RAW containers
+ *     do not embed a mandatory payload CRC (whereas .z3 enforces 3-tier CRC-32
+ *     and .zxil v2.2 supports optional CRC-32); verify storage/transfer
+ *     integrity externally when end-to-end bit-flip detection is required.
  *   - ZXDEC_ERR_INVALID_ARGUMENT (1): NULL pointer, zero/out-of-bounds region,
  *     non-zero row_stride smaller than a tight row, invalid axis/index, or
  *     insufficient probe bytes.

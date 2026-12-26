@@ -1,5 +1,19 @@
 # ZX-Codec Change History · 版本记录
 
+## Unreleased (`v2.1.1` development on `main`)
+
+> **`.zxf` Migration Notice (`v2.0.x` -> `v2.1.x`) & Legacy Detection Guide / `.zxf` 跨版迁移与检测说明**
+>
+> - **English**: Starting with `v2.1.0`, the open-source `libzxdec` decoder enforces the unified single-stream `ZXF2` floating-point profile (`layout=1 MICRO1024`, zero isolated single-byte Zstd blocks) and explicitly returns `ZXDEC_ERR_UNSUPPORTED` (`status == 2`) on historical `ZXF1` files (`5a 58 46 31` magic) and legacy `v2.0.x` isolated per-plane `.zxf` streams (`kind = 1`, or anchored `kind = 3` with `submode` `1..4`).
+>   - **How to detect legacy `.zxf` files**: Run `./build/zxdec-bench --json <file.zxf>` (legacy files report `ZXDEC_ERR_UNSUPPORTED` with an explicit diagnostic from `zxdec_last_error()`), or inspect wire headers and packet kinds directly with zero C++ build via `python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures --extra-zxf <file.zxf>`.
+>   - **How to recover or migrate offline**: Use the standalone free offline `ZX-Codec-Exporter` (`EULA-2026.12-v6` Section 2.4) to export any legacy `ZXF1` or `v2.0.x` `.zxf` archive bit-exact to standard OpenEXR (`.exr`) or 32-bit float TIFF (`.tiff`). See [`docs/SUPPORTED-FORMATS.md`](docs/SUPPORTED-FORMATS.md) and [`docs/specs/SPEC-ZXF-HDR.md`](docs/specs/SPEC-ZXF-HDR.md).
+> - **中文**：自 `v2.1.0` 起，开源纯解码库 `libzxdec` 统一执行单流 `ZXF2` 浮点规范（`layout=1 MICRO1024`，零孤立单字节 Zstd 块），对早期 `ZXF1`（文件头 `5a 58 46 31`）及 `v2.0.x` 孤立分平面 `.zxf` 码流（`kind = 1` 或 `kind = 3` 且 `submode` 为 `1..4`）明确返回 `ZXDEC_ERR_UNSUPPORTED`（状态码 `2`）。
+>   - **旧版 `.zxf` 检测方法**：运行 `./build/zxdec-bench --json <file.zxf>`（旧版文件将明确返回 `ZXDEC_ERR_UNSUPPORTED` 及 `zxdec_last_error()` 说明），或无需编译直接执行 `python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures --extra-zxf <file.zxf>` 校验文件头与条带包类型白名单。
+>   - **离线无损读回与迁移**：使用免费独立离线导出器 `ZX-Codec-Exporter`（`EULA-2026.12-v6` §2.4），可永久离线将任意历史 `ZXF1` 与 `v2.0.x` `.zxf` 档案逐位无损导出为标准 OpenEXR（`.exr`）或 32-bit 浮点 TIFF（`.tiff`），详见 [`docs/SUPPORTED-FORMATS.md`](docs/SUPPORTED-FORMATS.md) 与 [`docs/specs/SPEC-ZXF-HDR.md`](docs/specs/SPEC-ZXF-HDR.md)。
+
+- **Security & Build Integration (`libzxdec`)**: Upgrades vendored decode-only `LZ4` from `v1.9.2` (`CVE-2021-3520`) to official `v1.12.0`. Lowers CMake minimum to `3.20`, adds full `install()` / `export()` / `find_package(libzxdec CONFIG)` / relocatable `libzxdec.pc`, eliminates all third-party `ZSTD_*`/`LZ4_*`/`FSE_*`/`HUF_*`/`POOL_*`/`libdeflate_*` static symbol leaks from `libzxdec.a` (verified `nm = 0` plus real system `libzstd` + `liblz4` co-linking in CI), aligns `zxdec_volume_read_full`/`read_rois`/`read_slice` to `dst_bytes >= required_bytes` + `ZXDEC_ERR_BUFFER_TOO_SMALL`, adds Windows MSVC `libzxdec + install` CI, adds the public 6-format `libzxdec` Clang `ASan+UBSan+LSan` libFuzzer workflow, and adds `zxdec-bench --json` plus `repro/README.md`.
+- **Specifications, Recovery Matrix & Licensing**: Publishes Apache-2.0 bit-level pure-decode specifications for all remaining formats ([`SPEC-ZXF-HDR.md`](docs/specs/SPEC-ZXF-HDR.md), [`SPEC-ZXRAW.md`](docs/specs/SPEC-ZXRAW.md), [`SPEC-ZXV3D-Z3.md`](docs/specs/SPEC-ZXV3D-Z3.md)) with independent pure-Python verifier (`docs/specs/verify_specs.py`), publishes [`docs/SUPPORTED-FORMATS.md`](docs/SUPPORTED-FORMATS.md) covering the 6-format matrix, C11 ABI 1 commitment, status codes, stride rules, and checksum guide, and aligns [`COMMERCIAL.md`](COMMERCIAL.md) 1:1 with `EULA-2026.12-v6` Section 4.1(1)–(5) plus enterprise multi-machine PoC evaluation licensing.
+
 ## v2.1.0
 
 - **GitHub Release**: [v2.1.0 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.1.0) · [v2.1.0 PyPI](https://pypi.org/project/zx-codec/2.1.0/)
