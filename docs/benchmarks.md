@@ -135,15 +135,15 @@ Measured on AMD Ryzen 9 9950X3D (16C/32T, WSL2 Ubuntu 24.04, GCC `13.3.0`, `libz
 
 | Workload & Symmetric Boundary (16T unless noted) | `libzxdec` P50 (P99) | Native C/C++ Baseline P50 (P99) | `libzxdec` Ratio & Parity |
 | :--- |---:|---:| :--- |
-| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **17.23 ms** (`18.75`, `17,448 MiB/s`) | OpenEXR ZIP **`73.72 ms`** (`80.44`) / PIZ **`93.41 ms`** (`108.38`) | **`4.28x`** vs ZIP, **`5.42x`** vs PIZ (`BIT-EXACT`) |
-| **4K 14ch *The Lone Monk* · Mem Prealloc Reuse (1T)** | **183.22 ms** (`207.07`, `1,641 MiB/s`) | OpenEXR ZIP `891.59 ms` / PIZ `947.96 ms` | **`4.87x`** vs ZIP, **`5.17x`** vs PIZ (`BIT-EXACT`) |
-| **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (16T)** | **112.77 ms** | OpenEXR ZIP `177.21 ms` / PIZ `205.90 ms` | **`1.57x`** vs ZIP, **`1.83x`** vs PIZ (`~95 ms` OS page-fault floor on both) |
+| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **15.47 ms** (`15.99`, `19,432 MiB/s`) | OpenEXR ZIP **`71.95 ms`** (`76.50`) / PIZ **`89.30 ms`** (`96.01`) | **`4.65x`** vs ZIP, **`5.77x`** vs PIZ (`BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* · Mem Prealloc Reuse (1T)** | **157.14 ms** (`159.61`, `1,913 MiB/s`) | OpenEXR ZIP `884.86 ms` / PIZ `900.76 ms` | **`5.63x`** vs ZIP, **`5.73x`** vs PIZ (`BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (16T)** | **104.41 ms** | OpenEXR ZIP `173.08 ms` / PIZ `200.21 ms` | **`1.66x`** vs ZIP, **`1.92x`** vs PIZ (`~89–111 ms` OS page-fault floor on both, symmetric close/destructor timed) |
 | **4K 16-bit Straight-Alpha 30f (`1,990.66 MB`) · Mem Packet Reuse (16T)** | **137.70 ms** (`142.89`, `217.9 fps`) | FFV1 tight **`1,046.44 ms`** / raw `AVFrame` **`1,032.35 ms`** | **`7.60x`** tight, **`7.50x`** zero-copy `AVFrame` (`BIT-EXACT` tight, standalone 30f sizes in §2.2: FFV1 `12.7%` smaller) |
 | **4K 16-bit Straight-Alpha 30f · Mem Packet Reuse (1T)** | **875.47 ms** (`883.41`, `34.3 fps`) | FFV1 tight `12,553.28 ms` / raw `AVFrame` `12,533.62 ms` | **`14.34x`** tight, **`14.32x`** raw `AVFrame` (`BIT-EXACT` tight) |
 | **1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) · 16T** | `694.53 ms` (`86.4 fps`, `106.7 MB`) | **FFV1** tight **`443.95 ms`** / raw **`443.49 ms`** (`83.3 MB`) | **`0.64x`** — **FFV1 wins** (`1.56x` faster, `21.9%` smaller, `BIT-EXACT` tight) |
 | **1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) · 16T** | `829.51 ms` (`217.0 fps`, `174.1 MB`) | **FFV1** tight **`688.81 ms`** / raw **`697.90 ms`** (`140.3 MB`) | **`0.83x`** — **FFV1 wins** (`1.20x` faster, `19.4%` smaller, `BIT-EXACT` tight) |
 
-Build instructions and raw JSON records are published in [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md). Headline comparisons alongside `OpenEXR` should cite both `ZIP` (`4.28x` symmetric 16T reuse, `3.11x–3.69x` across prior suites) and `PIZ` (`5.42x` symmetric 16T reuse), rather than `HTJ2K256` alone. For the 4K 16-bit Straight-Alpha 30f speed run, `libzxdec` decodes the first 30 frames of the 120-frame master (`ratio: null` in JSON), while identical 30-frame file sizes (`261.74 MB` ZXV1 vs `228.62 MB` FFV1) are compared in Section 2.2.
+Build instructions and raw JSON records are published in [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md). Headline comparisons alongside `OpenEXR` should cite both `ZIP` (`4.65x` symmetric 16T reuse, `3.11x–3.69x` across prior suites) and `PIZ` (`5.77x` symmetric 16T reuse), rather than `HTJ2K256` alone. For the 4K 16-bit Straight-Alpha 30f speed run, `libzxdec` decodes the first 30 frames of the 120-frame master (`ratio: null` in JSON), while identical 30-frame file sizes (`261.74 MB` ZXV1 vs `228.62 MB` FFV1) are compared in Section 2.2.
 
 ---
 

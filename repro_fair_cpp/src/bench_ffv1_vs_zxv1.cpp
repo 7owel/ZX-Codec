@@ -184,6 +184,7 @@ struct PreloadedFfv1 {
     const AVCodec* codec = nullptr;
     std::vector<AVPacket*> packets;
     size_t file_bytes = 0;
+    bool reached_video_eof = false;
 
     ~PreloadedFfv1() {
         for (AVPacket* p : packets) av_packet_free(&p);
@@ -222,17 +223,20 @@ PreloadedFfv1 preload_ffv1_packets(const std::filesystem::path& mkv_path, uint64
     }
 
     AVPacket* tmp = av_packet_alloc();
+    bool saw_extra_video_packet = false;
     while (av_read_frame(fmt, tmp) >= 0) {
         if (tmp->stream_index == vstream) {
-            AVPacket* clone = av_packet_clone(tmp);
-            res.packets.push_back(clone);
             if (max_frames > 0 && res.packets.size() >= max_frames) {
+                saw_extra_video_packet = true;
                 av_packet_unref(tmp);
                 break;
             }
+            AVPacket* clone = av_packet_clone(tmp);
+            res.packets.push_back(clone);
         }
         av_packet_unref(tmp);
     }
+    res.reached_video_eof = !saw_extra_video_packet;
     av_packet_free(&tmp);
     avformat_close_input(&fmt);
     return res;
@@ -491,6 +495,7 @@ int main(int argc, char** argv) {
         const double ffv1_nocopy_fps = (ffv1_nocopy.p50_ms > 0.0) ? (double(frames) * 1000.0 / ffv1_nocopy.p50_ms) : 0.0;
 
         const bool zxv1_is_slice = (frames < total_frames);
+        const bool ffv1_full_file = ffv1_pre.reached_video_eof;
         std::cout << "  [libzxdec ZXV1 mem-reuse] size=" << zxv1_bytes.size() << " B";
         if (zxv1_is_slice) {
             std::cout << " (slice " << frames << "/" << total_frames << "f, ratio N/A for partial slice)";
@@ -500,9 +505,13 @@ int main(int argc, char** argv) {
         std::cout << std::fixed << " | p50=" << std::setprecision(3) << zxv1_stats.p50_ms << "ms (p99=" << zxv1_stats.p99_ms
                   << "ms, " << std::setprecision(2) << zxv1_fps << " fps, " << std::setprecision(1) << zxv1_stats.mib_s_p50 << " MiB/s)"
                   << " | sha=" << zxv1_stats.sha256.substr(0, 16) << "\n";
-        std::cout << "  [FFmpeg FFV1 tight-copy ] size=" << ffv1_pre.file_bytes << " B ("
-                  << std::fixed << std::setprecision(2) << (double(total_raw) / double(ffv1_pre.file_bytes)) << "x)"
-                  << " | p50=" << std::setprecision(3) << ffv1_tight.p50_ms << "ms (p99=" << ffv1_tight.p99_ms
+        std::cout << "  [FFmpeg FFV1 tight-copy ] size=" << ffv1_pre.file_bytes << " B";
+        if (!ffv1_full_file) {
+            std::cout << " (partial slice " << frames << "f of larger MKV, ratio N/A)";
+        } else {
+            std::cout << " (" << std::fixed << std::setprecision(2) << (double(total_raw) / double(ffv1_pre.file_bytes)) << "x)";
+        }
+        std::cout << std::fixed << " | p50=" << std::setprecision(3) << ffv1_tight.p50_ms << "ms (p99=" << ffv1_tight.p99_ms
                   << "ms, " << std::setprecision(2) << ffv1_tight_fps << " fps, " << std::setprecision(1) << ffv1_tight.mib_s_p50 << " MiB/s)"
                   << " | ZXV1_vs_FFV1=" << std::setprecision(2) << (ffv1_tight.p50_ms / zxv1_stats.p50_ms) << "x | BIT-EXACT OK\n";
         std::cout << "  [FFmpeg FFV1 raw-avframe] (no planar copy lower bound)"
@@ -543,8 +552,14 @@ int main(int argc, char** argv) {
                << "  \"ffv1\": {\n"
                << "    \"file\": \"" << fair_bench::json_escape(ffv1_path.filename().string()) << "\",\n"
                << "    \"file_bytes\": " << ffv1_pre.file_bytes << ",\n"
-               << "    \"ratio\": " << std::fixed << std::setprecision(4) << (double(total_raw) / double(ffv1_pre.file_bytes)) << ",\n"
-               << "    \"warm_p50_fps_tight_copy\": " << std::setprecision(2) << ffv1_tight_fps << ",\n"
+               << "    \"slice_mode\": \"" << (ffv1_full_file ? "full_file" : ("first_" + std::to_string(frames) + "_frames_partial")) << "\",\n"
+               << "    \"file_ratio_comparable\": " << (ffv1_full_file ? "true" : "false") << ",\n";
+            if (!ffv1_full_file) {
+                js << "    \"ratio\": null,\n";
+            } else {
+                js << "    \"ratio\": " << std::fixed << std::setprecision(4) << (double(total_raw) / double(ffv1_pre.file_bytes)) << ",\n";
+            }
+            js << "    \"warm_p50_fps_tight_copy\": " << std::setprecision(2) << ffv1_tight_fps << ",\n"
                << "    \"warm_p50_fps_raw_avframe\": " << std::setprecision(2) << ffv1_nocopy_fps << ",\n"
                << "    \"mem_packet_reuse_tight_copy\": " << fair_bench::timing_to_json(ffv1_tight) << ",\n"
                << "    \"mem_packet_reuse_raw_avframe\": " << fair_bench::timing_to_json(ffv1_nocopy) << ",\n"

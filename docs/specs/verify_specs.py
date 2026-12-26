@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Independent pure-Python bit-level specification verifier & reference decoder for:
-  - SPEC-ZXF-HDR.md  (ZXF2 multi-channel HDR — full independent pixel decode + SHA-256)
-  - SPEC-ZXRAW.md    (ZXRW v1/v2/v3 camera RAW — full independent pixel decode + SHA-256)
-  - SPEC-ZXV3D-Z3.md (ZXD3 / ZXV3D .z3 volumetric 16-bit CT — full independent voxel decode + SHA-256)
+"""Independent Python bit-level specification verifier & reference decoder for:
+  - SPEC-ZXF-HDR.md  (ZXF2 multi-channel HDR — independent pixel decode via standard Zstd + SHA-256)
+  - SPEC-ZXRAW.md    (ZXRW v1/v2/v3 camera RAW — pure-Python independent pixel decode + SHA-256)
+  - SPEC-ZXV3D-Z3.md (ZXD3 / ZXV3D .z3 volumetric 16-bit CT — pure-Python independent voxel decode + SHA-256)
 
-Uses Python standard library only (including Python 3.14+ stdlib compression.zstd
-for RFC 8878 Zstandard frames in ZXF2, with fallback to zstandard / ctypes libzstd)
+Uses Python standard library only (reusing standard RFC 8878 Zstandard decompression via
+Python 3.14+ stdlib compression.zstd for ZXF2, with fallback to zstandard / ctypes libzstd)
 and ZERO libzxdec calls to prove every documented header field, offset, directory bound,
 prediction formula, entropy decoder, and CRC-32 reproduces the exact pixel/voxel SHA-256
 in libzxdec/tests/fixtures/expected_manifest.txt.
@@ -1252,7 +1252,7 @@ def main() -> int:
     fdir = args.fixtures.resolve()
     manifest = load_manifest(fdir)
 
-    print("=== [1/3] SPEC-ZXF-HDR.md Verification (Full Independent Pixel Decode + SHA-256) ===")
+    print("=== [1/3] SPEC-ZXF-HDR.md Verification (Independent Python Pixel Decode + Standard Zstd + SHA-256) ===")
     zxf_sha, zxf_bytes = manifest["sample.zxf"]
     zxf_res = verify_zxf(fdir / "sample.zxf", expected_sha256=zxf_sha, expected_raw_bytes=zxf_bytes, decode_pixels=True)
     require(zxf_res.get("parity_verified") is True, "ZXF SHA-256 parity not verified")

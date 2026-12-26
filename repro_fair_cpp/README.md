@@ -76,16 +76,16 @@ Environment: AMD Ryzen 9 9950X3D (16C/32T), Linux `6.18.58.1-microsoft-standard-
 
 | Dataset (Raw Size) | Threads | Codec | Stored Size (Ratio) | Prealloc Reuse P50 / P99 (MiB/s) | Fresh Open+Alloc P50 | `libzxdec` Speedup (Reuse / Fresh) |
 | :--- |---:|---|---:|---:|---:|---:|
-| **4K 14ch *The Lone Monk*** (`315.19 MB`, `9xFP16 + 5xFP32`) | 1T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **183.22** / `207.07 ms` (`1,641`) | **269.64 ms** | `1.00x` / `1.00x` |
-| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `891.59` / `895.36 ms` (`337`) | `994.92 ms` | **`4.87x`** / `3.69x` |
-| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `947.96` / `950.66 ms` (`317`) | `1,058.72 ms` | **`5.17x`** / `3.93x` |
-| **4K 14ch *The Lone Monk*** (`315.19 MB`) | 16T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **17.23** / `18.75 ms` (**`17,448`**) | **112.77 ms** | `1.00x` / `1.00x` |
-| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `73.72` / `80.44 ms` (`4,077`) | `177.21 ms` | **`4.28x`** / `1.57x` |
-| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `93.41` / `108.38 ms` (`3,218`) | `205.90 ms` | **`5.42x`** / `1.83x` |
-| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 1T | **`libzxdec` ZXF** vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | **`0.013`** vs `0.237` / `0.089 ms` | **`0.025`** vs `0.237` / `0.296 ms` | **`18.63x`** ZIP / **`7.01x`** PIZ |
-| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 16T | `libzxdec` ZXF vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | `0.110` vs **`0.062`** / **`0.091 ms`** | **`0.104`** vs `0.147` / `0.286 ms` | `0.57x` ZIP / `0.82x` PIZ (pool overhead > 73 KB work) |
+| **4K 14ch *The Lone Monk*** (`315.19 MB`, `9xFP16 + 5xFP32`) | 1T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **157.14** / `159.61 ms` (`1,913`) | **245.06 ms** | `1.00x` / `1.00x` |
+| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `884.86` / `893.96 ms` (`340`) | `973.65 ms` | **`5.63x`** / `3.97x` |
+| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `900.76` / `908.52 ms` (`334`) | `1,000.62 ms` | **`5.73x`** / `4.08x` |
+| **4K 14ch *The Lone Monk*** (`315.19 MB`) | 16T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **15.47** / `15.99 ms` (**`19,432`**) | **104.41 ms** | `1.00x` / `1.00x` |
+| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `71.95` / `76.50 ms` (`4,178`) | `173.08 ms` | **`4.65x`** / `1.66x` |
+| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `89.30` / `96.01 ms` (`3,366`) | `200.21 ms` | **`5.77x`** / `1.92x` |
+| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 1T | **`libzxdec` ZXF** vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | **`0.013`** vs `0.222` / `0.090 ms` | **`0.026`** vs `0.229` / `0.276 ms` | **`17.62x`** ZIP / **`7.15x`** PIZ |
+| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 16T | `libzxdec` ZXF vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | `0.111` vs **`0.060`** / **`0.086 ms`** | **`0.104`** vs `0.137` / `0.332 ms` | `0.54x` ZIP / `0.77x` PIZ (pool overhead > 73 KB work) |
 
-*Key finding:* Under strict symmetric preallocated buffer reuse on 4K 14-channel production HDR, `libzxdec` maintains **`4.28x` vs native C++ OpenEXR ZIP** and **`5.42x` vs PIZ** at 16T (`17,448` vs `4,077` / `3,218 MiB/s`). Under symmetric fresh allocation, first-touch OS page faults over `315 MB` add `~95 ms` to both codecs (`112.77` vs `177.21` / `205.90 ms`, yielding `1.57x` / `1.83x`), confirming why preallocated reuse and fresh allocation must always be reported separately.
+*Key finding:* Under strict symmetric preallocated buffer reuse on 4K 14-channel production HDR, `libzxdec` achieves **`4.65x` vs native C++ OpenEXR ZIP** and **`5.77x` vs PIZ** at 16T (`19,432` vs `4,178` / `3,366 MiB/s`). Under symmetric fresh allocation (both including handle open, buffer allocation, decode, and handle close/destructor inside the timed window), first-touch OS page faults over `315 MB` add `~89–111 ms` to both codecs (`104.41` vs `173.08` / `200.21 ms`, yielding `1.66x` / `1.92x`), confirming why preallocated reuse and fresh allocation must always be reported separately.
 
 ### 3.2 Native C FFmpeg `libavcodec 60.31.102` vs `libzxdec 2.1.0` ZXV1
 
