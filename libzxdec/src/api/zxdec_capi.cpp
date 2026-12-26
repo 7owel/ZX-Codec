@@ -440,7 +440,7 @@ zxdec_status zxdec_open_callbacks(uint64_t total_size, zxdec_read_at_fn read_at,
 void zxdec_close(zxdec_reader* reader) { delete reader; }
 
 zxdec_format zxdec_get_format(const zxdec_reader* reader) {
-    return reader ? reader->format : ZXDEC_FORMAT_UNKNOWN;
+    return reader ? reader->format : zxdec_format(ZXDEC_FORMAT_UNKNOWN);
 }
 
 zxdec_status zxdec_get_info(const zxdec_reader* reader, zxdec_info* out) {

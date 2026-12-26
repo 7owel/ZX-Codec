@@ -21,6 +21,7 @@ void decode(std::span<const Byte> packet,const std::vector<Plane>& planes,unsign
     std::array<Channel,4> channels{};
     size_t offset=0,pos=8+plane_entry*planes.size();
     const bool alpha=profile==Profile::alpha;
+    (void)alpha;
     for(size_t i=0;i<planes.size();++i) {
         const auto* entry=packet.data()+8+i*plane_entry;
         const size_t n=get32(entry+1),stored=get32(entry+5);

@@ -434,7 +434,7 @@ void verify_zxil_mode45_and_whitelist_guards(const std::filesystem::path& fixtur
         }
 
         // D3. ZXF2 zero-order floating-point coding (kind=4 pred=0, kind=7 pred=0) MUST fail with UNSUPPORTED
-        for (const auto [k_val, f_val] : std::array<std::pair<uint8_t, uint8_t>, 2>{{{4u, 0u}, {7u, 0u}}}) {
+        for (const auto& [k_val, f_val] : std::array<std::pair<uint8_t, uint8_t>, 2>{{{4u, 0u}, {7u, 0u}}}) {
             auto bad_pred = zxf_bytes;
             bad_pred[size_t(stripe0_off) + 4u] = k_val;
             bad_pred[size_t(stripe0_off) + 5u] = f_val;
@@ -964,6 +964,25 @@ int main(int argc, char** argv) {
                     for (uint32_t dy = 0; dy < q.height; ++dy)
                         for (uint32_t dx = 0; dx < q.width; ++dx)
                             CHECK(rbuf[pos++] == at(q.z + dz, q.y + dy, q.x + dx), "ZXV3D ROI mismatch");
+            }
+            // Oversized and undersized full-volume buffer contract checks
+            {
+                const size_t exact_voxels = size_t(vi.depth) * size_t(vi.height) * size_t(vi.width);
+                const size_t exact_bytes = exact_voxels * sizeof(uint16_t);
+                std::vector<uint16_t> big_buf(exact_voxels * 2u, uint16_t(0xBEEFu));
+                CHECK(zxdec_volume_read_full(r.get(), big_buf.data(), big_buf.size() * sizeof(uint16_t), 2) == ZXDEC_OK,
+                      "ZXV3D read_full must accept dst_bytes > required_bytes");
+                CHECK(std::memcmp(big_buf.data(), full.data(), exact_bytes) == 0,
+                      "ZXV3D read_full oversized buffer payload mismatch");
+                CHECK(big_buf[exact_voxels] == uint16_t(0xBEEFu) && big_buf.back() == uint16_t(0xBEEFu),
+                      "ZXV3D read_full must not overwrite bytes past required_bytes");
+                std::vector<uint16_t> small_buf(exact_voxels > 1u ? exact_voxels - 1u : 1u);
+                const auto st_small = zxdec_volume_read_full(r.get(), small_buf.data(), exact_bytes - 2u, 2);
+                CHECK(st_small == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXV3D read_full undersized buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                const std::string err_small = zxdec_last_error();
+                CHECK(err_small.find("full-volume") != std::string::npos && err_small.find("ROI") == std::string::npos,
+                      "ZXV3D read_full undersized diagnostic must refer to full-volume, not ROI");
             }
         }
 

@@ -32,7 +32,7 @@ struct Spec {
     std::vector<uint8_t> types;
     std::vector<uint16_t> anchors;
 
-    uint8_t type(size_t c) const noexcept { return types.empty() ? ZXDEC_HDR_HALF : types[c]; }
+    uint8_t type(size_t c) const noexcept { return types.empty() ? uint8_t(ZXDEC_HDR_HALF) : types[c]; }
     size_t unit(size_t c) const noexcept {
         return (type(c) == ZXDEC_HDR_HALF) ? 2u : 4u;
     }

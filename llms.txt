@@ -13,7 +13,7 @@
 - [README (English)](README.md): Product overview, `libzxdec` 6-format benchmarks, 3D CT evaluation summary, desktop suite with 5 native host plug-ins, and licensing boundary.
 - [README (简体中文)](README.zh-CN.md): Simplified Chinese product overview, `libzxdec` 6-format benchmarks, 3D CT evaluation summary, desktop suite, and licensing boundary.
 - [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks, and fuzzing stability.
-- [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md): Exact-source 24.08B offline fuzzing breakdown (516.8M deep decode + 23.56B header probes), 6 published harnesses, 892 minimized corpus inputs, and local reproduction commands.
+- [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md): Exact-source 24.08B offline fuzzing breakdown (516.8M deep decode + 23.56B header probes), 4 published harnesses (+ 2 tools), 892 minimized corpus inputs, and local reproduction commands.
 - [Commercial Licensing & Dual-Track Boundary](COMMERCIAL.md): Open Apache-2.0 decoder library versus proprietary freeware/commercial encoders, SDKs, and perpetual free offline export scope.
 - [Patent Policy](docs/legal/patent-policy.md): Scope of Apache-2.0 decoder patent grants and boundary disclosures.
 - [Release Checksums](PUBLIC_RELEASE_SHA256SUMS.txt): Pinned SHA-256 checksums for all 7 official `v2.1.0` release assets.

@@ -3651,6 +3651,7 @@ const char* ERR_getErrorString(ERR_enum code)
 /* **************************************************************
 *  Error Management
 ****************************************************************/
+#undef FSE_isError
 #define FSE_isError ERR_isError
 #define FSE_STATIC_ASSERT(c) DEBUG_STATIC_ASSERT(c)   /* use only *after* variable declarations */
 
@@ -15537,8 +15538,11 @@ ZSTD_WEAK_ATTR void ZSTD_trace_decompress_end(
 
 /* ---- static assert (debug) --- */
 #define ZSTD_STATIC_ASSERT(c) DEBUG_STATIC_ASSERT(c)
+#undef ZSTD_isError
 #define ZSTD_isError ERR_isError   /* for inlining */
+#undef FSE_isError
 #define FSE_isError  ERR_isError
+#undef HUF_isError
 #define HUF_isError  ERR_isError
 
 
@@ -15833,6 +15837,9 @@ const char* ZSTD_versionString(void) { return ZSTD_VERSION_STRING; }
 *  ZSTD Error Management
 ******************************************/
 #undef ZSTD_isError   /* defined within zstd_internal.h */
+#ifdef ZXDEC_PRIV_ZSTD_ISERROR
+#define ZSTD_isError ZXDEC_PRIV_ZSTD_ISERROR
+#endif
 /*! ZSTD_isError() :
  *  tells if a return value is an error code
  *  symbol is required for external callers */

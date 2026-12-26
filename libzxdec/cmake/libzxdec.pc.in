@@ -1,10 +1,9 @@
-prefix=@CMAKE_INSTALL_PREFIX@
-exec_prefix=${prefix}
-libdir=${exec_prefix}/@CMAKE_INSTALL_LIBDIR@
-includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+libdir=${pcfiledir}/@ZXDEC_PC_LIBDIR_REL@
+includedir=${pcfiledir}/@ZXDEC_PC_INCLUDEDIR_REL@
 
 Name: libzxdec
 Description: High-speed multi-core C++20/C11 pure decoder for ZX formats (ZXI, ZXIL, ZXF, ZXV1, ZXRAW, ZXV3D)
 Version: @PROJECT_VERSION@
-Libs: -L${libdir} -lzxdec
-Cflags: -I${includedir}
+@ZXDEC_PC_REQUIRES_PRIVATE_LINE@Libs: -L${libdir} @ZXDEC_PC_LIBS@
+Libs.private: @ZXDEC_PC_LIBS_PRIVATE@
+Cflags: -I${includedir}@ZXDEC_PC_CFLAGS@

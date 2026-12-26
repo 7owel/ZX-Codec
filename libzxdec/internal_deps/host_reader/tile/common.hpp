@@ -28,6 +28,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -41,7 +42,7 @@ using u64=uint64_t;
 inline void need(bool ok,const char *msg){if(!ok) throw std::runtime_error(msg);}
 inline fs::path path(const char *s){
     need(s && *s,"Empty path");
-    return fs::u8path(s);
+    return fs::path(std::u8string_view(reinterpret_cast<const char8_t*>(s)));
 }
 inline std::string utf8(const fs::path& p){ auto s=p.u8string();return {s.begin(),s.end()}; }
 inline size_t mul(size_t a,size_t b){

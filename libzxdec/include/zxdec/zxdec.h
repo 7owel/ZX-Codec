@@ -29,6 +29,25 @@ extern "C" {
 #define ZXDEC_VERSION_PATCH 0u
 #define ZXDEC_LAYER_PREVIEW UINT32_MAX
 
+/* Status code semantics:
+ *   - ZXDEC_OK (0): Operation succeeded. Note that ZX container formats do not
+ *     embed a mandatory full-frame CRC; verify storage/transfer integrity
+ *     externally when end-to-end bit-flip detection is required.
+ *   - ZXDEC_ERR_INVALID_ARGUMENT (1): NULL pointer, zero/out-of-bounds region,
+ *     non-zero row_stride smaller than a tight row, invalid axis/index, or
+ *     insufficient probe bytes.
+ *   - ZXDEC_ERR_UNSUPPORTED (2): Unrecognized magic, format mismatch for a
+ *     format-specific call, legacy/non-public bitstream mode, partial ZXRAW
+ *     sub-rectangle crop, or unsupported header dimensions/bit depth.
+ *   - ZXDEC_ERR_CORRUPT (3): Truncated payload, invalid entropy stream,
+ *     inconsistent tile/brick directory, or malformed bitstream structure.
+ *   - ZXDEC_ERR_IO (4): File open/read failure or nonzero zxdec_read_at_fn return.
+ *   - ZXDEC_ERR_OUT_OF_MEMORY (5): Host memory allocation failure.
+ *   - ZXDEC_ERR_BUFFER_TOO_SMALL (6): Caller-supplied dst_bytes/capacity is
+ *     smaller than the required output size. Functions accepting dst_bytes
+ *     allow dst_bytes >= required_bytes and write only the required prefix.
+ *   - ZXDEC_ERR_NOT_FOUND (7): Requested optional metadata/item is absent.
+ *   - ZXDEC_ERR_INTERNAL (8): Unexpected internal error. */
 typedef int32_t zxdec_status;
 enum {
     ZXDEC_OK = 0,
@@ -326,7 +345,13 @@ ZXDEC_API zxdec_status zxdec_get_exr_attributes(const zxdec_reader *reader,
 ZXDEC_API zxdec_status zxdec_get_edit_tree(const zxdec_reader *reader,
                                            const void **data, size_t *size);
 
-/* --- OIIO-Style Still / Layered / Tile Decode (ZXI & ZXIL) --- */
+/* --- OIIO-Style Still / Layered / Tile Decode (ZXI & ZXIL) ---
+ * Row-stride contract:
+ *   - row_stride == 0 selects tightly packed rows (width * channels * bytes_per_sample).
+ *   - row_stride > 0 must be >= tight_row_bytes; bytes in [tight_row_bytes, row_stride)
+ *     are never written by libzxdec.
+ *   - dst_bytes must be >= required_bytes ((height - 1) * effective_stride + tight_row_bytes);
+ *     larger buffers (dst_bytes > required_bytes) are accepted cleanly. */
 ZXDEC_API zxdec_status zxdec_read_image(const zxdec_reader *reader, const zxdec_rect *region,
                                         void *dst, size_t dst_bytes, size_t row_stride,
                                         uint32_t threads);
@@ -392,7 +417,11 @@ ZXDEC_API zxdec_status zxdec_video_batch_read(zxdec_video_batch *batch,
                                               size_t frame_stride);
 ZXDEC_API void zxdec_video_batch_destroy(zxdec_video_batch *batch);
 
-/* --- 3D Volumetric CT Decode (ZXV3D public kind 1..4) --- */
+/* --- 3D Volumetric CT Decode (ZXV3D public kind 1..4) ---
+ * Output buffer contract:
+ *   - All volume read functions accept dst_bytes >= required_bytes and write
+ *     only the exact required voxel count without touching trailing bytes.
+ *   - Passing dst_bytes < required_bytes returns ZXDEC_ERR_BUFFER_TOO_SMALL. */
 ZXDEC_API zxdec_status zxdec_volume_get_info(const zxdec_reader *reader, zxdec_volume_info *out);
 ZXDEC_API zxdec_status zxdec_volume_read_rois(const zxdec_reader *reader,
                                               const zxdec_volume_roi *rois, size_t roi_count,

@@ -10,6 +10,7 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 #if !defined(_WIN32)
 #define ZXV1_CAPI_INTERNAL __attribute__((visibility("hidden")))
@@ -106,7 +107,7 @@ inline void check_raw(const clip::Metadata& m, const void* raw) {
 
 inline std::filesystem::path utf8_path(const char* s) {
     arg(s && *s, "missing UTF-8 file path");
-    return std::filesystem::u8path(s);
+    return std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(s)));
 }
 
 } // namespace zxv1::capi_detail

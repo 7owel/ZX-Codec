@@ -671,7 +671,8 @@ void VolumeReader::read_rois(std::span<const zxdec_volume_roi> rois, uint16_t* d
         total_voxels += n;
     }
     const size_t required_bytes = mul_checked(total_voxels, sizeof(uint16_t));
-    need(dst_bytes == required_bytes, "ZXV3D ROI output byte size mismatch");
+    zxdec_internal::require(dst_bytes >= required_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
+                            "ZXV3D ROI output buffer too small");
 
     std::vector<Impl::BrickTask> tasks;
     for (size_t qi = 0; qi < rois.size(); ++qi) {
@@ -732,7 +733,8 @@ void VolumeReader::read_slice(zxdec_volume_axis axis, uint32_t slice_index, uint
     const u32 out_w = (axis == ZXDEC_AXIS_YZ) ? g.height : g.width;
     const u32 out_h = (axis == ZXDEC_AXIS_XY) ? g.height : g.depth;
     const size_t required = mul_checked(mul_checked(out_w, out_h), sizeof(uint16_t));
-    need(dst_bytes >= required, "ZXV3D slice output buffer too small");
+    zxdec_internal::require(dst_bytes >= required, ZXDEC_ERR_BUFFER_TOO_SMALL,
+                            "ZXV3D slice output buffer too small");
 
     std::vector<Impl::BrickTask> tasks;
     if (axis == ZXDEC_AXIS_XY) {
@@ -816,6 +818,10 @@ void VolumeReader::read_slice(zxdec_volume_axis axis, uint32_t slice_index, uint
 
 void VolumeReader::read_full(uint16_t* dst, size_t dst_bytes, uint32_t threads) const {
     const auto& g = impl_->g;
+    const size_t total_voxels = mul_checked(mul_checked(g.depth, g.height), g.width);
+    const size_t required_bytes = mul_checked(total_voxels, sizeof(uint16_t));
+    zxdec_internal::require(dst_bytes >= required_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
+                            "ZXV3D full-volume output buffer too small");
     const zxdec_volume_roi full{0, 0, 0, g.depth, g.height, g.width};
     read_rois(std::span<const zxdec_volume_roi>(&full, 1), dst, dst_bytes, threads);
 }

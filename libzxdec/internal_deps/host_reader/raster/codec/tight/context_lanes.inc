@@ -138,6 +138,9 @@ public:
             + V::dot_pair(along,across,coefficient(2,regime)) + curvature * coefficient(4,regime);
 #ifdef ZX_CONTEXT_INNOVATION
         result = result + V::dot_pair(guide,other,coefficient(3,regime));
+#else
+        (void)guide;
+        (void)other;
 #endif
         return (result >> 7).max(V::splat(-4095)).min(V::splat(4095));
     }

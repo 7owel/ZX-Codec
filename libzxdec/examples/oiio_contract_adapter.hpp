@@ -62,7 +62,7 @@ public:
     void close();
 
     const std::string& last_error() const noexcept { return error_; }
-    zxdec_format format() const noexcept { return reader_ ? zxdec_get_format(reader_) : ZXDEC_FORMAT_UNKNOWN; }
+    zxdec_format format() const noexcept { return reader_ ? zxdec_get_format(reader_) : zxdec_format(ZXDEC_FORMAT_UNKNOWN); }
 
 private:
     bool populate_spec(int subimage, int miplevel, ImageSpec& out);
