@@ -660,14 +660,15 @@ void VolumeReader::read_rois(std::span<const zxdec_volume_roi> rois, uint16_t* d
     std::vector<size_t> roi_offsets;
     roi_offsets.reserve(rois.size());
     for (const auto& q : rois) {
-        need(q.depth && q.height && q.width &&
-             q.z < g.depth && q.depth <= g.depth - q.z &&
-             q.y < g.height && q.height <= g.height - q.y &&
-             q.x < g.width && q.width <= g.width - q.x,
-             "ZXV3D ROI out of volume bounds");
+        zxdec_internal::require(q.depth && q.height && q.width &&
+                                q.z < g.depth && q.depth <= g.depth - q.z &&
+                                q.y < g.height && q.height <= g.height - q.y &&
+                                q.x < g.width && q.width <= g.width - q.x,
+                                ZXDEC_ERR_INVALID_ARGUMENT, "ZXV3D ROI out of volume bounds");
         roi_offsets.push_back(total_voxels);
         const size_t n = mul_checked(mul_checked(q.depth, q.height), q.width);
-        need(n <= SIZE_MAX - total_voxels, "ZXV3D ROI output overflow");
+        zxdec_internal::require(n <= SIZE_MAX - total_voxels, ZXDEC_ERR_INVALID_ARGUMENT,
+                                "ZXV3D ROI output overflow");
         total_voxels += n;
     }
     const size_t required_bytes = mul_checked(total_voxels, sizeof(uint16_t));
@@ -727,9 +728,9 @@ void VolumeReader::read_rois(std::span<const zxdec_volume_roi> rois, uint16_t* d
 void VolumeReader::read_slice(zxdec_volume_axis axis, uint32_t slice_index, uint16_t* dst,
                               size_t dst_bytes, uint32_t threads) const {
     const auto& g = impl_->g;
-    need(axis <= ZXDEC_AXIS_YZ, "Invalid ZXV3D slice axis");
+    zxdec_internal::require(axis <= ZXDEC_AXIS_YZ, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D slice axis");
     const u32 axis_len = (axis == ZXDEC_AXIS_XY) ? g.depth : ((axis == ZXDEC_AXIS_XZ) ? g.height : g.width);
-    need(slice_index < axis_len, "ZXV3D slice index out of range");
+    zxdec_internal::require(slice_index < axis_len, ZXDEC_ERR_INVALID_ARGUMENT, "ZXV3D slice index out of range");
     const u32 out_w = (axis == ZXDEC_AXIS_YZ) ? g.height : g.width;
     const u32 out_h = (axis == ZXDEC_AXIS_XY) ? g.height : g.depth;
     const size_t required = mul_checked(mul_checked(out_w, out_h), sizeof(uint16_t));

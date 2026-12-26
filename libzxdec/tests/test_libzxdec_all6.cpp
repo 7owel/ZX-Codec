@@ -991,7 +991,121 @@ int main(int argc, char** argv) {
         verify_negative_security_guards();
         verify_memory_lifetime_and_overflow_guards(dir);
 
-        std::cout << "test_libzxdec_all6 PASS (FIPS SHA-256 + all 6 formats + cross-entry info parity + B48root + ZXIL mode45 + whitelist rejections + lifetime/overflow guards)\n";
+        // Cross-format C11 status-code contract regression tests (all 6 formats:
+        // caller argument/bounds/stride errors -> ZXDEC_ERR_INVALID_ARGUMENT (1),
+        // undersized caller buffer -> ZXDEC_ERR_BUFFER_TOO_SMALL (6),
+        // missing channel/layer/level -> ZXDEC_ERR_NOT_FOUND (7); never ZXDEC_ERR_CORRUPT (3)).
+        {
+            // 1. ZXI: small row_stride -> INVALID_ARGUMENT, undersized buffer -> BUFFER_TOO_SMALL
+            {
+                auto r = zxdec::Reader::open_file(to_utf8(dir / "sample.zxi"));
+                const auto info = r.info();
+                const size_t tight_row = size_t(info.width) * size_t(info.channels) * (info.bit_depth > 8 ? 2u : 1u);
+                const size_t req = tight_row * size_t(info.height);
+                std::vector<uint8_t> buf(req);
+                CHECK(zxdec_read_image(r.get(), nullptr, buf.data(), req, 1u, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXI small row_stride must return ZXDEC_ERR_INVALID_ARGUMENT");
+                CHECK(zxdec_read_image(r.get(), nullptr, buf.data(), req - 1u, 0u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXI undersized buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                const zxdec_rect bad_r{info.width, 0u, 1u, 1u};
+                CHECK(zxdec_read_image(r.get(), &bad_r, buf.data(), req, 0u, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXI out-of-bounds region must return ZXDEC_ERR_INVALID_ARGUMENT");
+            }
+            // 2. ZXIL: small row_stride -> INVALID_ARGUMENT, undersized buffer -> BUFFER_TOO_SMALL, OOB region -> INVALID_ARGUMENT
+            {
+                auto r = zxdec::Reader::open_file(to_utf8(dir / "sample.zxil"));
+                const auto l0 = r.layer_info(0);
+                const size_t tight_row = size_t(l0.width) * size_t(l0.channels) * (l0.sample_type == ZXDEC_SAMPLE_U8 ? 1u : 2u);
+                const size_t req = tight_row * size_t(l0.height);
+                std::vector<uint8_t> buf(req);
+                CHECK(zxdec_read_layer(r.get(), 0u, 0u, nullptr, buf.data(), req, 1u, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXIL small row_stride must return ZXDEC_ERR_INVALID_ARGUMENT");
+                CHECK(zxdec_read_layer(r.get(), 0u, 0u, nullptr, buf.data(), req - 1u, 0u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXIL undersized buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                const zxdec_rect bad_r{0u, l0.height, 1u, 1u};
+                CHECK(zxdec_read_layer(r.get(), 0u, 0u, &bad_r, buf.data(), req, 0u, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXIL out-of-bounds region must return ZXDEC_ERR_INVALID_ARGUMENT");
+            }
+            // 3. ZXF: undersized buffer -> BUFFER_TOO_SMALL, OOB region -> INVALID_ARGUMENT, bad channel -> NOT_FOUND
+            {
+                auto r = zxdec::Reader::open_file(to_utf8(dir / "sample.zxf"));
+                const auto info = r.info();
+                const size_t req = 73728u;
+                std::vector<uint8_t> buf(req);
+                CHECK(zxdec_hdr_read_channels(r.get(), nullptr, 0u, nullptr, buf.data(), req - 1u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXF undersized buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                const zxdec_rect bad_r{info.width, 0u, 1u, 1u};
+                CHECK(zxdec_hdr_read_channels(r.get(), nullptr, 0u, &bad_r, buf.data(), req, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXF out-of-bounds region must return ZXDEC_ERR_INVALID_ARGUMENT");
+                const uint32_t bad_ch = info.channels;
+                CHECK(zxdec_hdr_read_channels(r.get(), &bad_ch, 1u, nullptr, buf.data(), req, 1u) == ZXDEC_ERR_NOT_FOUND,
+                      "ZXF out-of-range channel index must return ZXDEC_ERR_NOT_FOUND");
+                uint8_t* plane_ptr = buf.data();
+                const size_t short_plane = size_t(info.width) * size_t(info.height) * 2u - 1u;
+                const uint32_t ch0 = 0u;
+                const zxdec_hdr_plane_job job{r.get(), &ch0, 1u, 0u, 0u, info.width, info.height, &plane_ptr, &short_plane};
+                CHECK(zxdec_hdr_read_planes_batch(&job, 1u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXF plane batch undersized plane must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+            }
+            // 4. ZXRAW: undersized element_count -> BUFFER_TOO_SMALL, OOB region / bad preview mode -> INVALID_ARGUMENT
+            {
+                auto r = zxdec::Reader::open_file(to_utf8(dir / "sample.zxraw"));
+                const auto ri = r.raw_info();
+                const size_t elems = size_t(ri.width) * size_t(ri.height) * size_t(ri.channels);
+                std::vector<uint16_t> buf(elems);
+                CHECK(zxdec_raw_read_u16(r.get(), nullptr, buf.data(), elems - 1u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXRAW undersized element_count must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                const zxdec_rect oob_r{ri.width, 0u, 1u, 1u};
+                CHECK(zxdec_raw_read_u16(r.get(), &oob_r, buf.data(), elems, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXRAW out-of-bounds region must return ZXDEC_ERR_INVALID_ARGUMENT");
+                uint8_t pbuf[16]{};
+                CHECK(zxdec_raw_read_preview_rgb8(r.get(), 99u, pbuf, sizeof(pbuf), 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXRAW invalid preview mode must return ZXDEC_ERR_INVALID_ARGUMENT");
+            }
+            // 5. ZXV1 (both file and memory): undersized buffer -> BUFFER_TOO_SMALL, OOB frame index -> INVALID_ARGUMENT
+            {
+                const auto vbytes = read_file_bytes(dir / "sample.zxv1");
+                auto rf = zxdec::Reader::open_file(to_utf8(dir / "sample.zxv1"));
+                auto rm = zxdec::Reader::open_memory(vbytes);
+                for (const zxdec_reader* vr : {rf.get(), rm.get()}) {
+                    zxdec_video_info vi{};
+                    uint64_t fcnt = 0;
+                    size_t fsz = 0;
+                    CHECK(zxdec_video_get_info(vr, &vi, &fcnt) == ZXDEC_OK &&
+                          zxdec_video_frame_size(&vi, &fsz) == ZXDEC_OK, "ZXV1 info/size failed");
+                    std::vector<uint8_t> vbuf(fsz);
+                    CHECK(zxdec_video_read_frame(vr, 0u, vbuf.data(), fsz - 1u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                          "ZXV1 undersized frame buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                    CHECK(zxdec_video_read_frame(vr, fcnt, vbuf.data(), fsz, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                          "ZXV1 out-of-range frame index must return ZXDEC_ERR_INVALID_ARGUMENT");
+                }
+            }
+            // 6. ZXV3D: OOB slice/axis/ROI -> INVALID_ARGUMENT, undersized slice/ROI/full -> BUFFER_TOO_SMALL
+            {
+                auto r = zxdec::Reader::open_file(to_utf8(dir / "sample.zxv3d"));
+                const auto vi = r.volume_info();
+                const size_t xy_bytes = size_t(vi.height) * size_t(vi.width) * sizeof(uint16_t);
+                std::vector<uint16_t> sbuf(size_t(vi.height) * size_t(vi.width));
+                CHECK(zxdec_volume_read_slice(r.get(), ZXDEC_AXIS_XY, vi.depth, sbuf.data(), xy_bytes, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXV3D out-of-range XY slice index must return ZXDEC_ERR_INVALID_ARGUMENT");
+                CHECK(zxdec_volume_read_slice(r.get(), ZXDEC_AXIS_XZ, vi.height, sbuf.data(), xy_bytes, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXV3D out-of-range XZ slice index must return ZXDEC_ERR_INVALID_ARGUMENT");
+                CHECK(zxdec_volume_read_slice(r.get(), ZXDEC_AXIS_YZ, vi.width, sbuf.data(), xy_bytes, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXV3D out-of-range YZ slice index must return ZXDEC_ERR_INVALID_ARGUMENT");
+                CHECK(zxdec_volume_read_slice(r.get(), static_cast<zxdec_volume_axis>(99u), 0u, sbuf.data(), xy_bytes, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXV3D invalid slice axis must return ZXDEC_ERR_INVALID_ARGUMENT");
+                CHECK(zxdec_volume_read_slice(r.get(), ZXDEC_AXIS_XY, 0u, sbuf.data(), xy_bytes - 2u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXV3D undersized slice buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+                const zxdec_volume_roi oob_roi{vi.depth, 0u, 0u, 1u, 1u, 1u};
+                CHECK(zxdec_volume_read_rois(r.get(), &oob_roi, 1u, sbuf.data(), xy_bytes, 1u) == ZXDEC_ERR_INVALID_ARGUMENT,
+                      "ZXV3D out-of-bounds ROI must return ZXDEC_ERR_INVALID_ARGUMENT");
+                const zxdec_volume_roi ok_roi{0u, 0u, 0u, 2u, 4u, 4u};
+                CHECK(zxdec_volume_read_rois(r.get(), &ok_roi, 1u, sbuf.data(), 2u * 4u * 4u * 2u - 2u, 1u) == ZXDEC_ERR_BUFFER_TOO_SMALL,
+                      "ZXV3D undersized ROI buffer must return ZXDEC_ERR_BUFFER_TOO_SMALL");
+            }
+        }
+
+        std::cout << "test_libzxdec_all6 PASS (FIPS SHA-256 + all 6 formats + cross-entry info parity + B48root + ZXIL mode45 + whitelist rejections + all-6 status contract + lifetime/overflow guards)\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "FAIL: " << e.what() << "\n";

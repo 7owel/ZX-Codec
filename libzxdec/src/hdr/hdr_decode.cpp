@@ -689,17 +689,25 @@ struct HdrReader::Impl {
                              uint32_t x, uint32_t y, uint32_t w, uint32_t h,
                              uint8_t* const* planes, const size_t* plane_bytes,
                              uint32_t workers) const {
-        require(w > 0 && h > 0 && x < uint32_t(spec.w) && y < uint32_t(spec.h) &&
-                w <= uint32_t(spec.w) - x && h <= uint32_t(spec.h) - y,
-                "ROI outside ZXF data window");
-        require(!indices.empty() && indices.size() <= spec.names.size(), "Invalid ZXF channel selection");
+        zxdec_internal::require(w > 0 && h > 0 && x < uint32_t(spec.w) && y < uint32_t(spec.h) &&
+                                w <= uint32_t(spec.w) - x && h <= uint32_t(spec.h) - y,
+                                ZXDEC_ERR_INVALID_ARGUMENT, "ROI outside ZXF data window");
+        zxdec_internal::require(!indices.empty() && indices.size() <= spec.names.size(),
+                                ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXF channel selection");
         std::vector<bool> seen(spec.names.size(), false);
+        const size_t pixels = zxdec_internal::mul_checked(w, h, "ZXF output pixel count overflow");
         for (size_t i = 0; i < indices.size(); ++i) {
             const uint32_t c = indices[i];
-            require(c < spec.names.size() && !seen[c], "Invalid or duplicate ZXF channel index");
+            zxdec_internal::require(c < spec.names.size(), ZXDEC_ERR_NOT_FOUND,
+                                    "ZXF channel index out of range");
+            zxdec_internal::require(!seen[c], ZXDEC_ERR_INVALID_ARGUMENT,
+                                    "Duplicate ZXF channel index");
             seen[c] = true;
-            const size_t need_bytes = size_t(w) * size_t(h) * spec.unit(c);
-            require(planes[i] != nullptr && plane_bytes[i] >= need_bytes, "ZXF output plane buffer too small");
+            const size_t need_bytes = zxdec_internal::mul_checked(pixels, spec.unit(c), "ZXF output size overflow");
+            zxdec_internal::require(planes[i] != nullptr, ZXDEC_ERR_INVALID_ARGUMENT,
+                                    "Missing ZXF plane buffer");
+            zxdec_internal::require(plane_bytes[i] >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
+                                    "ZXF output plane buffer too small");
         }
         const int first = int(y) / kStripeRows;
         const int last = int(y + h - 1) / kStripeRows;
@@ -748,20 +756,30 @@ void HdrReader::read_channels(std::span<const uint32_t> indices,
                               uint32_t x, uint32_t y, uint32_t w, uint32_t h,
                               uint8_t* dst, size_t dst_bytes, uint32_t workers) const {
     const auto& s = impl_->spec;
+    zxdec_internal::require(w > 0 && h > 0 && x < uint32_t(s.w) && y < uint32_t(s.h) &&
+                            w <= uint32_t(s.w) - x && h <= uint32_t(s.h) - y,
+                            ZXDEC_ERR_INVALID_ARGUMENT, "ROI outside ZXF data window");
     std::vector<uint32_t> all_idx;
     if (indices.empty()) {
         all_idx.resize(s.names.size());
         for (size_t c = 0; c < s.names.size(); ++c) all_idx[c] = uint32_t(c);
         indices = all_idx;
     }
+    zxdec_internal::require(indices.size() <= s.names.size(), ZXDEC_ERR_INVALID_ARGUMENT,
+                            "Invalid ZXF channel selection");
     std::vector<uint8_t*> ptrs(indices.size());
     std::vector<size_t> sizes(indices.size());
+    std::vector<bool> seen(s.names.size(), false);
+    const size_t pixels = zxdec_internal::mul_checked(w, h, "ZXF output pixel count overflow");
     size_t offset = 0;
     for (size_t i = 0; i < indices.size(); ++i) {
         const uint32_t c = indices[i];
-        require(c < s.names.size(), "ZXF channel index out of range");
-        const size_t bytes = size_t(w) * size_t(h) * s.unit(c);
-        require(offset <= dst_bytes && bytes <= dst_bytes - offset, "ZXF output buffer too small");
+        zxdec_internal::require(c < s.names.size(), ZXDEC_ERR_NOT_FOUND, "ZXF channel index out of range");
+        zxdec_internal::require(!seen[c], ZXDEC_ERR_INVALID_ARGUMENT, "Duplicate ZXF channel index");
+        seen[c] = true;
+        const size_t bytes = zxdec_internal::mul_checked(pixels, s.unit(c), "ZXF output size overflow");
+        zxdec_internal::require(offset <= dst_bytes && bytes <= dst_bytes - offset,
+                                ZXDEC_ERR_BUFFER_TOO_SMALL, "ZXF output buffer too small");
         ptrs[i] = dst + offset;
         sizes[i] = bytes;
         offset += bytes;
@@ -771,16 +789,17 @@ void HdrReader::read_channels(std::span<const uint32_t> indices,
 
 void HdrReader::read_planes_batch(std::span<const PlaneJob> jobs, uint32_t workers) {
     if (jobs.empty()) return;
-    require(workers >= 1u && workers <= 256u, "ZXF batch workers must be 1..256");
+    zxdec_internal::require(workers >= 1u && workers <= 256u, ZXDEC_ERR_INVALID_ARGUMENT,
+                            "ZXF batch workers must be 1..256");
     if (jobs.size() == 1) {
         const auto& j = jobs[0];
-        require(j.reader != nullptr, "Missing ZXF reader in batch job");
+        zxdec_internal::require(j.reader != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "Missing ZXF reader in batch job");
         j.reader->impl_->read_plane_pointers(j.channels, j.x, j.y, j.w, j.h, j.planes, j.plane_bytes, workers);
         return;
     }
     parallel_jobs(jobs.size(), workers, [&](size_t idx) {
         const auto& j = jobs[idx];
-        require(j.reader != nullptr, "Missing ZXF reader in batch job");
+        zxdec_internal::require(j.reader != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "Missing ZXF reader in batch job");
         j.reader->impl_->read_plane_pointers(j.channels, j.x, j.y, j.w, j.h, j.planes, j.plane_bytes, 1u);
     });
 }

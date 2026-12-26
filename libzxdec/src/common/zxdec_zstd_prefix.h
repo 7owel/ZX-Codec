@@ -126,4 +126,9 @@
 #define g_ZSTD_threading_useless_symbol zxdec_priv_g_ZSTD_threading_useless_symbol
 #define g_debuglevel zxdec_priv_g_debuglevel
 
+#if defined(_WIN32)
+#define ZSTD_pthread_create zxdec_priv_ZSTD_pthread_create
+#define ZSTD_pthread_join zxdec_priv_ZSTD_pthread_join
+#endif
+
 #endif /* ZXDEC_ZSTD_PREFIX_H */

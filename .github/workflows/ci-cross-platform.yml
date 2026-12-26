@@ -227,10 +227,34 @@ jobs:
           $out = & .\build-libzxdec\Release\zxdec-bench.exe --threads 2 --iters 2 --json libzxdec\tests\fixtures\sample.zxi
           Write-Host $out
           python -c "import json, sys; o = json.loads(sys.argv[1]); assert all(k in o for k in ('cpu','os','threads','p50_ms','sha256','git_sha')) and len(o['sha256'])==64; print('WIN_BENCH_JSON_OK', o['format'], o['p50_ms'])" "$out"
-      - name: Install libzxdec and verify external find_package C11/C++20 consumers
+      - name: Install libzxdec and verify Windows static symbol isolation + external find_package consumers
         shell: pwsh
         run: |
           cmake --install build-libzxdec --config Release --prefix C:\zxdec-inst
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $dumpbin = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Filter dumpbin.exe -Recurse | Where-Object { $_.FullName -like '*\Hostx64\x64\dumpbin.exe' } | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $dumpbin) { throw "dumpbin.exe not found" }
+          $symOut = & $dumpbin /symbols C:\zxdec-inst\lib\zxdec_static.lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $leaks = $symOut | Where-Object {
+            $_ -match '\bSECT[0-9A-F]+\b.*\bExternal\s+\|\s+(ZSTD_|ZBUFF_|FSE_|HUF_|HIST_|POOL_|XXH|LZ4_|ERR_getErrorString\b|g_ZSTD_|g_debuglevel\b|libdeflate_)'
+          }
+          if ($leaks) {
+            Write-Host "FAIL: third-party symbols leaked in zxdec_static.lib:"
+            $leaks | ForEach-Object { Write-Host $_ }
+            exit 1
+          }
+          $privCnt = ($symOut | Where-Object { $_ -match '\bSECT[0-9A-F]+\b.*\bExternal\s+\|\s+zxdec_priv_' }).Count
+          Write-Host "WIN_STATIC_SYMBOL_GATE_PASS: 0 third-party leaks, $privCnt prefixed internal symbols"
+          if ($privCnt -lt 100) { throw "Unexpectedly low zxdec_priv_ count: $privCnt" }
+          $expOut = & $dumpbin /exports C:\zxdec-inst\bin\zxdec.dll
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expSyms = $expOut | Where-Object { $_ -match '^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]+\s+([A-Za-z0-9_]+)' } | ForEach-Object { $Matches[1] }
+          Write-Host "WIN_DLL_EXPORT_COUNT: $($expSyms.Count)"
+          if ($expSyms.Count -ne 44) { throw "Expected 44 C11 ABI exports in zxdec.dll, got $($expSyms.Count)" }
+          $badExp = $expSyms | Where-Object { $_ -notlike 'zxdec_*' }
+          if ($badExp) { throw "Unexpected non-zxdec DLL exports: $($badExp -join ', ')" }
           New-Item -ItemType Directory -Force -Path C:\zxdec-ext | Out-Null
           @'
           #include <zxdec/zxdec.h>

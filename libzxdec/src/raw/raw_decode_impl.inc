@@ -46,9 +46,15 @@ public:
     void read_u16(const zxdec_rect* region, uint16_t* dst, size_t count, uint32_t threads) const override {
         const auto& s = archive_->h.shape;
         const unsigned workers = std::clamp<unsigned>(threads ? threads : 4u, 1u, 64u);
+        if (region) {
+            zxdec_internal::require(region->width > 0u && region->height > 0u &&
+                                    region->x < s.w && region->y < s.h &&
+                                    region->width <= s.w - region->x && region->height <= s.h - region->y,
+                                    ZXDEC_ERR_INVALID_ARGUMENT, "ZXRAW region out of bounds");
+        }
         if (!region || (region->x == 0 && region->y == 0 && region->width == s.w && region->height == s.h)) {
             const size_t expected = rw::sample_count(s.w, s.h, s.ch);
-            rw::need(count >= expected, "ZXRAW output buffer too small");
+            zxdec_internal::require(count >= expected, ZXDEC_ERR_BUFFER_TOO_SMALL, "ZXRAW output buffer too small");
             archive_->decode(dst, workers);
             return;
         }
@@ -56,11 +62,17 @@ public:
     }
 
     void read_preview_rgb8(uint32_t mode, uint8_t* dst, size_t dst_bytes, uint32_t threads) const override {
-        rw::need(mode == ZXDEC_RAW_PREVIEW_HALF || mode == ZXDEC_RAW_PREVIEW_MALVAR, "Invalid ZXRAW preview mode");
+        zxdec_internal::require(mode == ZXDEC_RAW_PREVIEW_HALF || mode == ZXDEC_RAW_PREVIEW_MALVAR,
+                                ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXRAW preview mode");
+        zxdec_internal::require(info_.has_preview != 0u, ZXDEC_ERR_UNSUPPORTED,
+                                "ZXRAW preview unavailable for this archive");
         const bool full = (mode == ZXDEC_RAW_PREVIEW_MALVAR);
         const auto g = rw::geometry(archive_->h.shape, profile_, full);
-        const size_t need_bytes = size_t(g.width()) * size_t(g.height()) * 3u;
-        rw::need(dst_bytes >= need_bytes, "ZXRAW preview buffer too small");
+        const size_t need_bytes = zxdec_internal::mul_checked(
+            zxdec_internal::mul_checked(g.width(), g.height(), "ZXRAW preview pixel count overflow"),
+            3u, "ZXRAW preview byte count overflow");
+        zxdec_internal::require(dst_bytes >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
+                                "ZXRAW preview buffer too small");
         const unsigned workers = std::clamp<unsigned>(threads ? threads : 4u, 1u, 64u);
         rw::decode_preview(*archive_, profile_, full, dst, workers);
     }

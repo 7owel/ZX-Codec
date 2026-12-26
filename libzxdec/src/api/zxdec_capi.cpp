@@ -783,6 +783,9 @@ zxdec_status zxdec_read_layer(const zxdec_reader* reader, uint32_t layer_index, 
             reader->zxil_v1->read_into(idx, zr_ptr, zxi::settings(&opt), dst, dst_bytes, row_stride, nullptr);
         } else {
             const uint32_t idx = (layer_index == ZXDEC_LAYER_PREVIEW) ? ZXIL_PREVIEW : layer_index;
+            zxil_layer l{};
+            if (zxil_get_layer(reader->zxil_v2, idx, &l) != 0)
+                throw StatusError(ZXDEC_ERR_NOT_FOUND, zxil_error());
             uint32_t lw = 0, lh = 0;
             if (zxil_level_size(reader->zxil_v2, idx, level, &lw, &lh) != 0)
                 throw StatusError(ZXDEC_ERR_NOT_FOUND, zxil_error());
@@ -790,6 +793,16 @@ zxdec_status zxdec_read_layer(const zxdec_reader* reader, uint32_t layer_index, 
             const uint32_t ry = region ? region->y : 0u;
             const uint32_t rw = region ? region->width : lw;
             const uint32_t rh = region ? region->height : lh;
+            require(rw > 0u && rh > 0u && rx < lw && ry < lh && rw <= lw - rx && rh <= lh - ry,
+                    ZXDEC_ERR_INVALID_ARGUMENT, "ZXIL region out of bounds");
+            const size_t bpp = size_t(l.channels) * (l.sample == ZXIL_U8 ? 1u : 2u);
+            const size_t tight_row = mul_checked(rw, bpp, "ZXIL row byte count overflow");
+            const size_t eff_stride = row_stride ? row_stride : tight_row;
+            require(eff_stride >= tight_row, ZXDEC_ERR_INVALID_ARGUMENT,
+                    "ZXIL row_stride smaller than tight row width");
+            const size_t need_bytes = mul_add_checked(size_t(rh) - 1u, eff_stride, tight_row,
+                                                      "ZXIL output size overflow");
+            require(dst_bytes >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL, "ZXIL output buffer too small");
             const int rc = zxil_crop_desktop(reader->zxil_v2, idx, level, rx, ry, rw, rh,
                                              dst, dst_bytes, row_stride, workers, nullptr, nullptr);
             if (rc != 0)

@@ -8,6 +8,7 @@
 #include "mov_decode.hpp"
 #include "decode_scratch.hpp"
 #include "frame_decode.hpp"
+#include "zxdec_internal.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -43,7 +44,7 @@ public:
     }
 
     zxv1::clip::Entry entry(uint64_t index) const {
-        zxv1::clip::require(index < count, "frame index out of range");
+        zxdec_internal::require(index < count, ZXDEC_ERR_INVALID_ARGUMENT, "frame index out of range");
         if (mov_) {
             const auto& table = *mov_->video;
             const auto chunk = table.chunks[index];
@@ -92,11 +93,14 @@ public:
     }
 
     void decode_frame(uint64_t index, void* raw, size_t capacity, uint32_t workers) const {
-        zxv1::clip::require(workers >= 1u && workers <= 32u, "plane_workers must be 1 through 32");
-        zxv1::clip::require(capacity >= meta.frame_bytes, "insufficient pixel capacity");
-        zxv1::clip::require(raw != nullptr, "missing pixel buffer");
-        zxv1::clip::require(meta.bits <= 8 || (reinterpret_cast<uintptr_t>(raw) % 2u) == 0u,
-                            "high-depth video output requires 2-byte alignment");
+        zxdec_internal::require(workers >= 1u && workers <= 32u, ZXDEC_ERR_INVALID_ARGUMENT,
+                                "plane_workers must be 1 through 32");
+        zxdec_internal::require(raw != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "missing pixel buffer");
+        zxdec_internal::require(capacity >= meta.frame_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
+                                "insufficient pixel capacity");
+        zxdec_internal::require(meta.bits <= 8 || (reinterpret_cast<uintptr_t>(raw) % 2u) == 0u,
+                                ZXDEC_ERR_INVALID_ARGUMENT,
+                                "high-depth video output requires 2-byte alignment");
         const auto pkt = packet(entry(index));
         std::span<uint8_t> output(static_cast<uint8_t*>(raw), static_cast<size_t>(meta.frame_bytes));
         if (meta.bits <= 8 || meta.planes.size() != 3 || !meta.planes[1].green_difference ||
