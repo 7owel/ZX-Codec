@@ -27,9 +27,9 @@ Third-Party Components Included in This Distribution:
    (b) Two-pass global largest-remainder FSE frequency normalization (encoder-side
        section stripped from libzxdec/third_party/zstd/zstd_read.c).
 
-2. LZ4 Library (decompressor-only subset, v1.9.2, BSD-2-Clause)
-   Copyright (c) 2011-2016, Yann Collet. All rights reserved.
-   Upstream: https://github.com/lz4/lz4/tree/v1.9.2/lib
+2. LZ4 Library (decompressor-only subset, v1.12.0, BSD-2-Clause)
+   Copyright (c) 2011-2020, Yann Collet. All rights reserved.
+   Upstream: https://github.com/lz4/lz4/tree/v1.12.0/lib
    Full license text and source copyright notice retained in
    libzxdec/third_party/lz4/LICENSE and libzxdec/third_party/lz4/LICENSE-source.
 
