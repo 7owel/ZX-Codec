@@ -17,3 +17,10 @@ reference/zxi_c99/vectors/** binary
 
 # Enforce LF line endings for shell scripts checked out on Linux/macOS CI
 *.sh text eol=lf
+
+# v2.1.0 Linguist & binary rules (appended cleanly to existing .gitattributes)
+libzxdec/third_party/** linguist-vendored
+libzxdec/tests/fixtures/** binary linguist-generated
+fuzz_repro_kit/corpus/** linguist-generated
+reference/zxi_c99/vectors/** linguist-generated
+docs/** linguist-documentation

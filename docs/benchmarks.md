@@ -1,266 +1,236 @@
-# ZX-Codec v2.0.0 Benchmarks and Methodology
+# ZX-Codec v2.1.0 Benchmarks and Methodology
 
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.**  
-All desktop multi-format and cold-storage tables below are recomputed directly from three-round raw trial arrays (P50 median) recorded on the codec-frozen v2.0.0 candidate build (`81785b1d`), and Section 5 high-load stress metrics (reporting P99 latency where noted) were recorded on candidate build (`2e0b6cfd`). Subsequent final release packaging updated only desktop installer/viewer UI, trilingual license notices, and packaging metadata without modifying core codec algorithms.
+Sections 1 through 3 report the **`v2.1.0` single-pass cleanroom exclusive benchmark** for the Apache-2.0 standalone multi-core decoder (`libzxdec 2.1.0`, `C11 ABI 1`, `simd_caps=0x3f`) and the `3.005 GB` industrial 3D CT evaluation against `Zarr 3.4.2` (`numcodecs.blosc 1.21.7.dev`, Blosc1). Section 4 preserves historical `v2.0.0 / v2.0.1` extended workloads (four-tier physical cold-disk storage, cloud NVIDIA A100 PyTorch DataLoader, and 19-camera Bayer DNG suites) clearly separated from the `v2.1.0` suite. Section 5 summarizes crash-safety fuzzing by target and high-load contention verification.
 
-> **10-Second Self-Contained Local Verification (Zero Large Downloads):** After `pip install zx-codec numpy`, run `python samples/benchmark_quick.py` ([source](../samples/benchmark_quick.py)) to measure byte sizes, encode/decode medians, pure-noise anti-expansion, `alpha == 0` hidden RGB integrity, and optional `--c99-bin` cross-implementation decode parity directly on your own CPU. For the full public C99 reference decoder fuzzing audit and 24-hour stress reproduction commands, see [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
-
----
-
-## 1. Desktop Test Environment and Cache Boundaries
-
-- **Host hardware:** AMD Ryzen 9 9950X3D (16 cores / 32 threads), 32 GB RAM (30.99 GiB usable), NVIDIA GeForce RTX 5080 (driver 621.47, CUDA 13.5), Windows 11.
-- **Idle-host telemetry:** Background CPU utilization measured `1.3%–2.0%` across the full multi-format suite (`0.6%–4.2%` across the four-tier storage matrix) with idle GPU.
-- **Physical storage drives tested (`1,024 MiB` unbuffered sequential probe, 3-round P50):**
-
-| Drive | Storage tier | Model | Raw seq read | Raw seq write |
-| :---: | :--- | :--- | ---: | ---: |
-| `C:` | PCIe 5.0 NVMe SSD | Lexar SSD ARES PRO 1TB | 8,420.5 MiB/s | 6,261.2 MiB/s |
-| `D:` | PCIe 4.0 NVMe SSD | CF700 1TB | 3,115.5 MiB/s | 2,810.5 MiB/s |
-| `F:` | PCIe 3.0 NVMe SSD | GLOWAY Basic2TNVMe-M.2/80 | 2,486.7 MiB/s | 2,042.5 MiB/s |
-| `G:` | SATA III 7200 RPM HDD | ST3000DM008-2DM166 | 110.9 MiB/s | 91.8 MiB/s |
-
-- **Strict cache boundary separation:**
-  - **Warm OS page cache (`warm_cache`):** Section 2 multi-format tables write and read real files on `D:` NVMe SSD without purging the Windows page cache (with in-memory buffer codecs explicitly noted in clinical/RAW suites).
-  - **Cold physical disk (`cold_disk`):** Section 3 four-tier matrix copies canonical files to a fresh path on each physical drive via Win32 `FILE_FLAG_NO_BUFFERING`, bypassing the Windows OS page cache before each timed read-plus-decode round. Encodes flush every written file inside the timed window with `FlushFileBuffers`.
-- **Verified hardware test platforms (aligned with the multi-backend architecture diagram):**
-  - **Windows desktop primary rig (AMD Ryzen 9 9950X3D + NVIDIA GeForce RTX 5080):** Multi-format public suite (Section 2), ComfyUI workflow export benchmarks (Section 2.6), four-tier physical storage cold-read matrix (Section 3), and high-load contention / UI endurance verification (Section 5).
-  - **Windows secondary AMD GPU rig (AMD Ryzen 7 9700X + AMD Radeon RX 9070 XT, Windows 11):** Verified installation flow, core 3D pipeline, and zero-residue uninstall on an early pre-seal installer candidate (`6241d5b0`).
-  - **Linux cloud NVIDIA A100 node (NVIDIA A100-SXM4-40GB + 12 vCPU Intel Xeon):** Real 10K Carina Nebula and 4K 10-bit *Cave Lion* PyTorch `ConvNeXt-Large` DataLoader benchmarks (Section 4).
-  - **Linux cloud NVIDIA Blackwell G4 node (NVIDIA RTX PRO 6000 Blackwell Server Edition + 48 vCPU AMD EPYC, CUDA 13.0, PyTorch `2.14.1+cu130`):** Full Linux `manylinux_2_28_x86_64` wheel test suite (`75/75` passed), runtime AVX-512/AVX2 SIMD dispatch check, and CUDA pinned async host-to-device transfer verification.
-  - **Additional PyTorch device adapters (ROCm, Intel XPU, Apple MPS, Ascend, Hygon, Moore Threads, Cambricon, Enflame):** Shipped as unit-tested device-dispatch interfaces in the Python SDK and not yet benchmarked on physical hardware.
+> **Self-Contained Local Verification:** Build Apache-2.0 `libzxdec` from source via CMake and run `./build/zxdec-bench --threads 16 --iters 5 --verify-sha256 --dir libzxdec/tests/fixtures` (or benchmark the public `1.912 GB` `ZX-Codec-Battery-CT-Full.z3` sample directly via `./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 /path/to/ZX-Codec-Battery-CT-Full.z3`). For quick local Python round-trip checks without large downloads, install `pip install zx-codec numpy` and run [`python samples/benchmark_quick.py`](../samples/benchmark_quick.py) to measure sizes, medians, pure-noise anti-expansion, `alpha == 0` hidden RGB preservation, and optional `--c99-bin` cross-implementation decode parity. For the public C99 reference decoder fuzzing audit and reproduction commands, see [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
 
 ---
 
-## 2. Multi-Format Public Suite (Warm OS Page Cache, 3-Round P50)
+## 1. `v2.1.0` Test Environment, Tool Versions, and Timing Boundaries
 
-### 2.1 16K & 8K 32-Bit Float HDRI (`autoshop_01_16k` & `studio_small_09_8k`, 32T)
+### 1.1 Hardware, OS, and Units Convention
 
-| Dataset / Format | Stored size (MB) | Space saved | Ratio | Encode P50 (ms) | Decode P50 (ms) | Effective decode (MiB/s) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **16K · ZXF Compact** | **288.38** | **82.1%** | **5.59×** | **1,166.8** | **84.7** | **18,134.6** |
-| **16K · ZXF Fast** | **312.94** | **80.6%** | **5.15×** | **259.9** | **93.7** | **16,385.0** |
-| 16K · OpenEXR PIZ | 306.23 | 81.0% | 5.26× | 313.2 | 239.7 | 6,407.8 |
-| 16K · OpenEXR ZIP | 344.52 | 78.6% | 4.67× | 403.5 | 205.9 | 7,458.4 |
-| 16K · OpenEXR ZIPS | 356.21 | 77.9% | 4.52× | 473.2 | 255.0 | 6,023.6 |
-| 16K · OpenEXR HTJ2K256 | 985.23 | 38.8% | 1.63× | 984.9 | 1,027.2 | 1,495.3 |
-| 16K · OpenEXR RLE | 1,610.74 | 0.0% | 1.00× | 490.1 | 375.0 | 4,095.5 |
-| 16K · OpenEXR NONE | 1,610.74 | 0.0% | 1.00× | 434.4 | 559.4 | 2,746.0 |
-| **8K · ZXF Compact** | **66.79** | **83.4%** | **6.03×** | **300.1** | **22.9** | **16,748.2** |
-| **8K · ZXF Fast** | **74.06** | **81.6%** | **5.44×** | **69.9** | **24.1** | **15,923.8** |
-| 8K · OpenEXR PIZ | 69.76 | 82.7% | 5.77× | 86.2 | 55.9 | 6,868.5 |
-| 8K · OpenEXR ZIP | 86.68 | 78.5% | 4.65× | 99.6 | 48.7 | 7,886.6 |
+- **Primary desktop host:** AMD Ryzen 9 9950X3D (16 physical cores / 32 logical threads, benchmarked at `1T` and `16T`), 32 GB RAM (`30.99 GiB` usable), Windows 11 (`10.0.26300`), warm OS page cache.
+- **Idle-host telemetry:** Pre/post-run host CPU utilization measured `1.7%–3.2%` (`96.8%–98.3%` idle) with idle GPU.
+- **Aggregation and bit-exact verification:** Every `v2.1.0` benchmark reports the **3-round P50 median**, with **per-round FIPS 180-4 SHA-256 verification** executed outside the timed window (except FFmpeg CLI `-f null -`, where full rawvideo SHA-256 parity is verified once separately).
+- **Units convention:**
+  - Raw pixel/voxel inputs and stored archive sizes use **decimal `MB` / `GB`** (`1 MB = 10^6 B`, `1 GB = 10^9 B`).
+  - Decode throughput uses **binary `MiB/s`** (`1 MiB = 2^20 B`) computed over decoded raw output bytes.
+  - Process peak working set (`GetProcessMemoryInfo`) and portable Offline Exporter package/binary sizes use **binary `MiB`**.
+- **Standalone pure-decoder tree & platform scope:**
+  - `libzxdec/` ships as a self-contained **`197`-file / `3.70 MB`** Apache-2.0 source tree: **`152`** first-party files (`21,995` lines), **`36`** vendored decode-only third-party files (`SIMDe` 24, `Zstd` 6, `LZ4` 4, `libdeflate`/PCLMUL 2, all attributed in `NOTICE`), and **`9`** test fixtures and manifests. It exports **`44`** frozen C11 ABI symbols with zero encoder symbols, zero static Windows PE TLS directories, and zero network imports.
+  - **ARM64 NEON status:** Runtime AVX2, AVX-512, PCLMUL, and ARM64 NEON dispatch are built into the `libzxdec` source tree. Current macOS ARM64 CI targets `reference/zxi_c99` (the C99 scalar reference decoder), and dedicated multi-core `libzxdec` ARM64 hardware verification is scheduled for a follow-up release. No ARM throughput or CI-verified NEON performance claims are made in this document.
+  - **Offline Exporter size distinction (`R_exit`):** Portable Windows download archive is **`2.36 MiB`** (unpacked executable **`4.56 MiB`**), and portable Linux download archive is **`2.37 MiB`** (unpacked executable **`4.96 MiB`**).
 
-### 2.2 4K 16-Bit Straight-Alpha Video (`Liquid_Glass_4K30_30f_Alpha16`, 30 frames video-only, `1,990.66 MB` raw)
+### 1.2 Locked Tool Versions (`v2.1.0` Cleanroom Suite)
 
-| Format | Stored size (MB) | Ratio | Encode P50 (ms) | Decode P50 (ms) | Bit-exact | `alpha == 0` RGB exact | Notes |
-| :--- | ---: | ---: | ---: | ---: | :---: | :---: | :--- |
-| **ZXV1 Native Lossless** | **261.74** | **7.61×** | **424.2** | **334.2** | Yes | 100.0% | Pure mathematical lossless |
-| **ZXV1 MOV Lossless** | **261.74** | **7.61×** | **397.8** | **335.5** | Yes | 100.0% | Zero-copy MOV rewrap for Resolve |
-| FFV1 v3 MKV Lossless | 228.62 | 8.71× | 1,405.8 | 2,049.6 | Yes | 100.0% | Pure mathematical lossless |
-| 16-bit PNG Sequence | 448.94 | 4.43× | 1,033.4 | 1,106.2 | Yes | 100.0% | Pure mathematical lossless |
-| Uncompressed NUT Raw | 1,990.66 | 1.00× | 696.7 | 780.1 | Yes | 100.0% | Uncompressed baseline |
-| Apple ProRes 4444 MOV | 151.11 | 13.17× | 1,762.1 | 935.8 | — | — | Visually lossless editing reference |
+| Tool / Library | Exact Version / Build Notes |
+| :--- | :--- |
+| **`libzxdec` (`zxdec-bench`)** | `libzxdec 2.1.0`, `C11 ABI 1`, `simd_caps=0x3f`, `default_threads=16` |
+| **OpenEXR** | `OpenEXR 3.5.5` (Python `3.12.13`, `numpy 2.5.5`) |
+| **FFmpeg** | `FFmpeg 9.1` (Windows full build, `ffv1` v3, 16 slices, 16 threads) |
+| **JPEG XL (`libjxl`)** | `libjxl 0.13.0` (`imagecodecs 2026.11.11` in-memory + `djxl 0.13.0` CLI) |
+| **Zarr 3 + Blosc** | `zarr 3.4.2` + `numcodecs.blosc 1.21.7.dev` (**Blosc1 C library**, `use_threads=False`, Zarr pool locked to `16` workers). **`blosc2` Python package is not installed and is not claimed.** |
 
-### 2.3 5-Layer 4K Display P3 (`331.78 MB` raw), 4K RGBA16 (`66.36 MB`), and 10K RGB8 (`173.73 MB`)
+### 1.3 Explicit Timing Boundary Disclosures
 
-| Dataset / Format | Stored size (MB) | Ratio | Encode P50 (ms) | Decode P50 (ms) | Effective decode (MiB/s) |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| **5-Layer P3 · ZXIL Compact (32T)** | **21.07** | **15.74×** | **173.1** | **44.3** | **7,145.2** |
-| **5-Layer P3 · ZXIL Fast (32T)** | **23.67** | **14.01×** | **90.3** | **42.9** | **7,369.0** |
-| 5-Layer P3 · TIFF Zstd L3 (5-page) | 62.12 | 5.34× | 99.7 | 109.0 | 2,901.8 |
-| 5-Layer P3 · PNG 16-bit (5 files) | 32.56 | 10.19× | 3,274.6 | 385.8 | 820.0 |
-| **4K RGBA16 · ZXI Fast (32T)** | **29.99** | **2.21×** | **30.9** | **14.0** | **4,522.6** |
-| **4K RGBA16 · ZXI Compact (32T)** | **28.20** | **2.35×** | **239.1** | **25.0** | **2,534.7** |
-| 4K RGBA16 · TIFF Uncompressed | 66.36 | 1.00× | 35.6 | 12.3 | 5,145.4 |
-| 4K RGBA16 · TIFF Zstd L3 | 44.95 | 1.48× | 37.4 | 30.2 | 2,094.5 |
-| 4K RGBA16 · libjxl Lossless e7 | 23.96 | 2.77× | 1,278.3 | 85.3 | 741.5 |
-| **10K RGB8 · ZXI Fast (32T)** | **50.02** | **3.47×** | **155.1** | **32.8** | **5,053.5** |
-| 10K RGB8 · TIFF Uncompressed | 173.73 | 1.00× | 109.2 | 32.4 | 5,117.0 |
-| 10K RGB8 · TIFF Zstd L3 | 113.31 | 1.53× | 71.0 | 65.1 | 2,543.9 |
-| 10K RGB8 · libjxl Lossless e1 | 58.05 | 2.99× | 166.0 | 93.2 | 1,777.0 |
-| 10K RGB8 · libjxl Lossless e7 | 41.31 | 4.21× | 2,251.3 | 343.5 | 482.4 |
+Different tools expose different I/O and allocation boundaries. Cross-tool rows in Section 2 and Section 3 therefore keep their exact boundaries labeled inline:
 
-### 2.4 19 Multi-Brand Camera Bayer DNGs (`832.32 MB` original DNGs / `1,247.3 MiB` raw sensor)
+| Tool / Harness | Timed Window Scope | Key Boundary Implications |
+| :--- | :--- | :--- |
+| **`libzxdec` (`zxdec-bench`)** | Opens the file handle once and reuses a preallocated output buffer under warm OS page cache | Measures steady-state core multi-core decode throughput without per-round allocation overhead |
+| **OpenEXR 3.5.5 (Python binding)** | Opens the file fresh and allocates fresh NumPy buffers on every timed round | On `16K` (`1.61 GB` output buffer), first-touch page-fault allocation overhead accounts for a meaningful share of the `79 ms` gap vs `OpenEXR ZIP` |
+| **FFmpeg 9.1 FFV1 (CLI)** | Full CLI invocation decoding Matroska to `-f null -` | Includes process startup and MKV demuxing, with full lossless rawvideo SHA-256 verified separately once |
+| **`libjxl 0.13.0` (in-memory vs `djxl` CLI)** | `imagecodecs` decodes in memory with fresh array allocation, while `djxl` CLI writes PPM to disk | Both in-memory and CLI timings are reported side by side |
+| **3D CT `.z3` vs `Zarr 3` (Section 3)** | Separately measures **Disk-to-Disk E2E Write** (reading raw volume from warm disk + writing archive), **RAM-to-Zarr Write** (excluding raw disk read), **Fresh-Open Alloc Read** (new handle + new array per round), and **Hot-Handle Read** (reused handle, preallocated buffer for full-volume reads) | Prevents conflating handle-reuse timings with fresh-allocation timings and keeps Zarr advantages visible |
 
-*Suite composition: 10 original captures plus 9 public multi-brand camera DNGs from [raw.pixls.us](https://raw.pixls.us/) covering Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and Blackmagic (BMPCC).*
+---
 
-| Format | I/O Scope | Stored size (MB) | Saved vs orig DNG | Encode P50 (ms) | Decode P50 (ms) | Notes |
-| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| Original DNG Baseline | Baseline | 832.32 | 0.0% | — | — | 5 uncompressed + 14 pre-compressed DNGs |
-| **ZXRAW Compact Auto** | Warm disk | **474.03** | **43.0%** | **10,042.5** | **2,030.7** | 19/19 sensor exact, 5/19 uncomp DNG SHA-256 exact, 14/19 pre-comp strip previews |
-| **ZXRAW Fast Auto** | Warm disk | **591.56** | **28.9%** | **1,890.9** | **1,109.1** | 19/19 sensor exact, 5/19 uncomp DNG exact, Python `read_raw` `241.0 ms` (`5,174.8 MiB/s`) |
-| **ZXRAW Compact ExactNoExpand** | Warm disk | **695.35** | **16.5%** | **10,571.2** | **576.5** | 19/19 full-file DNG SHA-256 exact (5/19 uncompressed re-encoded, 14/19 pre-comp container bytes retained verbatim via `originalRetained=true`, 0% expansion) |
-| libjxl e7 (4-plane sensor) | In-memory | 477.58 | 42.6% | 33,812.4 | 2,751.7 | Sensor pixels only (no DNG tags) |
-| libjxl e7 (1-plane sensor) | In-memory | 571.75 | 31.3% | 18,591.2 | 1,510.1 | Sensor pixels only (no DNG tags) |
-| TIFF Zstd Sensor | Warm disk | 795.77 | 4.4% | 960.1 | 572.6 | Sensor pixels only (no DNG tags) |
+## 2. `v2.1.0` `libzxdec` All-6-Format Native Benchmarks (Ryzen 9 9950X3D, Warm OS Cache, 3-Round P50)
 
-*Dual-mode container note: Default compression mode (`ZXRAW Compact` / `Fast`) re-encodes sensor planes for **19/19 bit-exact Bayer sensor pixels** and restores byte-exact original containers on the **5/19 uncompressed source DNGs** (including the bundled Leica SL2 sample), while stripping embedded camera previews and rebuilding a compact single RAW IFD on the 14/19 pre-compressed source DNGs. Separately, `ExactNoExpand` archival mode (`--compact --preserve-exact-container --no-expand` in the offline benchmark CLI) achieves **19/19 full-file original DNG SHA-256 parity by retaining the 14/19 pre-compressed source container bytes verbatim (`originalRetained=true`, not via re-encoded byte-exact compression)** without writing an expanded copy, and standalone `zxraw.exe` is not currently included in the 7 public base release assets. In `v2.0.1`, `ZXRAW Compact Auto` remains byte-identical at `474.03 MB` (encode P50 `7,981.0 ms`, decode `2,009.2 ms`), while `ZXRAW Fast Auto` updates to `672.91 MB` (`-19.15%` vs original DNG, encode `3,866.5 ms`, decode `1,478.6 ms`, Python `read_raw` `318.9 ms` / `3,911.5 MiB/s`, still `19/19` bit-exact sensor pixels and `5/19` uncompressed DNG SHA-256 parity).*
+### 2.1 Multi-Channel Float HDR (`.zxf` Unified Single-Stream `layout=1` vs OpenEXR 3.5.5)
 
-### 2.5 4-Volume Clinical 3D CT & MRI Aggregate (3,693 Slices, `2,149.16 MB` Raw 16-Bit Voxels, No DICOM Headers)
+All four HDR datasets were encoded under the `v2.1.0` unified single-stream profile (`layout=1`, zero isolated single-byte Zstd blocks) and verified bit-exact per round.
 
-| Format | I/O Scope | 4-Vol size (MB) | Space saved | Ratio | Encode sum (ms) | Decode sum (ms) | Effective decode (MiB/s) |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **ZXV3D B48 Public** | Warm disk | **520.39** | **75.8%** | **4.13×** | **856.2** | **557.5** | **3,676.2** |
-| **ZXV3D B64 Public** | Warm disk | **508.63** | **76.3%** | **4.23×** | **857.7** | **562.8** | **3,641.7** |
-| JPEG-LS 16-bit (per slice) | In-memory | 493.01 | 77.1% | 4.36× | 936.2 | 1,061.8 | 1,930.3 |
-| libjxl e3 (per slice) | In-memory | 539.85 | 74.9% | 3.98× | 7,103.8 | 3,672.9 | 558.0 |
-| Zarr3 Zstd (`32×128×128`) | Warm disk | 637.61 | 70.3% | 3.37× | 2,041.3 | 1,031.7 | 1,986.7 |
-| JPEG 2000 (per slice) | In-memory | 706.91 | 67.1% | 3.04× | 6,624.6 | 6,073.4 | 337.5 |
-| NIfTI `.nii.gz` | Warm disk | 717.93 | 66.6% | 2.99× | 20,916.6 | 4,542.3 | 451.2 |
-| TIFF Zstd3 Multi-Page | Warm disk | 775.82 | 63.9% | 2.77× | 1,617.8 | 991.5 | 2,067.2 |
-| HTJ2K 16-bit (per slice) | In-memory | 826.08 | 61.6% | 2.60× | 952.4 | 1,051.1 | 1,950.0 |
+| Dataset & Format (16T unless noted) | Raw Size | Stored Size (Ratio) | 16T Encode P50 | Decode 1T P50 | Decode 16T P50 (Scale) | Decode 16T (MiB/s) |
+| :--- | ---: | :--- | ---: | ---: | ---: | ---: |
+| **16K 3ch FP32 (`16384x8192`) · ZXF Fast** | `1,610.61 MB` | **287.49 MB** (`5.60x`) | `5,055.20 ms` (CLI) | `812.22 ms` (`1,891`) | **88.56 ms** (`9.17x`) | **17,344** |
+| **16K 3ch FP32 · ZXF Compact** | `1,610.61 MB` | **283.53 MB** (`5.68x`) | `6,911.09 ms` (CLI) | `785.63 ms` (`1,955`) | **97.89 ms** (`8.03x`) | **15,690** |
+| 16K 3ch FP32 · OpenEXR 3.5.5 ZIP* | `1,610.61 MB` | `344.52 MB` (`4.67x`) | `556.14 ms` (in-mem) | — | `167.33 ms` | `9,179` |
+| 16K 3ch FP32 · OpenEXR 3.5.5 PIZ* | `1,610.61 MB` | `306.23 MB` (`5.26x`) | `381.75 ms` (in-mem) | — | `221.51 ms` | `6,934` |
+| 16K 3ch FP32 · OpenEXR 3.5.5 HTJ2K256* | `1,610.61 MB` | `985.23 MB` (`1.63x`) | `1,044.10 ms` (in-mem) | — | `586.45 ms` | `2,619` |
+| **4K 19ch (`10xFP16 + 9xFP32`) · ZXF Fast** | `464.49 MB` | **176.48 MB** (`2.63x`) | — | `178.77 ms` (`2,478`) | **25.10 ms** (`7.12x`) | **17,645** |
+| **4K 19ch (`10xFP16 + 9xFP32`) · ZXF Compact** | `464.49 MB` | **164.80 MB** (`2.82x`) | — | `172.68 ms` (`2,565`) | **25.77 ms** (`6.70x`) | **17,190** |
+| 4K 19ch · OpenEXR 3.5.5 ZIP* | `464.49 MB` | `246.75 MB` (`1.88x`) | — | — | `80.28 ms` | `5,518` |
+| 4K 19ch · OpenEXR 3.5.5 PIZ* | `464.49 MB` | `242.14 MB` (`1.92x`) | — | — | `117.08 ms` | `3,784` |
+| 4K 19ch · OpenEXR 3.5.5 HTJ2K256* | `464.49 MB` | `176.46 MB` (`2.63x`) | — | — | `186.01 ms` | `2,381` |
+| **8K 3ch FP32 (`8192x4096`) · ZXF Fast** | `402.65 MB` | **66.85 MB** (`6.02x`) | — | `211.01 ms` (`1,820`) | **22.38 ms** (`9.43x`) | **17,162** |
+| **8K 3ch FP32 · ZXF Compact** | `402.65 MB` | **64.22 MB** (`6.27x`) | — | `195.05 ms` (`1,969`) | **23.49 ms** (`8.30x`) | **16,349** |
+| 8K 3ch FP32 · OpenEXR 3.5.5 ZIP* | `402.65 MB` | `86.68 MB` (`4.65x`) | — | — | `36.44 ms` | `10,539` |
+| 8K 3ch FP32 · OpenEXR 3.5.5 PIZ* | `402.65 MB` | `69.76 MB` (`5.77x`) | — | — | `54.15 ms` | `7,091` |
+| 8K 3ch FP32 · OpenEXR 3.5.5 HTJ2K256* | `402.65 MB` | `239.40 MB` (`1.68x`) | — | — | `164.29 ms` | `2,337` |
+| **4K 14ch *Lone Monk* (`9xFP16 + 5xFP32`) · ZXF Fast** | `315.19 MB` | **166.80 MB** (`1.89x`) | `1,804.39 ms` (CLI) | `171.42 ms` (`1,753`) | **21.66 ms** (`7.92x`) | **13,881** |
+| **4K 14ch *Lone Monk* · ZXF Compact** | `315.19 MB` | **160.21 MB** (`1.97x`) | `2,042.25 ms` (CLI) | `135.36 ms` (`2,221`) | **19.85 ms** (`6.82x`) | **15,140** |
+| 4K 14ch *Lone Monk* · OpenEXR 3.5.5 ZIP* | `315.19 MB` | `203.83 MB` (`1.55x`) | `177.92 ms` (in-mem) | — | `51.23 ms` | `5,868` |
+| 4K 14ch *Lone Monk* · OpenEXR 3.5.5 PIZ* | `315.19 MB` | `202.45 MB` (`1.56x`) | `176.32 ms` (in-mem) | — | `76.33 ms` | `3,938` |
+| 4K 14ch *Lone Monk* · OpenEXR 3.5.5 HTJ2K256* | `315.19 MB` | `168.90 MB` (`1.87x`) | `216.24 ms` (in-mem) | — | `138.01 ms` | `2,178` |
 
-*Note: `B48` and `B64` denote `48³` and `64³` 3D tile dimensions.*
+*HDR encode trade-off & legacy compatibility note:* `.zxf` CLI encode (which includes reading the source EXR from disk, encoding, and writing `.zxf`) is substantially slower than OpenEXR in-memory PIZ/ZIP encode (`5,055.20 ms` vs `381.75 ms` on 16K), making `.zxf` best suited to write-once, read-many HDRI and multi-AOV production libraries. `libzxdec` implements the `v2.1.0` unified single-stream profile and returns `ZXDEC_ERR_UNSUPPORTED` on older `v2.0.x` `.zxf` layouts (historical `v2.0.x` archives remain permanently readable via the free offline Exporter).
 
-### 2.6 ComfyUI Workflow Export Benchmarks (RTX 5080, Windows 11)
+### 2.2 4K 16-Bit Straight-Alpha Video (`.zxv1` vs FFmpeg 9.1 FFV1 v3)
 
-Measured on the Windows desktop rig (AMD Ryzen 9 9950X3D + NVIDIA GeForce RTX 5080, 1 warmup plus 3 timed rounds P50) comparing `ComfyUI-ZX-Codec` output nodes against 16-bit PNG sequence export and default `SaveAnimatedWEBP` lossless export:
+Pixel format: `3840x2160` RGBA16 (`gbrap16le`, `8 B/px`, straight alpha preserving hidden RGB beneath `alpha == 0`).
 
-| Workflow / Model Output | ZX Node & Output Format | Baseline Compared | Measured Speedup | Verified Scope Notes |
-| :--- | :--- | :--- | ---: | :--- |
-| **SeedVR2 3B Int8** (`1080p × 17` frames) | `ZXSaveImage` (`.zxi`, `0.548 s`) / `ZXSaveResolveVideo` (`.mov`, `0.757 s`) | 16-bit PNG sequence (`30.638 s`) | **40.5×–56.0×** (`40.46×` / `55.95×`) | Full 16-bit (`uint16`, 0–65535) bit-exact round-trip, `0.0 MiB` VRAM delta |
-| **Wan 2.1 Alpha 14B** (`33` frames RGBA, vs PNG16) | `ZXSaveResolveVideo` (16-bit straight-alpha `.mov`, `0.287 s`) | 16-bit PNG sequence (`9.889 s`) | **34.5×** (`34.46×`) | `0.0 MiB` VRAM delta, bit-exact 16-bit straight-alpha (`max_abs_err = 0`) |
-| **Wan 2.1 Alpha 14B** (`33` frames RGBA, vs animated WebP) | `ZXSaveResolveVideo` (16-bit straight-alpha `.mov`, `0.287 s`) | `SaveAnimatedWEBP` lossless (`6.596 s`, Pillow default) | **23.0×** (`22.98×`) | Avoids Pillow default WebP clearing RGB under `alpha == 0`, `0.0 MiB` VRAM delta |
+| Clip & Format | Raw Size | Stored Size (Ratio) | 16T CLI Encode | Decode 1T P50 | Decode 16T P50 (Scale) | 16T Throughput | Notes |
+| :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- |
+| **120-Frame Master · `libzxdec` ZXV1** | `7,962.62 MB` | **1,054.51 MB** (`7.55x`) | `1,450.0 ms` (`82.76 fps`) | `4,092.72 ms` (`29.32 fps`) | **509.38 ms** (`8.03x`) | **235.58 fps** (`14,908 MiB/s`) | All **`526,625,052`** non-zero RGB pixels beneath `alpha == 0` verified bit-exact |
+| **30-Frame Clip · `libzxdec` ZXV1** | `1,990.66 MB` | **261.74 MB** (`7.61x`) | — | `1,032.68 ms` (`29.05 fps`) | **147.88 ms** (`6.98x`) | **202.87 fps** (`12,838 MiB/s`) | Core decode (reused handle and buffer) |
+| 30-Frame Clip · FFmpeg 9.1 FFV1 v3* | `1,990.66 MB` | `228.62 MB` (`8.71x`) | — | — | `1,654.50 ms` | `18.13 fps` (`1,147 MiB/s`) | CLI (`-f null -`, includes spawn + MKV demux). **FFV1 is 12.7% smaller.** |
 
-*Node precision & access-mode note: Both `ZXSaveImage` (16-bit `uint16` `.zxi` sequences) and `ZXSaveResolveVideo` (default `straight_16_rgba` profile encoding 16-bit `gbrap16le` / `gbrp16le` directly via `zxcodec.write_video` with pure-Python `.mov` wrapping, alongside `straight_8_rgba` and 10-bit `lossless_intermediate`) preserve RGB beneath `alpha == 0` with no external CLI binary required. The `34.5×–56.0×` speedup against 16-bit PNG sequences reflects end-to-end **multi-core batched / single-container video export vs per-file 16-bit PNG writes** (container layout and write access-mode difference alongside codec throughput), rather than a pure single-frame compression-algorithm ratio.*
+### 2.3 5-Layer 4K 16-Bit Display P3 (`.zxil`)
+
+Dataset: `3840x2160 x 5 layers x 4 channels uint16` (`331.78 MB` raw, `496 B` Display P3 ICC profile, public whitelist modes only, 0 private modes).
+
+| Operation / Mode | Stored Size (Ratio) | 16T Encode P50 | Decode 1T P50 | Decode 16T P50 (Scale) | 16T Throughput |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| **Full 5-Layer Decode (Compact benchmark file)** | **36.09 MB** (`9.19x`) | `294.56 ms` (Fast: `129.32 ms` / `37.46 MB`) | `194.13 ms` (`1,630 MiB/s`) | **35.19 ms** (`5.52x`) | **8,993 MiB/s** |
+| **`512x512` ROI · Layer 0 (dense, `2.00 MiB`)** | Same `36.09 MB` file | — | `3.39 ms` (`589 MiB/s`) | **1.53 ms** (`2.22x`) | **1,311 MiB/s** |
+| **`512x512` ROI · Layer 2 (sparse, `2.00 MiB`)** | Same `36.09 MB` file | — | **0.0625 ms** (QPC) | `0.240 ms` | Thread-pool dispatch exceeds sparse decode time |
+
+### 2.4 Camera Bayer RAW (`.zxraw`)
+
+| Camera Sensor & Tier | Raw Sensor Size | Stored Size (Ratio vs Sensor) | 16T Encode P50 | Decode 1T P50 | Decode 16T P50 (Scale) | 16T Throughput |
+| :--- | ---: | :--- | ---: | ---: | ---: | ---: |
+| **Sigma fp L 61MP · Fast** | `120.99 MB` (`120,992,768 B`) | **72.17 MB** (`1.68x`) | `315.93 ms` | `78.32 ms` (`1,473`) | **15.68 ms** (`4.99x`) | **7,358 MiB/s** |
+| **Sigma fp L 61MP · Compact** | `120.99 MB` (`120,992,768 B`) | **60.37 MB** (`2.00x`) | `640.94 ms` | `1,112.12 ms` (`104`) | **92.51 ms** (`12.02x`) | **1,247 MiB/s** |
+| **Leica SL2 47MP · Fast** | `94.89 MB` (`94,887,936 B`) | **66.88 MB** (`1.42x`) | `271.52 ms` | `69.30 ms` (`1,306`) | **13.21 ms** (`5.25x`) | **6,851 MiB/s** |
+| **Leica SL2 47MP · Compact** | `94.89 MB` (`94,887,936 B`) | **52.09 MB** (`1.82x`) | `524.92 ms` | `927.58 ms` (`98`) | **78.35 ms** (`11.84x`) | **1,155 MiB/s** |
+
+### 2.5 Single-Layer Stills (`.zxi` vs `libjxl 0.13.0` & `R_ref` C99 Scalar) and Known 47MP Regression
+
+| Image & Format | Raw Size | Stored Size (Ratio) | 16T Encode P50 | Decode 1T P50 | Decode 16T P50 (Scale) | Notes |
+| :--- | ---: | :--- | ---: | ---: | ---: | :--- |
+| **10K Carina Nebula RGB8 · ZXI Fast** | `173.73 MB` | **50.02 MB** (`3.47x`) | `84.75 ms` | `387.21 ms` (`428`) | **86.98 ms** (`4.45x`, `1,905 MiB/s`) | `R_ref` C99 scalar 1T: `1,486.45 ms` (`111 MiB/s`) |
+| **10K Carina Nebula RGB8 · ZXI Compact** | `173.73 MB` | **48.77 MB** (`3.56x`) | `694.62 ms` | `907.77 ms` (`183`) | **173.12 ms** (`5.24x`, `957 MiB/s`) | — |
+| 10K Carina Nebula · `libjxl 0.13.0` e1 | `173.73 MB` | `58.05 MB` (`2.99x`) | — | — | `110.05 ms` in-mem (`1,505 MiB/s`) | `djxl` CLI to PPM (16T): `271.18 ms` |
+| 10K Carina Nebula · `libjxl 0.13.0` e7 | `173.73 MB` | **41.31 MB** (`4.21x`) | — | — | `461.32 ms` in-mem (`359 MiB/s`) | **8.71 MB smaller than ZXI Fast.** `djxl` CLI (16T): `590.36 ms` |
+| **47MP Leica SL2 RGB16 · ZXI Fast*** | `282.63 MB` | `199.42 MB` (`1.42x`) | `103.54 ms` | **`495.69 ms`** (`544`) | `272.74 ms` (**`1.82x`**, `988 MiB/s`) | **Known anomaly:** slower than `R_ref` 1T (`317.92 ms`, `848 MiB/s`) + low 16T scaling |
+| **47MP Leica SL2 RGB16 · ZXI Compact** | `282.63 MB` | `186.93 MB` (`1.51x`) | `641.11 ms` | `1,469.10 ms` (`183`) | `286.30 ms` (`5.13x`, `941 MiB/s`) | Normal 16T scaling |
+
+*Known 47MP 16-bit Fast regression:* On `Leica_SL2_47MP_RGB16` Fast tier, `libzxdec` 1T (`495.69 ms`) is slower than our own C99 scalar reference decoder `R_ref` (`317.92 ms`, `0.64x`), and 16T scales only `1.82x` to `272.74 ms` (`1.17x` vs `R_ref` 1T). The bottleneck is per-tile dispatch and intermediate planar/interleave buffer staging in the 16-bit Fast path (by contrast, Compact scales `5.13x` on the same 47MP image) and is tracked as an open optimization target.
+
+### 2.6 Public 4K Sample Pack vs Benchmark Dual-Track Accounting (`ZX-Codec-4K-Pro-Samples.zip`)
+
+Two files inside the optional `1.43 GB` public sample pack (`ZX-Codec-4K-Pro-Samples.zip`) intentionally differ in file size from the standalone benchmark files in Section 2 while decoding bit-identically:
+
+1. **`04_The_Lone_Monk_14ch.zxf`**: The member inside `ZX-Codec-4K-Pro-Samples.zip` is **`162.99 MB`** (`162,989,873 B`), encoded with anchor-free unified single-stream (`layout=1`) for maximum public-profile simplicity, compared with **`160.21 MB`** for the default anchored Compact benchmark file in Section 2.1. Decoded floating-point pixels are bit-identical.
+2. **`03_Carina_5_Layers_P3.zxil`**: The member inside `ZX-Codec-4K-Pro-Samples.zip` is **`76.08 MB`** (`76,076,440 B`), consisting of **`36.08 MB`** (`36,083,468 B`) of 5-layer payload, **`39.99 MB`** (`39,986,410 B`) of full-resolution 16-bit Composite preview page plus 4-level pyramid for instant viewer browsing, and `6,562 B` of container directory and metadata. By contrast, **`36.09 MB`** (`36,088,943 B`) in Section 2.3 is the standalone 5-layer benchmark file without an embedded Composite preview page.
+
+---
+
+## 3. `v2.1.0` 3.005 GB Industrial 3D CT (`.z3` vs `Zarr 3.4.2` Sharding `Blosc1`)
+
+- **Dataset:** Public industrial lithium-battery CT `Li_Fe_S2` (Zenodo `17010124`, CC BY 4.0), `1,152 x 1,142 x 1,142 uint16` (`3,004.79 MB` / `3.005 GB` raw voxels across `1,152` source TIFFs totaling `3.01 GB`).
+- **Zarr 3 stack:** `zarr 3.4.2` + `numcodecs.blosc 1.21.7.dev` (**Blosc1 C library**, `blosc2` Python package not installed and not claimed, Zarr worker pool locked to `16`). Unsharded store uses `[32, 128, 128]` chunks (`2,916` chunk files + metadata = `2,917` files).
+- **Direct open-source decode reproduction:** Download `ZX-Codec-Battery-CT-Full.z3` (`1.912 GB`) from GitHub Releases and run:
+
+```bash
+cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 /path/to/ZX-Codec-Battery-CT-Full.z3
+```
+
+### 3.1 Full-Volume Write, Decode, Orthogonal Slicing, and `16 x 96^3` ROI Matrix (16T, 3-Round P50)
+
+| Config (`16T`, `3,004.79 MB` raw) | Files | Size (Ratio) | E2E Disk Write (RAM-to-Zarr / Peak RAM) | Full Read Fresh / Hot | Fresh Slices XY / XZ / YZ | Hot Slices XY / XZ / YZ | Hot `16x96^3` ROI (Cold) |
+| :--- | ---: | :--- | :--- | ---: | :--- | :--- | ---: |
+| **ZXV3D B48 (`.z3`)** | **1** | **1.912 GB** (`1.57x`) | **1,683.0 ms** (N/A / **23.81 MiB**) | `1,097.2` / **796.6 ms** | **4.0 / 36.7 / 41.9 ms** | **2.18 / 30.10 / 32.34 ms** | **26.61 ms** (`601.3 p/s`) / Cold `50.10 ms` (`319.4 p/s`) |
+| **ZXV3D B64 (`.z3`)** | **1** | **1.894 GB** (`1.59x`) | **1,738.8 ms** (N/A / **27.22 MiB**) | `1,084.3` / **783.1 ms** | **3.3 / 48.3 / 52.4 ms** | **1.47 / 40.34 / 42.13 ms** | **28.27 ms** (`565.9 p/s`) / Cold `46.79 ms` (`342.0 p/s`) |
+| Zarr 3 Sharded Blosc1 Zstd3 Shuffle | 82 | `2.049 GB` (`1.47x`) | `3,122.0 ms` (`2,354.9 ms`) | `1,606.4` / `1,406.7 ms` | `26.8 / 101.0 / 95.8 ms` | `26.44 / 98.08 / 93.22 ms` | `74.66 ms` (`214.3 p/s`) / Cold `91.55 ms` (`174.8 p/s`) |
+| Zarr 3 Sharded Blosc1 Zstd3 Bitshuf | 82 | `2.047 GB` (`1.47x`) | `2,865.8 ms` (`2,252.4 ms`) | `1,578.9` / `1,415.5 ms` | `25.7 / 96.0 / 89.9 ms` | `24.72 / 95.83 / 86.50 ms` | `76.49 ms` (`209.2 p/s`) / Cold `90.73 ms` (`176.4 p/s`) |
+| Zarr 3 Sharded Blosc1 LZ4 Shuffle | 82 | `2.539 GB` (`1.18x`) | `2,366.9 ms` (`1,620.4 ms`*) | `1,583.4` / `1,400.1 ms` | `26.9 / 96.7 / 90.1 ms` | `25.58 / 93.14 / 88.79 ms` | `74.23 ms` (`215.5 p/s`) / Cold `106.34 ms` (`150.5 p/s`) |
+| Zarr 3 Sharded FineChunk Blosc1 Zstd3 | 451 | `2.046 GB` (`1.47x`) | `6,599.8 ms` (`6,001.5 ms`) | `3,689.4` / `3,530.0 ms` | `48.1 / 178.5 / 175.7 ms` | `46.21 / 184.60 / 175.49 ms` | `109.17 ms` (`146.6 p/s`) / Cold `123.22 ms` (`129.9 p/s`) |
+| Zarr 3 Unsharded Blosc1 Zstd3 | 2,917 | `2.049 GB` (`1.47x`) | `3,163.0 ms` (`2,586.2 ms`) | **1,060.5** / `937.8 ms` | `28.1 / 97.0 / 112.8 ms` | `24.51 / 97.57 / 105.02 ms` | `57.19 ms` (`279.8 p/s`) / Cold `70.40 ms` (`227.3 p/s`) |
+
+- **Core `libzxdec` 1T vs 16T full-volume decode scaling:** `ZXV3D B64` scales **`14.91x`** (`11,660.3 ms` at 1T, `246 MiB/s` to **`781.8 ms`** at 16T, **`3,665 MiB/s`**). `ZXV3D B48` scales **`14.57x`** (`11,620.7 ms` at 1T, `247 MiB/s` to **`797.5 ms`** at 16T, **`3,593 MiB/s`**).
+- **Per-axis speedup (`.z3` B48 vs the two 82-file sharded Zstd3 Zarr configs):** Fresh XY axial is **`6.4x–6.7x`** faster (`4.0` vs `25.7–26.8 ms`), fresh XZ coronal is **`2.61x–2.75x`** faster (`36.7` vs `96.0–101.0 ms`), and fresh YZ sagittal is **`2.15x–2.29x`** faster (`41.9` vs `89.9–95.8 ms`). Stored size is `6.55%–7.58%` smaller than Zarr 3 Zstd3 configs and `24.7%` smaller than Zarr 3 LZ4 (`LZ4` is `+32.8%` larger).
+- **Where Zarr 3 wins (disclosed side by side):**
+  1. Unsharded `2,917`-file Zarr 3 edges out `.z3` on fresh-open full-volume alloc read (`1,060.5 ms` vs `.z3` B64 `1,084.3 ms` and B48 `1,097.2 ms`), while hot-handle full-volume decode favors `.z3` (`783.1 / 796.6 ms` vs `937.8 ms`).
+  2. Sharded LZ4 pure RAM-to-Zarr write (`1,620.4 ms`, excluding reading `battery.raw` from disk) is slightly faster than `.z3` disk-to-disk write (`1,683.0 ms`), at the cost of `+32.8%` larger stored volume (`2.539 GB` vs `1.912 GB`) and slower disk-to-disk write (`2,366.9 ms`).
+- **Scope disclaimer:** `.z3` is a general-purpose lossless volumetric storage engine for industrial and research data and is **not intended for clinical or diagnostic medical use**.
 
 ---
 
 <a id="storage-tiers"></a>
 
-## 3. Four-Tier Physical Storage Cold-Read Matrix (All 4 Core Chart Workloads + 4K RGBA16)
+## 4. Extended Historical Workloads (`v2.0.0 / v2.0.1` Reference Archive)
 
-### 3.1 10K RGB8 Image Cold / Warm Read (`Carina_10K_RGB8`, `173.73 MB` raw)
+The tables in Section 4 preserve prior `v2.0.0 / v2.0.1` multi-tier physical storage, cloud NVIDIA A100 GPU DataLoader, and 19-camera Bayer DNG suites recorded before the `v2.1.0` `libzxdec` standalone split. They are retained separately for architectural reference and are not mixed with the `v2.1.0` 16T cleanroom numbers above.
 
-| Format | Size (MB) | PCIe 5.0 cold / warm | PCIe 4.0 cold / warm | PCIe 3.0 cold / warm | 7200 RPM HDD cold / warm | PCIe 5.0 / HDD cold MiB/s |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **ZXI Fast (32T)** | **50.02** | **33.8 / 33.4 ms** | **36.4 / 33.1 ms** | **41.0 / 34.0 ms** | **470.9 / 33.4 ms** | **4,905.7 / 351.9** |
-| libjxl Lossless e1 | 58.05 | 117.8 / 109.3 ms | 129.4 / 110.1 ms | 140.1 / 109.2 ms | 837.3 / 107.9 ms | 1,406.4 / 197.9 |
-| PNG Default L6 | 62.57 | 445.1 / 434.0 ms | 458.1 / 433.6 ms | 466.6 / 435.5 ms | 1,020.1 / 433.7 ms | 372.2 / 162.4 |
-| TIFF Uncompressed | 173.73 | 55.4 / 28.7 ms | 86.7 / 29.8 ms | 118.4 / 28.6 ms | 1,805.6 / 28.9 ms | 2,989.2 / 91.8 |
-| BMP Uncompressed | 173.73 | 196.6 / 171.2 ms | 226.6 / 168.8 ms | 261.2 / 171.0 ms | 1,809.4 / 168.8 ms | 842.6 / 91.6 |
+### 4.1 Four-Tier Physical Storage Cold-Read Matrix (`v2.0.0`, Win32 `FILE_FLAG_NO_BUFFERING`)
 
-### 3.2 16K 32-Bit Float HDRI Cold / Warm Read (`autoshop_01_16k`, `1,610.61 MB` raw, 32T)
+- **Physical drives tested (`1,024 MiB` unbuffered sequential probe, 3-round P50):**
+  - `C:` PCIe 5.0 NVMe SSD (Lexar SSD ARES PRO 1TB): `8,420.5 MiB/s` read, `6,261.2 MiB/s` write
+  - `D:` PCIe 4.0 NVMe SSD (CF700 1TB): `3,115.5 MiB/s` read, `2,810.5 MiB/s` write
+  - `F:` PCIe 3.0 NVMe SSD (GLOWAY Basic2TNVMe-M.2/80): `2,486.7 MiB/s` read, `2,042.5 MiB/s` write
+  - `G:` SATA III 7200 RPM HDD (ST3000DM008-2DM166): `110.9 MiB/s` read, `91.8 MiB/s` write
 
-| Format | Size (MB) | PCIe 5.0 cold / warm | PCIe 4.0 cold / warm | PCIe 3.0 cold / warm | 7200 RPM HDD cold / warm | PCIe 5.0 / HDD cold MiB/s |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **ZXF Compact** | **288.38** | **107.9 / 96.3 ms** | **142.5 / 97.6 ms** | **164.6 / 97.5 ms** | **2,551.6 / 100.8 ms** | **14,235.6 / 602.0** |
-| **ZXF Fast** | **312.94** | **114.4 / 100.8 ms** | **160.3 / 100.7 ms** | **178.8 / 101.0 ms** | **2,717.9 / 102.4 ms** | **13,425.4 / 565.1** |
-| OpenEXR PIZ | 306.23 | 240.4 / 230.5 ms | 251.8 / 237.7 ms | 319.4 / 235.3 ms | 3,184.8 / 241.8 ms | 6,389.4 / 482.3 |
-| OpenEXR ZIP | 344.52 | 251.1 / 161.4 ms | 309.7 / 161.5 ms | 393.3 / 166.3 ms | 3,101.7 / 163.8 ms | 6,118.1 / 495.2 |
-| OpenEXR HTJ2K256 | 985.23 | 694.9 / 744.1 ms | 810.8 / 751.9 ms | 977.0 / 710.0 ms | 9,110.4 / 732.6 ms | 2,210.5 / 168.6 |
-| OpenEXR NONE | 1,610.74 | 3,646.3 / 512.8 ms | 4,168.3 / 519.4 ms | 7,642.3 / 509.0 ms | 14,047.5 / 502.7 ms | 421.3 / 109.3 |
-
-### 3.3 4K 16-Bit Alpha Video Cold / Warm Read (`Liquid_Glass_4K30_30f_Alpha16`, `1,990.66 MB` raw)
-
-| Format | Size (MB) | PCIe 5.0 cold / warm | PCIe 4.0 cold / warm | PCIe 3.0 cold / warm | 7200 RPM HDD cold / warm | PCIe 5.0 / HDD cold MiB/s |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **ZXV1 MOV Lossless** | **261.74** | **251.4 / 232.3 ms** | **258.1 / 235.4 ms** | **264.4 / 237.9 ms** | **2,772.4 / 227.2 ms** | **7,552.0 / 684.8** |
-| FFV1 v3 MKV Lossless | 228.62 | 1,669.8 / 1,672.9 ms | 1,678.3 / 1,669.5 ms | 1,689.6 / 1,669.4 ms | 2,547.2 / 1,668.4 ms | 1,137.0 / 745.3 |
-| 16-bit PNG Sequence | 448.94 | 659.2 / 661.0 ms | 681.0 / 656.7 ms | 744.7 / 664.1 ms | 5,097.1 / 663.2 ms | 2,880.0 / 372.5 |
-| Uncompressed NUT Raw | 1,990.66 | 662.3 / 380.4 ms | 1,005.0 / 373.5 ms | 1,451.8 / 368.8 ms | 16,528.8 / 373.3 ms | 2,866.4 / 114.9 |
-
-*Note: Section 3.3 measures `ZXV1 MOV Lossless` using a streaming frame-by-frame reader (`232.3 ms` warm vs `251.4–264.4 ms` cold on NVMe), which differs in both container and read mode from the Section 2.2 full-frame buffered decode timings (`335.5 ms` for `ZXV1 MOV Lossless`, `334.2 ms` for `ZXV1 Native Lossless`).*
-
-### 3.4 3.01 GB Industrial Battery CT (`Li_Fe_S2`, `1,152 × 1,142 × 1,142 uint16`)
-
-| Format | Files | Size (GB) | PCIe 5.0 / 4.0 / 3.0 / HDD full cold (MiB/s) | HDD full cold P50 | PCIe 5.0 cold XY / XZ / YZ (ms) | PCIe 5.0 cold `96³ × 16` ROI |
-| :--- | ---: | ---: | :--- | ---: | :--- | ---: |
-| **ZXV3D B48** | **1** | **1.91** | **2,751.1 / 2,382.2 / 1,925.1 / 179.1** | **16.00 s** | **7.7 / 29.3 / 79.3** | **27.0 ms (591.8 p/s)** |
-| Zarr 3 Zstd (`32×128×128`) | 2,917 | 2.05 | 2,002.9 / 2,068.6 / 1,878.8 / 122.3 | 23.43 s | 34.1 / 128.4 / 140.8 | 93.7 ms (170.7 p/s) |
-| Zarr 3 LZ4 (`32×128×128`) | 2,917 | 2.54 | 1,815.9 / 2,100.9 / 1,765.8 / 104.9 | 27.31 s | 46.5 / 137.9 / 156.8 | 109.2 ms (146.5 p/s) |
-| Original TIFF Stack | 1,152 | 3.01 | 2,493.2 / 1,678.9 / 1,268.7 / 63.1 | 45.43 s | 1.9 / 773.8 / 1,162.1 | 1,139.8 ms (14.0 p/s) |
-
-### 3.5 4K 16-Bit RGBA Still Cold / Warm Read (`Carina_4K_RGBA16`, `66.36 MB` raw)
-
-| Format | Size (MB) | PCIe 5.0 cold / warm | PCIe 4.0 cold / warm | PCIe 3.0 cold / warm | 7200 RPM HDD cold / warm | PCIe 5.0 / HDD cold MiB/s |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **ZXI Fast (32T)** | **29.99** | **20.5 / 14.5 ms** | **24.8 / 14.3 ms** | **27.6 / 13.7 ms** | **472.6 / 14.3 ms** | **3,089.8 / 133.9** |
-| **ZXI Compact (32T)** | **28.20** | **28.2 / 23.6 ms** | **31.5 / 23.1 ms** | **34.1 / 23.2 ms** | **314.6 / 23.9 ms** | **2,243.7 / 201.2** |
-| TIFF Uncompressed | 66.36 | 23.0 / 10.3 ms | 34.4 / 11.1 ms | 46.7 / 11.2 ms | 755.8 / 11.6 ms | 2,757.4 / 83.7 |
-| TIFF Zstd L3 | 44.95 | 35.1 / 28.1 ms | 45.5 / 28.8 ms | 60.1 / 29.0 ms | 597.4 / 30.9 ms | 1,801.7 / 105.9 |
-| libjxl Lossless e1 | 31.27 | 30.5 / 24.1 ms | 37.6 / 27.2 ms | 43.4 / 26.5 ms | 435.5 / 25.6 ms | 2,073.2 / 145.3 |
-| libjxl Lossless e7 | 23.96 | 90.2 / 84.5 ms | 96.4 / 82.7 ms | 100.0 / 92.3 ms | 298.8 / 83.0 ms | 701.9 / 211.8 |
-| PNG Default L6 | 32.50 | 226.2 / 218.9 ms | 230.3 / 214.9 ms | 458.8 / 261.3 ms | 684.7 / 214.4 ms | 279.7 / 92.4 |
-
-### 3.6 Four-Tier Matrix Cross-Drive Speedup Summary
-
-| Workload & Comparison | `G:` 7200 RPM HDD cold | `F:` PCIe 3.0 NVMe cold | `C:` PCIe 5.0 NVMe cold |
+| Workload & Comparison (Cold Disk) | `G:` 7200 RPM HDD cold | `F:` PCIe 3.0 NVMe cold | `C:` PCIe 5.0 NVMe cold |
 | :--- | :--- | :--- | :--- |
-| 10K 8-bit still (`ZXI Fast` vs `TIFF Uncompressed`) | **3.83×** (`470.9` vs `1,805.6 ms`) | **2.89×** (`41.0` vs `118.4 ms`) | **1.64×** (`33.8` vs `55.4 ms`) |
-| 16K float32 HDRI (`ZXF Compact` vs `EXR NONE` / `PIZ`) | **5.51×** NONE / **1.25×** PIZ | **46.44×** NONE / **1.94×** PIZ | **33.79×** NONE / **2.23×** PIZ |
-| 4K 16-bit alpha video (`ZXV1 MOV` vs `NUT` / `FFV1`) | **5.96×** NUT / **0.92×** FFV1 | **5.49×** NUT / **6.39×** FFV1 | **2.63×** NUT / **6.64×** FFV1 |
-| 3.01 GB CT full volume (`ZXV3D B48` vs `TIFF` / `Zarr3 LZ4`) | **2.84×** TIFF / **1.71×** Zarr | **1.52×** TIFF / **1.09×** Zarr | **1.10×** TIFF / **1.52×** Zarr |
-| 3.01 GB CT `96³ × 16` ROI (`ZXV3D B48` vs `TIFF` / `Zarr3 LZ4`) | **11.84×** TIFF / **0.98×** Zarr | **37.61×** TIFF / **2.92×** Zarr | **42.16×** TIFF / **4.04×** Zarr |
-| 4K 16-bit RGBA still (`ZXI Fast` vs `TIFF Uncompressed`) | **1.60×** (`472.6` vs `755.8 ms`) | **1.70×** (`27.6` vs `46.7 ms`) | **1.12×** (`20.5` vs `23.0 ms`) |
+| 10K 8-bit still (`ZXI Fast` `50.02 MB` vs `TIFF Uncomp` `173.73 MB`) | **3.83x** (`470.9` vs `1,805.6 ms`) | **2.89x** (`41.0` vs `118.4 ms`) | **1.64x** (`33.8` vs `55.4 ms`) |
+| 16K FP32 HDRI (`ZXF Compact` `288.38 MB` vs `EXR NONE` / `PIZ`) | **5.51x** NONE / **1.25x** PIZ | **46.44x** NONE / **1.94x** PIZ | **33.79x** NONE / **2.23x** PIZ |
+| 4K 16-bit alpha (`ZXV1 MOV` `261.74 MB` vs `NUT` / `FFV1`) | **5.96x** NUT / **0.92x** FFV1 | **5.49x** NUT / **6.39x** FFV1 | **2.63x** NUT / **6.64x** FFV1 |
+| 3.01 GB CT full volume (`ZXV3D B48` `1.91 GB` vs `TIFF` / `Zarr3 LZ4`) | **2.84x** TIFF / **1.71x** Zarr | **1.52x** TIFF / **1.09x** Zarr | **1.10x** TIFF / **1.52x** Zarr |
+| 3.01 GB CT `96^3 x 16` ROI (`ZXV3D B48` vs `TIFF` / `Zarr3 LZ4`) | **11.84x** TIFF / **0.98x** Zarr | **37.61x** TIFF / **2.92x** Zarr | **42.16x** TIFF / **4.04x** Zarr |
+| 4K 16-bit RGBA still (`ZXI Fast` `29.99 MB` vs `TIFF Uncomp` `66.36 MB`) | **1.60x** (`472.6` vs `755.8 ms`) | **1.70x** (`27.6` vs `46.7 ms`) | **1.12x** (`20.5` vs `23.0 ms`) |
 
-*Physical boundary & access-mode notes: Original uncompressed TIFF stacks are contiguous along the Z axis and lead single XY axial cold slice reads (`1.9 ms` vs `7.7 ms` on PCIe 5.0). The large cross-axis and ROI ratios of single-file `.z3` against 1,152 separate uncompressed TIFF files (`26.4×` XZ, `14.7×` YZ, `42.16×` `96³ × 16` ROI on PCIe 5.0) primarily reflect **single-file 3D-tiled container layout and partial-axis access mode vs 2D file-per-slice cold-disk traversal**, rather than pure compression-algorithm speedup. For same-access-mode 3D-tiled storage, compare `ZXV3D B48` directly against `Zarr 3` (`4.4×–4.7×` on coronal slices and `3.47×–4.04×` on `96³ × 16` ROI on PCIe 5.0) alongside the full-volume cold-read figures across all four drives. On the 7200 RPM spinning HDD, Zarr 3 measured faster than ZXV3D on cold YZ slices and 16-patch local reads, and the smaller FFV1 file finished slightly ahead of ZXV1 on HDD (`2.55 s` vs `2.77 s`).*
-
----
+*Physical boundary note:* Uncompressed TIFF stacks are contiguous along Z and lead single XY axial cold slice reads (`1.9 ms` vs `7.7 ms` on PCIe 5.0). On the 7200 RPM spinning HDD, Zarr 3 measured faster than ZXV3D on cold YZ slices and 16-patch local reads, and the smaller FFV1 file finished slightly ahead of ZXV1 on HDD (`2.55 s` vs `2.77 s`).
 
 <a id="gpu-data-loading"></a>
 
-## 4. Cloud A100 GPU DataLoader Benchmarks (Real 10K Nebula Crops & Real 4K 10-Bit Animation Clip)
+### 4.2 Cloud NVIDIA A100 GPU DataLoader Reference (`v2.0.0 / v2.0.1`)
 
-### 4.1 A100 Real 10K Nebula Random Crops (512 Verified Crops, 8-Worker `LocalStore` Zarr)
+Node: NVIDIA A100-SXM4-40GB (CUDA `13.0`), 12 vCPU Intel Xeon @ 2.20 GHz, PyTorch `2.14.1+cu130`, `ConvNeXt-Large` (BF16 + TF32, `384x384`).
 
-- **Real source image:** Public `01_Carina_10K.zxi` (NASA/ESA/CSA/STScI Webb Carina Nebula, CC BY 4.0, SHA-256 `424352e3547c5907...`), `10000 × 5791 × 3 uint8` (8-bit RGB, `173.73 MB` uncompressed raw pixels, `synthetic_content: false`). All four compared storage artifacts (`ZXIL v2.0.1 Compact`, `ZXIL v2.0.1 Fast`, `Zarr Blosc-Zstd3`, `Zarr Blosc-LZ4`) were encoded on-cloud from the exact same decoded pixel array.
-- **Node & stack:** NVIDIA A100-SXM4-40GB (40,960 MiB VRAM, driver `580.82.07`, CUDA `13.0`), 12 vCPU Intel Xeon @ 2.20 GHz, PyTorch `2.14.1+cu130`, `zxcodec 2.0.1` (measured on Linux `manylinux_2_28_x86_64` wheel SHA-256 `ae4bb698bcd3ce46ac29250b86f8e7c610c81a234052fdcd8bf5e7a44a739bc1`, bitstream-identical with zero drift to the final sealed `v2.0.1` release: both `ZXIL Compact` `62,491,851 B` SHA-256 `921ff2d2760dbaa6...` and `ZXIL Fast` `63,059,145 B` SHA-256 `e0d5544c17f1a174...` match local Windows verification byte for byte), `zarr 3.4.2`, `numcodecs 0.17.1`, `blosc2 4.17.0`.
-- **Test & full verification protocol:** `ConvNeXt-Large` (BF16 + TF32, `384 × 384`, `batch_size = 32`), 16 measured steps × 32 random `512 × 512` crops = **512 unique random coordinates** (`rng_seed = 20261222`, schedule SHA-256 `216b6f64aaa692f5...`, exact coordinate schedule reused verbatim from `v2.0.0`). Zarr uses native chunked directory storage `zarr.storage.LocalStore` (`chunks=(512, 512, 3)`, never single-threaded `ZipStore`) with 8 concurrent Python workers (`blosc_nthreads = 1` to avoid oversubscription), sharing an identical 2-slot pinned async H2D ring with `ZXIL`. Outside the timed loop, **all 512 crops on every backend verified `max_abs_diff == 0`**.
+- **Real 10K Carina Nebula Random Crops (`v2.0.1`, `512` verified `512x512` crops, `173.73 MB` raw, 8-worker `zarr.storage.LocalStore`):**
+  - `ZXIL v2.0.1 Fast` (`63.06 MB`, 1 file, `2.76x`, encode `0.268 s`): pure CPU crop decode **`1,215.56 crops/s`** (3-run P50 `1,282.57 crops/s`), E2E `126.92 crops/s` (`99.2%` of `127.96 crops/s` compute ceiling), `512/512 diff=0`.
+  - `ZXIL v2.0.1 Compact` (`62.49 MB`, 1 file, `2.78x`, encode `1.738 s`): pure CPU crop decode **`881.82 crops/s`**, E2E `126.65 crops/s` (`99.0%` ceiling), `512/512 diff=0`.
+  - `Zarr 3.4.2 LocalStore Blosc-Zstd3` (`90.30 MB`, `241` files) / `Blosc-LZ4` (`142.78 MB`, `241` files): pure CPU crop decode `353.45` / `377.40 crops/s`, E2E `125.02` / `125.22 crops/s` (`97.7%–97.9%` ceiling under single-GPU warm cache).
+- **Real 4K 10-Bit 4:2:2 *Cave Lion* Random Seek (`v2.0.0`, `3840x2160 yuv422p10le`, 24 frames, 192-frame random seek schedule, `b=8`):**
+  - `ZXV1 All-Intra Lossless` (`230.50 MB`, encode `0.469 s`, 8w + 2-slot pinned H2D): **`95.49 fps`** (`2.01 s`, `88.5%` of `107.95 fps` ceiling, `max_diff = 0`).
+  - `PyAV HEVC All-Intra Lossless` (`keyint=1`, `232.36 MB`, encode `34.24 s`, 16T): `3.96 fps` (`48.46 s`, `ZXV1` is **`24.11x`** faster decode and **`73.0x`** faster encode).
+  - `PyAV HEVC All-Intra Lossy` (`crf=18, keyint=1`, `21.25 MB`, encode `23.91 s`, 16T): `15.54 fps` (`12.35 s`, `ZXV1` lossless is **`6.14x`** faster).
+  - Prior-run `keyint=24` GOP references (`0.51 fps` lossless / `2.51 fps` lossy vs `96.68 fps` `ZXV1` anchor) reflect all-intra random access vs inter-frame GOP dependency decode on CPU (A100 NVDEC does not support 10-bit 4:2:2 or lossless HEVC).
 
-| Reader / Reference (`173.73 MB` raw) | Stored size (Files / Ratio) | Encode | 512-Crop Verification | Pure CPU Decode (512 crops / 3-run P50) | E2E Wall / Throughput (% ceiling) | GPU Util (Mean / Med / Peak) | Power (Mean / Peak) |
-| :--- | :--- | ---: | :---: | :--- | :--- | :---: | :---: |
-| **Compute ceiling (`b=32`)** | Resident GPU tensor (no I/O) | — | — | — | `4.00 s` / `127.96 /s` (`100%`) | `99.94% / 100.0% / 100.0%` | `334.4 W / 373.6 W` |
-| **`ZXIL v2.0.1 Compact`** (`tile=512`, 8T) | **`62.49 MB`** (**1 file** · `2.78×`) | `1.738 s` | **`512/512, diff=0`** | **`881.82 crops/s`** (`0.581 s` / P50 `788.54`) | **`4.04 s` / `126.65 /s` (`99.0%`)** | **`100.0% / 100.0% / 100.0%`** | **`335.9 W / 372.3 W`** |
-| **`ZXIL v2.0.1 Fast`** (`tile=512`, 8T) | **`63.06 MB`** (**1 file** · `2.76×`) | **`0.268 s`** | **`512/512, diff=0`** | **`1,215.56 crops/s`** (`0.421 s` / P50 `1,282.57`) | **`4.03 s` / `126.92 /s` (`99.2%`)** | **`99.5% / 100.0% / 100.0%`** | **`328.5 W / 374.2 W`** |
-| **`Zarr 3.4.2 LocalStore` Blosc-Zstd3** (8w) | `90.30 MB` (241 files · `1.92×`) | `0.628 s` | `512/512, diff=0` | `353.45 crops/s` (`1.449 s` / P50 `362.09`) | `4.10 s` / `125.02 /s` (`97.7%`) | `98.1% / 100.0% / 100.0%` | `331.3 W / 376.0 W` |
-| **`Zarr 3.4.2 LocalStore` Blosc-LZ4** (8w) | `142.78 MB` (241 files · `1.22×`) | `0.270 s` | `512/512, diff=0` | `377.40 crops/s` (`1.357 s` / P50 `380.90`) | `4.09 s` / `125.22 /s` (`97.9%`) | `97.13% / 100.0% / 100.0%` | `333.9 W / 378.0 W` |
+### 4.3 19-Camera Multi-Brand Bayer DNG Suite (`v2.0.0 / v2.0.1`)
 
-*Warm-cache note: With Zarr configured using native multi-file directory `LocalStore`, 8 workers, and 2-slot pinned async prefetch under warm local OS page cache, pure CPU crop decoding across all four backends (`353.45–1,215.56 crops/s`) exceeds the single-GPU A100 heavy `ConvNeXt-Large` (`b=32`) compute ceiling (`127.96 samples/s`), so all four saturate the single GPU (`97.7%–99.2%`, E2E `126.65 / 126.92` vs `125.02 / 125.22 crops/s`, `~1.01×`). The `+54.1%` throughput increase of `ZXIL v2.0.1 Compact` over `v2.0.0` (`881.82` vs `572.18 crops/s`) is strictly pure CPU crop-decode throughput rather than end-to-end single-GPU training speedup. Directly measured advantages of `ZXIL v2.0.1 Compact` in this run are single-file storage (**1 file vs 241 files**), **30.8% smaller storage than Zarr Blosc-Zstd3** (`1.445×` ratio) and **56.2% smaller than Zarr Blosc-LZ4** (`2.285×` ratio), plus **2.49× faster pure CPU crop decoding than Zstd3** and **2.34× faster than LZ4**, while `ZXIL v2.0.1 Fast` (`63.06 MB`, encode `0.268 s`) reaches **1,215.56 crops/s** (3-run P50 **1,282.57 crops/s**, **3.44×** vs Zstd3 and **3.22×** vs LZ4). As expected architectural benefits derived from single-file layout and higher CPU decode headroom (not directly measured in this single-GPU warm-cache table), `ZXIL` avoids multi-file directory overhead and leaves greater CPU and I/O margin on multi-GPU nodes, lighter backbones, or cold/object storage.*
+Suite: 19 camera DNGs (`832.32 MB` original DNGs / `1,247.3 MiB` raw sensor across Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and Blackmagic, 5 uncompressed + 14 pre-compressed source DNGs):
 
-### 4.2 A100 Real 4K 10-Bit 4:2:2 Animation Clip Random Seek (*Cave Lion*, CC BY 4.0 — All-Intra & GOP)
-
-- **Source clip:** Blender Open Movies *Cave Lion* (CC BY 4.0, `06_Cave_Lion_4K_24fps.zxv1`, `3840 × 2160 yuv422p10le`, 24 frames, `796.26 MB` uncompressed raw, `synthetic_content: false`, source slice SHA-256 `881ce6989c53855e...`). All compared files were encoded on-cloud from the exact same 24 decoded frames.
-- **Node & stack:** NVIDIA A100-SXM4-40GB (40,960 MiB VRAM, driver `580.82.07`, CUDA `13.0`), 12 vCPU Intel Xeon @ 2.20 GHz, PyTorch `2.14.1+cu130`, PyAV `19.1.0`, `zxcodec 2.0.0` (pre-seal A100 test wheel SHA-256 `c47817e736dc490b08dcc651e5658a94d38ae85f4117a0821f8c9ccd9d16b986`, byte-identical Python sources and `pyzx_core.so` SHA-256 `f799b26d2faa6610d70c1f6bb58314fbf95fdcb18557d1dda7d523a73c9c9d29` to the released wheel `77c70561365c61112c3934d3a84d37d8b57f1a00552fff349cd6321fd19f3046`).
-- **Test protocol:** `ConvNeXt-Large` (BF16 + TF32, `384 × 384`, `batch_size = 8`), identical 24-step (192-frame) random seek schedule (`rng_seed = 20261222`, SHA-256 `8ce2c834...`, 3 warmup steps) and identical GPU `yuv422p10le -> bilinear resize(384,384) -> BT.709 TV RGB -> BF16` conversion. ZXV1 ran 8 decode workers while PyAV ran 8 persistent `av.open()` workers × 2 FFmpeg threads (16 decode threads), both with 2-slot pinned async H2D prefetch. Both `HEVC All-Intra` (`keyint=1`) baselines verified `24/24` all-intra keyframes, and RGB BF16 tensor parity between `ZXV1` and lossless `PyAV HEVC All-Intra` verified max abs diff = `0.0`.
-
-| Reader / Reference (All-Intra same-run + prior GOP ref) | Concurrency & Prefetch | Stored Size / Encode | Pixel `max_diff` | Wall Time (192f) | Throughput (% ceiling) | GPU Util (Mean / Med / Peak) | Power (Mean / Peak) | Relative to `ZXV1` |
-| :--- | :--- | :--- | :---: | ---: | ---: | :---: | :---: | :--- |
-| **Compute ceiling (`b=8`, All-Intra run)** | Resident GPU tensor (no I/O) | `796.26 MB` raw | — | `1.78 s` | `107.95 fps` (`100%`) | `97.92% / 100.0% / 100.0%` | `302.9 W / 323.4 W` | Same-run ceiling (`b=8`) |
-| **`ZXV1 v2.0.0` All-Intra Lossless** | `8w` + 2-slot pinned async H2D | **`230.50 MB`** (`3.45×`, enc **`0.469 s`**) | **`0`** (24/24 I) | **`2.01 s`** | **`95.49 fps` (`88.5%`)** | **`91.60% / 95.0% / 97.0%`** | **`289.7 W / 319.0 W`** | **Baseline (`1.00×`)** |
-| **`PyAV HEVC All-Intra` Lossless (`keyint=1`)** | `8w × 2T (16T)` + 2-slot pinned H2D | `232.36 MB` (`3.43×`, enc `34.24 s`) | **`0`** (24/24 I) | `48.46 s` | `3.96 fps` (`3.7%`) | `5.17% / 0.0% / 55.0%` | `66.3 W / 181.5 W` | **`ZXV1` is `24.11×` faster & `73.0×` faster encode** |
-| **`PyAV HEVC All-Intra` Lossy (`crf=18, keyint=1`)** | `8w × 2T (16T)` + 2-slot pinned H2D | `21.25 MB` (`37.47×`, enc `23.91 s`) | `92` (`42.76 dB`) | `12.35 s` | `15.54 fps` (`14.4%`) | `17.79% / 17.0% / 55.0%` | `95.6 W / 277.5 W` | **`ZXV1` lossless is `6.14×` faster** |
-| *Prior ref: `ZXV1 v2.0.0` anchor (`b=8` ceiling `107.87` / `b=64` `133.88`)* | *`8w` + 2-slot pinned async H2D* | *`230.50 MB` (`3.45×`, enc `0.729 s`)* | *`0` (exact)* | *`1.99 s`* | *`96.68 fps` (`89.6%`)* | *`92.93% / 96.0% / 100.0%`* | *`274.7 W / 309.4 W`* | *Prior-run anchor (`1.2%` cross-run delta)* |
-| *Prior ref: `PyAV HEVC GOP` Lossless (`keyint=24`)* | *`8w × 2T (16T)` + 2-slot pinned H2D* | *`224.06 MB` (`3.55×`, enc `18.63 s`)* | *`0` (1/24 I)* | *`374.69 s`* | *`0.51 fps` (`0.5%`)* | *`0.61% / 0.0% / 58.0%`* | *`52.1 W / 171.0 W`* | ***`ZXV1` is `188.7×` (`188.67×`) faster (wall ratio)*** |
-| *Prior ref: `PyAV HEVC GOP` Lossy (`crf=18, keyint=24`)* | *`8w × 2T (16T)` + 2-slot pinned H2D* | *`13.99 MB` (`56.91×`, enc `11.06 s`)* | *`144` (`42.83 dB`)* | *`76.39 s`* | *`2.51 fps` (`2.3%`)* | *`3.39% / 0.0% / 59.0%`* | *`59.0 W / 168.6 W`* | ***`ZXV1` lossless is `38.5×` (`38.46×`) faster*** |
-
-*Hardware, access-mode & cross-run note: NVIDIA A100 hardware NVDEC does not support 4:2:2 10-bit (`yuv422p10le`) or lossless HEVC decoding, so high-precision 10-bit 4:2:2 training workloads must decode on CPU. The primary apples-to-apples comparisons are the All-Intra (`keyint=1`, 24/24 intra frames) rows where inter-frame GOP seek overhead is eliminated completely: lossless `ZXV1` (`230.50 MB`, encode `0.469 s`, wall `2.01 s`) runs `24.11×` faster than lossless all-intra HEVC (`232.36 MB`, encode `34.24 s`, wall `48.46 s`, `73.0×` faster encode) and `6.14×` faster than lossy `CRF=18` all-intra HEVC (`21.25 MB`, encode `23.91 s`, wall `12.35 s`). The prior-run `keyint=24` GOP rows (`188.7×` / `38.5×`, using the exact same 24-frame slice and random seek schedule against the same-batch `ZXV1` anchor `96.68 fps / 1.986 s`, `1.2%` run-to-run variance) reflect **All-Intra direct frame indexing vs inter-frame GOP dependency CPU decode (container and access-mode difference)** rather than pure compression-algorithm speedup.*
+| Format / Mode | Stored Size (MB) | Saved vs Orig DNG | Notes |
+| :--- | ---: | ---: | :--- |
+| Original DNG Baseline | `832.32` | `0.0%` | 5 uncompressed + 14 pre-compressed DNGs |
+| **ZXRAW Compact Auto (`v2.0.1`)** | **474.03** | **43.0%** | `19/19` bit-exact sensor pixels, `5/19` uncompressed DNG SHA-256 exact (encode `7,981.0 ms`, decode `2,009.2 ms`) |
+| **ZXRAW Fast Auto (`v2.0.1`)** | **672.91** | **19.15%** | `19/19` bit-exact sensor pixels, `5/19` uncompressed DNG SHA-256 exact (encode `3,866.5 ms`, decode `1,478.6 ms`, Python `read_raw` `318.9 ms` / `3,911.5 MiB/s`) |
+| libjxl e7 (4-plane / 1-plane sensor, in-memory) | `477.58` / `571.75` | `42.6%` / `31.3%` | Sensor pixels only (no DNG tags), encode `33.8 s` / `18.6 s` |
+| TIFF Zstd Sensor (warm disk) | `795.77` | `4.4%` | Sensor pixels only (no DNG tags) |
 
 ---
 
-## 5. Fuzzing & High-Load Contention Verification
+## 5. Fuzzing Accounting (By Target) and High-Load Stability Verification
 
-Full exact-source accounting for the 24.08 billion public C99 reference fuzz executions (97.85% header/framing probes + 516.8 million deep full/ROI/Zstd decodes), all 6 published harnesses, 892 minimized corpus file counts, and independent 24-hour local reproduction commands are documented in [Public C99 Reference Decoder Offline Fuzzing Summary](c99-fuzz-summary.md).
+Full source-exact accounting, all 4 standalone public C99 fuzz harnesses plus 2 helper tools (`replay_target_main.c` corpus replayer and `seed_gen.cpp` seed generator), 892-file minimized corpus counts, and independent local reproduction commands are published in [Public C99 Reference Decoder Offline Fuzzing Summary](c99-fuzz-summary.md).
 
-| Scope | License | Campaigns | Total executions | Observed crashes |
+| Verification Target | License / Scope | Campaigns & Breakdown | Total Executions | Observed Crashes |
 | :--- | :--- | :--- | ---: | :---: |
-| **Public ZXI C99 Reference Decoder — Audited Baseline** (`reference/zxi_c99`) | Apache-2.0 | Audited Windows MSVC ASan (`~10.17B`, round sum) + WSL2 Clang ASan/UBSan/LSan (`2.47B`, exact) | **~12.64 billion** (`12,635,980,854`) | **0** |
-| **Public ZXI C99 Reference Decoder — Exact-Source Combined** (`reference/zxi_c99`) | Apache-2.0 | Audited baseline + same-source (`zx_zxi_ref.c` SHA-256 `4e3f9a74...`) extended Windows MSVC ASan run (`11.44B`), `516.8M` deep full/ROI/Zstd decode + `23.56B` header probes | **~24.08 billion** (`24,080,075,808`) | **0** |
-| **Proprietary 5-Engine SIMD Decoders** (reported separately) | Proprietary | Offline WSL2 Clang 18 ASan/UBSan/LSan across ZXI/ZXIL, ZXF, ZXV3D, ZXRAW, ZXV1 + 3,120-file malformed regression replay | **36.71 million** (`36,713,565`) + 3,120 replays | **0** |
-| **High-Load Contention & UI Endurance** | Desktop | Separate contention runs (Section 5.1 below): 22-worker `88%` CPU CT `96³` ROI (`697.9 p/s`, `78.4%` retained vs `890.27 p/s` idle ref), 12-worker mixed `10 GiB` RAM / disk stress CT encode (`28.95 MiB` peak) & 47MP RAW `read_raw` P99 `143.3 ms`, 16-worker `ZXPlayer` 2 clips × `60.2 s` (`0 / 1,446` `WM_NULL` `> 33.33 ms` per clip), `ZXViewer` 3D 60× scroll P99 `1.13 ms` | Full pass | **0 UI stalls / 0 response timeouts / 0 OOM** |
+| **Public ZXI C99 Reference Decoder (`reference/zxi_c99`)** | Apache-2.0 | Audited Windows MSVC ASan + WSL2 Clang ASan/UBSan/LSan + extended same-source MSVC ASan (`516.8M` deep full/ROI/Zstd decodes + `23.56B` header probes) | **24.08 billion** (`24,080,075,808`) | **0** |
+| **Proprietary 5-Engine SIMD Decoders** | Proprietary (internal record, not externally reproducible) | Offline WSL2 Clang 18 ASan/UBSan/LSan across ZXI/ZXIL, ZXF, ZXV3D, ZXRAW, ZXV1 + `3,120 / 3,120` malformed corpus replays | **36.71 million** (`36,713,565`) + `3,120` replays | **0** |
+| **Standalone `libzxdec` C11 ABI Gate** | Apache-2.0 | Full CTest conformance across all 6 formats, scalar fallback parity, malformed/rejected non-public profile negative tests, and 50-cycle Windows dynamic load/unload checks | Continuous CTest pass | **0** |
 
-### 5.1 High-Load Contention & Desktop Interactive Reference Table
+### 5.1 High-Load Contention & Desktop Interactive Reference (`v2.0.0` Stress Probes)
 
-To keep denominators explicit, each stress scenario below ran as an independent probe on AMD Ryzen 9 9950X3D (16C/32T, 32 GB RAM, Windows 11):
-
-| Scenario & Stress Conditions | Workload / Format | Loaded Measured Result | Unloaded Reference Baseline | Retention / Pass Gate |
-| :--- | :--- | :--- | :--- | :--- |
-| **22 Background CPU Workers** (`88.0%` host CPU P50) | 3.01 GB CT `96³×32` ROI · `ZXV3D B48` | **`697.9 patches/s`** (P50 `1.29 ms`, P99 `3.91 ms`) | `890.27 patches/s` (same-build idle probe) | **`78.4%` retained**, `0` faults |
-| **22 Background CPU Workers** (`88.0%` host CPU P50) | 3.01 GB CT `96³×32` ROI · `Zarr 3 LZ4` | `113.7 patches/s` (P50 `8.85 ms`, P99 `26.04 ms`) | `239.65 patches/s` (same-build idle probe) | `47.4%` retained |
-| **22 Background CPU Workers** (`88.0%` host CPU P50) | 3.01 GB CT `96³×32` ROI · `Zarr 3 Zstd` | `115.8 patches/s` (P50 `9.51 ms`, P99 `11.51 ms`) | `231.64 patches/s` (same-build idle probe) | `50.0%` retained |
-| **12 CPU Workers + 10 GiB RAM + Disk Read** (`62.4%` CPU P50, `26.67 GiB` peak RAM, `873.4 MiB/s` disk) | 3.01 GB CT streaming encode (`ZXV3D B48`) | Peak working set **`28.95 MiB`** (`~1%` of volume, P50 `3,463.2 ms`) | 3.01 GB uncompressed source | `0 OOM`, bit-exact |
-| **12 CPU Workers + 10 GiB RAM + Disk Read** (`62.4%` CPU P50, `26.67 GiB` peak RAM, `873.4 MiB/s` disk) | 47MP Leica SL2 `.zxraw` Python `read_raw` | P50 `136.5 ms` / **P99 `143.3 ms`** (CLI DNG export P99 `1,550.5 ms`, `241.03 MiB` peak) | Full 47MP 14-bit sensor decode | `0 OOM`, bit-exact |
-| **16 Background CPU Workers** (`54.2%` host CPU P50) | `ZXPlayer` 2 clips × `60.2 s` (`20 Hz` hover + seek) | `1,446` `WM_NULL` UI probes/clip: Hover P99 `0.62 / 0.50 ms`, Seek P99 `1.19 / 1.37 ms` | `33.33 ms` frame-budget threshold | **`0 / 1,446`** over `33.33 ms`, `0` stalls |
-| **16+ Background CPU Workers** (`82.5%` host CPU P50) | `ZXViewer` 3D `.z3` 60× wheel scroll + 3-axis cuts | UI response P50 `0.11 ms` / **P99 `1.13 ms`** / Max `1.50 ms` | `33.33 ms` frame-budget threshold | `0` over `33.33 ms`, `0` stalls |
-| **Interactive Desktop Open** (Windows 11 NVMe) | `ZX-Codec-Battery-CT-Full.z3` (`1.91 GB`, `1,152³`-scale) | **`~0.4 s`** viewer open (header/index + initial center slice, no full-volume decode) | PCIe 5.0 cold slices `XY 7.7 / XZ 29.3 / YZ 79.3 ms` (Section 3.4) | Interactive direct open |
+| Stress Conditions (Ryzen 9 9950X3D, Win11) | Workload | Loaded Result | Gate Outcome |
+| :--- | :--- | :--- | :--- |
+| 22 background CPU workers (`88.0%` CPU P50) | 3.01 GB CT `96^3 x 32` ROI (`ZXV3D B48` vs `Zarr 3 LZ4 / Zstd`) | **`697.9 p/s`** (`78.4%` of `890.27 p/s` idle ref) vs `113.7` / `115.8 p/s` (`47.4%–50.0%`) | `0` faults |
+| 12 CPU workers + `10 GiB` RAM + disk read | 3.01 GB CT streaming encode (`B48`) & 47MP RAW `read_raw` | CT peak **`28.95 MiB`** (`~1%` of volume), RAW `read_raw` P99 **`143.3 ms`** | `0 OOM`, bit-exact |
+| 16+ background CPU workers (`54%–82.5%` CPU) | `ZXPlayer` 2 clips x `60.2 s` (`1,446` `WM_NULL` probes) & `ZXViewer` 3D 60x scroll | Player Hover/Seek P99 `0.62 / 1.37 ms`, Viewer 3D P99 **`1.13 ms`** | **`0 / 1,446`** over `33.33 ms`, `0` UI stalls |

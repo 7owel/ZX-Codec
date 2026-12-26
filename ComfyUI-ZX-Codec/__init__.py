@@ -1,5 +1,0 @@
-"""ZX image, layer, HDR and video nodes for ComfyUI."""
-from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
-
-__version__ = "2.0.1"
-__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]

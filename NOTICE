@@ -1,0 +1,50 @@
+libzxdec - High-Speed Multi-Core Pure Decoder for ZX Formats
+Copyright (c) 2026 ZhenXiang (Wuxi) Technology Co., Ltd.
+
+This product includes software developed by ZhenXiang (Wuxi) Technology Co., Ltd.
+(https://zxcodec.com) and licensed under the Apache License, Version 2.0.
+Only pure-decode implementations for the 6 public ZX formats (ZXI, ZXIL v1/v2/v2.2
+public whitelist modes, ZXF2 HALF/FLOAT/UINT, ZXV1, ZXRAW full-frame public
+modes, and ZXV3D public profiles kind 1..4) are included in libzxdec.
+No encoder source code, compression paths, or proprietary extensions are part of libzxdec.
+
+Informational Scope Note (Apache-2.0 Section 4(d)):
+This NOTICE file is provided solely for informational and attribution purposes
+and does not modify the Apache License, Version 2.0.
+
+Third-Party Components Included in This Distribution:
+
+1. Zstandard (decompressor-only subset, v1.5.7, BSD-3-Clause)
+   Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+   Upstream: https://github.com/facebook/zstd/tree/v1.5.7
+   Full license text retained in libzxdec/third_party/zstd/LICENSE.
+   Bundled sub-component notices retained verbatim in libzxdec/third_party/zstd/LICENSE-bundled:
+   - xxHash: Copyright (c) Yann Collet - Meta Platforms, Inc. (BSD-style / GPLv2 dual, BSD selected)
+   - zstdmt: Copyright (c) 2016 Tino Reichardt. All rights reserved. (BSD-style / GPLv2 dual, BSD selected)
+   - libdivsufsort-lite: Copyright (c) 2003-2008 Yuta Mori. All rights reserved. (MIT)
+   Local modifications documented in libzxdec/third_party/zstd/LOCAL_MODIFICATIONS.txt:
+   (a) Single-threaded WebAssembly build guard around ZSTD_MULTITHREAD.
+   (b) Two-pass global largest-remainder FSE frequency normalization (encoder-side
+       section stripped from libzxdec/third_party/zstd/zstd_read.c).
+
+2. LZ4 Library (decompressor-only subset, v1.9.2, BSD-2-Clause)
+   Copyright (c) 2011-2016, Yann Collet. All rights reserved.
+   Upstream: https://github.com/lz4/lz4/tree/v1.9.2/lib
+   Full license text and source copyright notice retained in
+   libzxdec/third_party/lz4/LICENSE and libzxdec/third_party/lz4/LICENSE-source.
+
+3. SIMD Everywhere (SIMDe, v0.7.7 subset, MIT and CC0-1.0 per source header)
+   Copyright (c) 2017 Evan Nemerson <evan@nemerson.com> and SIMDe contributors,
+   with Hedley (v16) and Portable Snippets.
+   Upstream: https://github.com/simd-everywhere/simde
+   Full license texts retained in libzxdec/third_party/simde/COPYING,
+   libzxdec/third_party/simde/LICENSE-source-headers, and libzxdec/third_party/simde/LICENSE-CC0-1.0.
+
+4. libdeflate CRC32 PCLMUL folding/reduction adaptation (v1.24, MIT)
+   Copyright 2016 Eric Biggers
+   Copyright 2024 Google LLC
+   Upstream: https://github.com/ebiggers/libdeflate/tree/v1.24
+   Full license text retained in libzxdec/third_party/libdeflate/COPYING.
+
+Adobe DNG Specification Patent Attribution:
+This product includes DNG technology under license by Adobe.

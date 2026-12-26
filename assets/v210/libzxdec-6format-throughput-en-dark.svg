@@ -1,0 +1,306 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 960" width="1560" height="960" font-family="'Inter', 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif" font-variant-numeric="tabular-nums">
+  <defs>
+    <linearGradient id="bg_c1_en_dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E1629"/>
+      <stop offset="48%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#060911"/>
+    </linearGradient>
+    <radialGradient id="amb1_c1_en_dark" cx="0.14" cy="0.06" r="0.60">
+      <stop offset="0%" stop-color="#469AFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#060911" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amb2_c1_en_dark" cx="0.88" cy="0.10" r="0.52">
+      <stop offset="0%" stop-color="#9982FF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#060911" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heroBar_c1_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="18%" stop-color="#E4F6FF"/>
+      <stop offset="48%" stop-color="#469AFF"/>
+      <stop offset="78%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="titleGrad_c1_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E4F6FF"/>
+      <stop offset="48%" stop-color="#6FB3FF"/>
+      <stop offset="100%" stop-color="#9E8CFF"/>
+    </linearGradient>
+    <linearGradient id="zxBar_c1_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="28%" stop-color="#357FFF"/>
+      <stop offset="56%" stop-color="#679DFF"/>
+      <stop offset="80%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="zxBlueBar_c1_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="100%" stop-color="#679DFF"/>
+    </linearGradient>
+    <linearGradient id="zxVioletBar_c1_en_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <clipPath id="clipEye_c1_en_dark"><rect x="44" y="28" width="68" height="4" rx="2"/></clipPath>
+    <clipPath id="clipKpi1_c1_en_dark"><rect x="44" y="136" width="353" height="90" rx="12"/></clipPath>
+    <clipPath id="clipKpi2_c1_en_dark"><rect x="417" y="136" width="353" height="90" rx="12"/></clipPath>
+    <clipPath id="clipKpi3_c1_en_dark"><rect x="790" y="136" width="353" height="90" rx="12"/></clipPath>
+    <clipPath id="clipKpi4_c1_en_dark"><rect x="1163" y="136" width="353" height="90" rx="12"/></clipPath>
+  </defs>
+  <rect width="1560" height="960" rx="18" fill="url(#bg_c1_en_dark)"/>
+  <rect width="1560" height="960" rx="18" fill="url(#amb1_c1_en_dark)"/>
+  <rect width="1560" height="960" rx="18" fill="url(#amb2_c1_en_dark)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="958.5" rx="17.25" fill="none" stroke="#1C2A45" stroke-width="1.5"/>
+  <g clip-path="url(#clipEye_c1_en_dark)">
+    <rect x="44" y="28" width="58.5" height="4" fill="url(#heroBar_c1_en_dark)"/>
+    <rect x="102.5" y="28" width="9.5" height="4" fill="#B4FF39"/>
+  </g>
+  <text x="122" y="34.5" font-size="13" font-weight="700" letter-spacing="1.4" fill="#6FB3FF">APACHE-2.0 PURE DECODER · ALL-6-FORMAT NATIVE BENCHMARK · 16T P50</text>
+  <text x="44" y="72" font-size="29" font-weight="700" fill="#F4F8FF">libzxdec 2.1.0 Native 6-Format Decode: Up to <tspan fill="url(#titleGrad_c1_en_dark)">17,344 MiB/s</tspan> &amp; 235.6 fps Alpha</text>
+  <text x="44" y="100" font-size="14.5" fill="#9FB2CE">Standalone C++20 / C11 ABI open-source decoder · v2.1.0 cleanroom exclusive benchmark · Per-round FIPS 180-4 SHA-256 verified</text>
+  <text x="1464" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#F4F8FF">ZX-Codec</text>
+  <text x="1464" y="78" text-anchor="end" font-size="12" font-weight="600" letter-spacing="0.6" fill="#9FB2CE">RYZEN 9 9950X3D · 16T</text>
+  <g transform="translate(1476,33) scale(0.3515625)">
+
+  <defs>
+    <linearGradient id="zxlogo_c1_en_dark_zx_dark_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c1_en_dark_zx_dark_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <clipPath id="zxlogo_c1_en_dark_zx_dark_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_c1_en_dark_zx_dark_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#47A4FF"/>
+      <stop offset="0.46" stop-color="#567BFF"/>
+      <stop offset="1" stop-color="#9880FF"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c1_en_dark_zx_dark_rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.90"/>
+      <stop offset="0.38" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#DDD6FE" stop-opacity="0.84"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_c1_en_dark_zx_dark_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_c1_en_dark_zx_dark_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_c1_en_dark_zx_dark_ax)"/>
+  <g clip-path="url(#zxlogo_c1_en_dark_zx_dark_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c1_en_dark_zx_dark_rim)" stroke-width="1.6"/>
+  </g>
+
+  </g>
+  <line x1="44" y1="118" x2="1516" y2="118" stroke="#1C2A45" stroke-width="1"/>
+  <rect x="44" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <g clip-path="url(#clipKpi1_c1_en_dark)">
+    <rect x="44" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
+    <rect x="354.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
+  </g>
+  <text x="62" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">4K 19-CH FLOAT HDR (LAYOUT=1)</text>
+  <text x="62" y="192" font-size="24" font-weight="800" fill="#F4F8FF">17,190 MiB/s</text>
+  <text x="62" y="214" font-size="12.2" fill="#9FB2CE">25.77 ms · <tspan font-weight="700" fill="#B4FF39">7.22x vs OpenEXR HTJ2K256</tspan></text>
+  <rect x="417" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <g clip-path="url(#clipKpi2_c1_en_dark)">
+    <rect x="417" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
+    <rect x="727.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
+  </g>
+  <text x="435" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">4K 16-BIT STRAIGHT-ALPHA (120F)</text>
+  <text x="435" y="192" font-size="24" font-weight="800" fill="#F4F8FF">235.58 fps</text>
+  <text x="435" y="214" font-size="12.2" fill="#9FB2CE">14,908 MiB/s · 30f 202.87 fps · <tspan font-weight="700" fill="#B4FF39">0 RGB loss</tspan></text>
+  <rect x="790" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <g clip-path="url(#clipKpi3_c1_en_dark)">
+    <rect x="790" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
+    <rect x="1100.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
+  </g>
+  <text x="808" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">MAX 16-THREAD SCALING</text>
+  <text x="808" y="192" font-size="24" font-weight="800" fill="#B4FF39">14.91x</text>
+  <text x="808" y="214" font-size="12.2" fill="#9FB2CE">3.005 GB Raw CT (B64) · 3,665 MiB/s</text>
+  <rect x="1163" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <g clip-path="url(#clipKpi4_c1_en_dark)">
+    <rect x="1163" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
+    <rect x="1473.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
+  </g>
+  <text x="1181" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">STANDALONE PURE-DECODE TREE</text>
+  <text x="1181" y="192" font-size="24" font-weight="800" fill="#F4F8FF">197 files · 3.70 MB</text>
+  <text x="1181" y="214" font-size="12.2" fill="#9FB2CE">44 exports · <tspan font-weight="700" fill="#B4FF39">0 encoder symbols · 0 PE TLS</tspan></text>
+  <rect x="44" y="246" width="886" height="616" rx="14" fill="#0D1424" stroke="#357FFF" stroke-width="1.3"/>
+  <text x="66" y="278" font-size="16.5" font-weight="700" fill="#F4F8FF">All 6 Formats: 16T Native Decode Throughput (MiB/s)</text>
+  <text x="66" y="299" font-size="12.5" fill="#9FB2CE">Blue-violet bar: 16T throughput · Inner bar: 1T baseline · Right pill: 16T / 1T scaling (&gt;=9x highlighted)</text>
+  <rect x="660" y="266" width="16" height="10" rx="3" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="682" y="275" font-size="12" font-weight="600" fill="#9FB2CE">16T</text>
+  <rect x="724" y="266" width="16" height="10" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="275" font-size="12" font-weight="600" fill="#9FB2CE">1T</text>
+  <rect x="782" y="263" width="124" height="18" rx="9" fill="#14240C" stroke="#6AA11F" stroke-width="0.9"/>
+  <text x="844" y="275.5" text-anchor="middle" font-size="11" font-weight="700" fill="#B4FF39">&gt;=9x Lead Scaling</text>
+  <line x1="274.0" y1="316" x2="274.0" y2="824" stroke="#18253D" stroke-width="1" stroke-dasharray="0"/>
+  <text x="274.0" y="844" text-anchor="middle" font-size="12" fill="#8A9BB5">0</text>
+  <line x1="388.5" y1="316" x2="388.5" y2="824" stroke="#18253D" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="388.5" y="844" text-anchor="middle" font-size="12" fill="#8A9BB5">5K</text>
+  <line x1="503.0" y1="316" x2="503.0" y2="824" stroke="#18253D" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="503.0" y="844" text-anchor="middle" font-size="12" fill="#8A9BB5">10K</text>
+  <line x1="617.5" y1="316" x2="617.5" y2="824" stroke="#18253D" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="617.5" y="844" text-anchor="middle" font-size="12" fill="#8A9BB5">15K</text>
+  <line x1="732.0" y1="316" x2="732.0" y2="824" stroke="#18253D" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="732.0" y="844" text-anchor="middle" font-size="12" fill="#8A9BB5">20K</text>
+  <text x="260" y="336" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXF · 16K 3ch FP32 HDRI</text>
+  <text x="260" y="353" text-anchor="end" font-size="11.2" fill="#8A9BB5">Fast · 5.60x · 88.56 ms</text>
+  <rect x="274" y="327" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="327" width="397.2" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="342" width="43.3" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="343" font-size="13.8" font-weight="800" fill="#F4F8FF">17,344</text>
+  <rect x="848" y="328" width="62" height="21" rx="10.5" fill="#14240C" stroke="#6AA11F" stroke-width="0.9"/>
+  <text x="879" y="342.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#B4FF39">9.17x</text>
+  <text x="260" y="386" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXF · 4K 19ch FP16/32</text>
+  <text x="260" y="403" text-anchor="end" font-size="11.2" fill="#8A9BB5">Compact · 2.82x · 25.77 ms</text>
+  <rect x="274" y="377" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="377" width="393.7" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="392" width="58.7" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="393" font-size="13.8" font-weight="800" fill="#F4F8FF">17,190</text>
+  <rect x="848" y="378" width="62" height="21" rx="10.5" fill="#11203D" stroke="#357FFF" stroke-width="0.9"/>
+  <text x="879" y="392.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#DCEBFF">6.70x</text>
+  <text x="260" y="436" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXF · 8K 3ch FP32 HDRI</text>
+  <text x="260" y="453" text-anchor="end" font-size="11.2" fill="#8A9BB5">Fast · 6.02x · 22.38 ms</text>
+  <rect x="274" y="427" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="427" width="393.0" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="442" width="41.7" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="443" font-size="13.8" font-weight="800" fill="#F4F8FF">17,162</text>
+  <rect x="848" y="428" width="62" height="21" rx="10.5" fill="#14240C" stroke="#6AA11F" stroke-width="0.9"/>
+  <text x="879" y="442.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#B4FF39">9.43x</text>
+  <text x="260" y="486" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXF · 4K 14ch Lone Monk</text>
+  <text x="260" y="503" text-anchor="end" font-size="11.2" fill="#8A9BB5">Compact · 1.97x · 19.85 ms</text>
+  <rect x="274" y="477" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="477" width="346.7" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="492" width="50.9" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="493" font-size="13.8" font-weight="800" fill="#F4F8FF">15,140</text>
+  <rect x="848" y="478" width="62" height="21" rx="10.5" fill="#11203D" stroke="#357FFF" stroke-width="0.9"/>
+  <text x="879" y="492.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#DCEBFF">6.82x</text>
+  <text x="260" y="536" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXV1 · 4K 16-bit Alpha</text>
+  <text x="260" y="553" text-anchor="end" font-size="11.2" fill="#8A9BB5">120f · 7.55x · 235.58 fps</text>
+  <rect x="274" y="527" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="527" width="341.4" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="542" width="42.5" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="543" font-size="13.8" font-weight="800" fill="#F4F8FF">14,908</text>
+  <rect x="848" y="528" width="62" height="21" rx="10.5" fill="#11203D" stroke="#357FFF" stroke-width="0.9"/>
+  <text x="879" y="542.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#DCEBFF">8.03x</text>
+  <text x="260" y="586" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXIL · 4K 5-Layer P3</text>
+  <text x="260" y="603" text-anchor="end" font-size="11.2" fill="#8A9BB5">5 layers · 9.19x · 35.19 ms</text>
+  <rect x="274" y="577" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="577" width="205.9" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="592" width="37.3" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="593" font-size="13.8" font-weight="800" fill="#F4F8FF">8,993</text>
+  <rect x="848" y="578" width="62" height="21" rx="10.5" fill="#11203D" stroke="#357FFF" stroke-width="0.9"/>
+  <text x="879" y="592.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#DCEBFF">5.52x</text>
+  <text x="260" y="636" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXRAW · 61MP Bayer</text>
+  <text x="260" y="653" text-anchor="end" font-size="11.2" fill="#8A9BB5">Fast · 1.68x · 15.68 ms</text>
+  <rect x="274" y="627" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="627" width="168.5" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="642" width="33.7" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="643" font-size="13.8" font-weight="800" fill="#F4F8FF">7,358</text>
+  <rect x="848" y="628" width="62" height="21" rx="10.5" fill="#11203D" stroke="#357FFF" stroke-width="0.9"/>
+  <text x="879" y="642.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#DCEBFF">4.99x</text>
+  <text x="260" y="686" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXV3D · 3.005 GB Raw CT</text>
+  <text x="260" y="703" text-anchor="end" font-size="11.2" fill="#8A9BB5">Full vol · 1.59x · 781.8 ms</text>
+  <rect x="274" y="677" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="677" width="83.9" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="692" width="5.6" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="693" font-size="13.8" font-weight="800" fill="#F4F8FF">3,665</text>
+  <rect x="848" y="678" width="62" height="21" rx="10.5" fill="#14240C" stroke="#6AA11F" stroke-width="0.9"/>
+  <text x="879" y="692.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#B4FF39">14.91x</text>
+  <text x="260" y="736" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXI · 10K RGB8 Still</text>
+  <text x="260" y="753" text-anchor="end" font-size="11.2" fill="#8A9BB5">Fast · 3.47x · 86.98 ms</text>
+  <rect x="274" y="727" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="727" width="43.6" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="742" width="9.8" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="743" font-size="13.8" font-weight="800" fill="#F4F8FF">1,905</text>
+  <rect x="848" y="728" width="62" height="21" rx="10.5" fill="#11203D" stroke="#357FFF" stroke-width="0.9"/>
+  <text x="879" y="742.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#DCEBFF">4.45x</text>
+  <text x="260" y="786" text-anchor="end" font-size="13.4" font-weight="700" fill="#F4F8FF">ZXI · 47MP RGB16*</text>
+  <text x="260" y="803" text-anchor="end" font-size="11.2" fill="#8A9BB5">Fast · 1.42x · 272.7 ms</text>
+  <rect x="274" y="777" width="458" height="22" rx="6" fill="#131E33"/>
+  <rect x="274" y="777" width="22.6" height="22" rx="6" fill="url(#zxBar_c1_en_dark)"/>
+  <rect x="274" y="792" width="12.5" height="7" rx="3" fill="#E4F6FF" opacity="0.90"/>
+  <text x="746" y="793" font-size="13.8" font-weight="800" fill="#F4F8FF">988</text>
+  <rect x="848" y="778" width="62" height="21" rx="10.5" fill="#111A2B" stroke="#2D3E5C" stroke-width="0.9"/>
+  <text x="879" y="792.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#98AAC4">1.82x</text>
+  <rect x="950" y="246" width="566" height="218" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="970" y="274" font-size="15" font-weight="700" fill="#F4F8FF">4K 19-Channel HDR Baseline (16T · MiB/s)</text>
+  <text x="970" y="293" font-size="12" fill="#9FB2CE">464.5 MB raw float · <tspan font-weight="700" fill="#B4FF39">7.22x vs HTJ2K256 and smaller</tspan></text>
+  <text x="1124" y="325" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">libzxdec ZXF Compact</text>
+  <rect x="1134" y="313" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="313" width="168.3" height="18" rx="5" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="1330" y="325" font-size="12.5" font-weight="800" fill="#6FB3FF">17,190</text>
+  <text x="1500" y="325" text-anchor="end" font-size="11.2" fill="#8A9BB5">164.8 MB</text>
+  <text x="1124" y="361" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">OpenEXR 3.5.5 ZIP*</text>
+  <rect x="1134" y="349" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="349" width="54.0" height="18" rx="5" fill="#465873"/>
+  <text x="1330" y="361" font-size="12.5" font-weight="600" fill="#F4F8FF">5,518</text>
+  <text x="1500" y="361" text-anchor="end" font-size="11.2" fill="#8A9BB5">246.8 MB</text>
+  <text x="1124" y="397" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">OpenEXR 3.5.5 PIZ*</text>
+  <rect x="1134" y="385" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="385" width="37.0" height="18" rx="5" fill="#465873"/>
+  <text x="1330" y="397" font-size="12.5" font-weight="600" fill="#F4F8FF">3,784</text>
+  <text x="1500" y="397" text-anchor="end" font-size="11.2" fill="#8A9BB5">242.1 MB</text>
+  <text x="1124" y="433" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">OpenEXR HTJ2K256*</text>
+  <rect x="1134" y="421" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="421" width="23.3" height="18" rx="5" fill="#963442"/>
+  <text x="1330" y="433" font-size="12.5" font-weight="700" fill="#FF7B88">2,381</text>
+  <text x="1500" y="433" text-anchor="end" font-size="11.2" fill="#8A9BB5">176.5 MB</text>
+  <rect x="950" y="480" width="566" height="154" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="970" y="508" font-size="15" font-weight="700" fill="#F4F8FF">4K 16-Bit Alpha Video Baseline (16T · 30f)</text>
+  <text x="970" y="527" font-size="12" fill="#9FB2CE">1.99 GB raw · FFV1 12.7% smaller · <tspan font-weight="700" fill="#B4FF39">120f reaches 235.6 fps</tspan></text>
+  <text x="1124" y="559" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">libzxdec ZXV1</text>
+  <rect x="1134" y="547" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="547" width="164.7" height="18" rx="5" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="1330" y="559" font-size="12.5" font-weight="800" fill="#6FB3FF">12,838</text>
+  <text x="1500" y="559" text-anchor="end" font-size="11.2" fill="#8A9BB5">202.9 fps · 262 MB</text>
+  <text x="1124" y="599" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">FFmpeg 9.1 FFV1*</text>
+  <rect x="1134" y="587" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="587" width="14.7" height="18" rx="5" fill="#963442"/>
+  <text x="1330" y="599" font-size="12.5" font-weight="700" fill="#FF7B88">1,147</text>
+  <text x="1500" y="599" text-anchor="end" font-size="11.2" fill="#8A9BB5">18.1 fps · 229 MB</text>
+  <rect x="950" y="650" width="566" height="212" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="970" y="678" font-size="15" font-weight="700" fill="#F4F8FF">10K 8-Bit Nebula Still Baseline (MiB/s)</text>
+  <text x="970" y="697" font-size="12" fill="#9FB2CE">173.7 MB raw · 16T in-memory decode and 1T scalar ref</text>
+  <text x="1124" y="729" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">libzxdec ZXI Fast (16T)</text>
+  <rect x="1134" y="717" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="717" width="168.7" height="18" rx="5" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="1330" y="729" font-size="12.5" font-weight="800" fill="#6FB3FF">1,905</text>
+  <text x="1500" y="729" text-anchor="end" font-size="11.2" fill="#8A9BB5">50.0 MB</text>
+  <text x="1124" y="765" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">libjxl e1 In-Mem (16T)</text>
+  <rect x="1134" y="753" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="753" width="133.3" height="18" rx="5" fill="#465873"/>
+  <text x="1330" y="765" font-size="12.5" font-weight="600" fill="#F4F8FF">1,505</text>
+  <text x="1500" y="765" text-anchor="end" font-size="11.2" fill="#8A9BB5">58.0 MB</text>
+  <text x="1124" y="801" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">libjxl e7 In-Mem (16T)</text>
+  <rect x="1134" y="789" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="789" width="31.8" height="18" rx="5" fill="#963442"/>
+  <text x="1330" y="801" font-size="12.5" font-weight="700" fill="#FF7B88">359</text>
+  <text x="1500" y="801" text-anchor="end" font-size="11.2" fill="#8A9BB5">41.3 MB</text>
+  <text x="1124" y="837" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">R_ref C99 Scalar (1T)</text>
+  <rect x="1134" y="825" width="186" height="18" rx="5" fill="#131E33"/>
+  <rect x="1134" y="825" width="9.9" height="18" rx="5" fill="#465873"/>
+  <text x="1330" y="837" font-size="12.5" font-weight="600" fill="#F4F8FF">111</text>
+  <text x="1500" y="837" text-anchor="end" font-size="11.2" fill="#8A9BB5">50.0 MB</text>
+  <line x1="44" y1="880" x2="1516" y2="880" stroke="#1C2A45" stroke-width="1"/>
+  <text x="44" y="905" font-size="12" fill="#8A9BB5">v2.1.0 cleanroom exclusive benchmark · AMD Ryzen 9 9950X3D (16C/32T) · Windows 11 · Warm OS cache 3-round P50 · 47MP 16-bit Fast 1T (495.69 ms) slower than R_ref (317.92 ms)</text>
+  <text x="44" y="928" font-size="12" fill="#8A9BB5">Timing boundaries: libzxdec reuses handle and output buffer (core decode) · *OpenEXR 3.5.5 includes fresh open and NumPy alloc · *FFV1 CLI includes spawn and MKV demux (SHA-256 verified once)</text>
+</svg>

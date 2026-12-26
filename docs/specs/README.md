@@ -13,4 +13,4 @@ All normative bit-level format specifications in this directory are published un
 | **ZXV1 Intermediate** | [`SPEC-ZXV1.md`](SPEC-ZXV1.md) | [`SPEC-ZXV1.zh-CN.md`](SPEC-ZXV1.zh-CN.md) | `ZXV1INT` all-intra video container, `ZIF1`/`ZIF2`/`ZIF3` frame packets, and straight-alpha preservation |
 
 - Back to [English README](../../README.md) · 返回 [简体中文 README](../../README.zh-CN.md)
-- Licensing & standalone offline export: [docs/licensing-and-exit.md](../licensing-and-exit.md)
+- Dual-track licensing & offline export: [COMMERCIAL.md](../../COMMERCIAL.md) · [Patent Policy](../legal/patent-policy.md)

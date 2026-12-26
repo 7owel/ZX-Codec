@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026-2027 ZhenXiang (Wuxi) Technology Co., Ltd.
 cmake_minimum_required(VERSION 3.19)
-project(zx_zxi_ref VERSION 2.0.0 LANGUAGES C)
+project(zx_zxi_ref VERSION 2.1.0 LANGUAGES C)
 
 set(ref_standalone OFF)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)

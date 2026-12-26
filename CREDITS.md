@@ -2,7 +2,7 @@
 
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.** (`帧象（无锡）科技有限公司`)
 
-All 7 bundled samples shipped inside `ZX-Codec-Setup-2.0.1-win-x64.exe` are either original works by ZhenXiang (Wuxi) Technology Co., Ltd. or derived from open-licensed public works listed below.
+All 7 bundled samples shipped inside `ZX-Codec-Setup-2.1.0-win-x64.exe` are either original works by ZhenXiang (Wuxi) Technology Co., Ltd. or derived from open-licensed public works listed below.
 
 ## Bundled Samples
 

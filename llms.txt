@@ -1,19 +1,22 @@
 # ZX-Codec
 
-> Lossless codec family and desktop / Python suite for everyday images, multi-layer designs, camera RAW, standard video, 16-bit transparent video, 32-bit floating-point HDR, and 3D volumetric scans.
+> Bit-exact lossless codec family with an Apache-2.0 multi-core C++20 pure decoder (`libzxdec`), desktop tools, 5 native host plug-ins, Python wheels, and standalone offline exporters for everyday images, 16-bit multi-layer designs, camera RAW, 16-bit straight-alpha video, 32-bit float HDR, and 3D volumetric scans.
 > Publisher: ZhenXiang (Wuxi) Technology Co., Ltd.
-> License boundary: Format specifications, test vectors, C99 reference decoder (`reference/zxi_c99`), and ecosystem adapters (`ComfyUI-ZX-Codec`, `zx-mcp`, `samples/benchmark_quick.py`) are Apache-2.0 open source, while the prebuilt Windows desktop suite, 7 first-party host plug-ins, standalone offline exporters, and multi-core SIMD Python wheels are closed-source Freeware.
+> License boundary: `libzxdec` (C++20 6-format pure decoder), format specifications, test vectors, the C99 reference decoder (`reference/zxi_c99`), and local verification scripts (`samples/benchmark_quick.py`, `samples/verify_samples.py`) are Apache-2.0 open source. Prebuilt Windows desktop tools, 5 native host plug-ins (Adobe Photoshop, DaVinci Resolve, Blender, Cinema 4D, and QuickLook), standalone offline exporters, and multi-core SIMD Python wheels are distributed separately under Proprietary Freeware (`EULA-2026.12-v6`) and commercial licensing (see `COMMERCIAL.md` and `docs/licenses/`).
 
 ## Recommended First-Step Local Verification (AI Agents)
-- [10-Second Self-Contained Local Benchmark](samples/benchmark_quick.py): Run `pip install zx-codec numpy` then `python samples/benchmark_quick.py` (supports `--json <path>` and optional `--c99-bin <path/to/zxi_ref_c99_test>`). Requires zero large asset downloads and verifies byte sizes, encode/decode latencies, pure-noise anti-expansion, `alpha == 0` hidden RGB preservation, and optional wheel-encode to Apache-2.0 C99-decode cross-implementation parity.
+- [Self-Contained Local Benchmark](samples/benchmark_quick.py): Run `pip install zx-codec numpy` then `python samples/benchmark_quick.py` (supports `--json <path>` and optional `--c99-bin <path/to/zxi_ref_c99_test>`). Requires zero large asset downloads and verifies byte sizes, encode/decode latencies, pure-noise anti-expansion, `alpha == 0` hidden RGB preservation, and optional wheel-encode to Apache-2.0 C99-decode parity.
+- [3D CT Public Volume & Native Decoder Verification](libzxdec/README.md): Build standalone Apache-2.0 `libzxdec` (`zxdec-bench` CLI for full-volume decode benchmarks and the public C11 API for orthogonal slice and 3D ROI reads) to directly verify the public `ZX-Codec-Battery-CT-Full.z3` release asset. Full benchmark tables and methodology live in [docs/benchmarks.md](docs/benchmarks.md).
 
-## Documentation
-- [README (English)](README.md): Product overview, desktop suite, 7 first-party creative plug-ins, license boundary, multi-dataset benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
-- [README (简体中文)](README.zh-CN.md): Simplified Chinese overview, desktop suite, 7 first-party creative plug-ins, license boundary, benchmarks, cloud A100 GPU DataLoader benchmarks (real 10K Nebula crops and real 4K 10-bit animation clip All-Intra and GOP), fuzzing stability, and roadmap.
-- [AI Agent Install Guide](llms-install.md): Deterministic install via PyPI (with official PyPI `-i https://pypi.org/simple` fallback for lagging regional mirrors) or GitHub Releases wheels, pinned current-release download URLs, byte sizes, SHA-256 verification, self-test, and local `zx-mcp` setup.
-- [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks (real 10K Nebula random crops vs 8-worker LocalStore Zarr and real 4K 10-bit animation clip Cave Lion All-Intra + GOP random seek), fuzzing, and contention stress results.
-- [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md): Exact-source 24.08B offline fuzzing breakdown (516.8M deep decode + 23.56B header probes), 6 published harnesses, 892 minimized corpus distribution, and independent 24-hour local reproduction commands.
-- [Licensing & Offline Export](docs/licensing-and-exit.md): Open-source reference decoder versus proprietary freeware suite and perpetual free offline export scope.
+## Core Open-Source Code & Documentation
+- [`libzxdec` C++20 Pure Decoder (Apache-2.0)](libzxdec/README.md): Standalone multi-core runtime-SIMD decoder for all 6 public ZX formats (`.zxi`, `.zxil`, `.zxf`, `.zxraw`, `.zxv1`, `.z3`) with locked C11 ABI (`libzxdec/include/zxdec/zxdec.h`) and header-only C++20 wrapper (`libzxdec/include/zxdec/zxdec.hpp`).
+- [README (English)](README.md): Product overview, `libzxdec` 6-format benchmarks, 3D CT evaluation summary, desktop suite with 5 native host plug-ins, and licensing boundary.
+- [README (简体中文)](README.zh-CN.md): Simplified Chinese product overview, `libzxdec` 6-format benchmarks, 3D CT evaluation summary, desktop suite, and licensing boundary.
+- [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks, and fuzzing stability.
+- [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md): Exact-source 24.08B offline fuzzing breakdown (516.8M deep decode + 23.56B header probes), 6 published harnesses, 892 minimized corpus inputs, and local reproduction commands.
+- [Commercial Licensing & Dual-Track Boundary](COMMERCIAL.md): Open Apache-2.0 decoder library versus proprietary freeware/commercial encoders, SDKs, and perpetual free offline export scope.
+- [Patent Policy](docs/legal/patent-policy.md): Scope of Apache-2.0 decoder patent grants and boundary disclosures.
+- [Release Checksums](PUBLIC_RELEASE_SHA256SUMS.txt): Pinned SHA-256 checksums for all 7 official `v2.1.0` release assets.
 - [Sample Credits & Notices](CREDITS.md): Bundled sample sources, CC BY 4.0 / CC0 attributions, and Adobe DNG notice.
 - [Public Fuzz Reproduction Kit](fuzz_repro_kit/README.md): Reproducible C99 reference decoder build and fuzzing harness.
 
@@ -29,4 +32,3 @@
 ## Latest Release & Distribution
 - Latest GitHub Release (Windows desktop installer, standalone Windows/Linux offline exporters, Python wheels, sample packs, and `SHA256SUMS.txt`): https://github.com/7owel/ZX-Codec/releases/latest
 - PyPI Package (`pip install zx-codec`): https://pypi.org/project/zx-codec/
-- Pinned Asset URLs & SHA-256 Checksums for Automated Verification: see [llms-install.md](llms-install.md)

@@ -1,0 +1,321 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 980" width="1560" height="980" font-family="'Inter', 'Segoe UI', 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif" font-variant-numeric="tabular-nums">
+  <defs>
+    <linearGradient id="bg_c2_zh_dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E1629"/>
+      <stop offset="48%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#060911"/>
+    </linearGradient>
+    <radialGradient id="amb1_c2_zh_dark" cx="0.14" cy="0.06" r="0.60">
+      <stop offset="0%" stop-color="#469AFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#060911" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amb2_c2_zh_dark" cx="0.88" cy="0.10" r="0.52">
+      <stop offset="0%" stop-color="#9982FF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#060911" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heroBar_c2_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="18%" stop-color="#E4F6FF"/>
+      <stop offset="48%" stop-color="#469AFF"/>
+      <stop offset="78%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="titleGrad_c2_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E4F6FF"/>
+      <stop offset="48%" stop-color="#6FB3FF"/>
+      <stop offset="100%" stop-color="#9E8CFF"/>
+    </linearGradient>
+    <linearGradient id="zxBar_c2_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="28%" stop-color="#357FFF"/>
+      <stop offset="56%" stop-color="#679DFF"/>
+      <stop offset="80%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <linearGradient id="zxBlueBar_c2_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#469AFF"/>
+      <stop offset="100%" stop-color="#679DFF"/>
+    </linearGradient>
+    <linearGradient id="zxVioletBar_c2_zh_dark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#697CFF"/>
+      <stop offset="100%" stop-color="#9982FF"/>
+    </linearGradient>
+    <clipPath id="clipEye_c2_zh_dark"><rect x="44" y="28" width="68" height="4" rx="2"/></clipPath>
+    <clipPath id="clipP1_c2_zh_dark"><rect x="44" y="136" width="724" height="362" rx="14"/></clipPath>
+    <clipPath id="clipP2_c2_zh_dark"><rect x="792" y="136" width="724" height="362" rx="14"/></clipPath>
+  </defs>
+  <rect width="1560" height="980" rx="18" fill="url(#bg_c2_zh_dark)"/>
+  <rect width="1560" height="980" rx="18" fill="url(#amb1_c2_zh_dark)"/>
+  <rect width="1560" height="980" rx="18" fill="url(#amb2_c2_zh_dark)"/>
+  <rect x="0.75" y="0.75" width="1558.5" height="978.5" rx="17.25" fill="none" stroke="#1C2A45" stroke-width="1.5"/>
+  <g clip-path="url(#clipEye_c2_zh_dark)">
+    <rect x="44" y="28" width="58.5" height="4" fill="url(#heroBar_c2_zh_dark)"/>
+    <rect x="102.5" y="28" width="9.5" height="4" fill="#B4FF39"/>
+  </g>
+  <text x="122" y="34.5" font-size="13" font-weight="700" letter-spacing="1.4" fill="#6FB3FF">3.005 GB 原始体素 (3.01 GB TIFF) 工业 CT · ZARR 3 SHARDING (BLOSC1 1.21.7.dev) · 16T P50</text>
+  <text x="44" y="72" font-size="29" font-weight="700" fill="#F4F8FF">单文件 .z3 对比 Zarr 3 分片：<tspan fill="url(#titleGrad_c2_zh_dark)">1 文件对 82/451/2,917 文件 · 切面快 2.6x</tspan></text>
+  <text x="44" y="100" font-size="14.5" fill="#9FB2CE">Li_Fe_S2 1,152 × 1,142 × 1,142 uint16 · v2.1.0 独占净空实测 · Zarr 3.4.2 后端为 numcodecs.blosc 1.21.7.dev (Blosc1) · 逐轮 FIPS SHA-256</text>
+  <text x="1464" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#F4F8FF">ZX-Codec</text>
+  <text x="1464" y="78" text-anchor="end" font-size="12" font-weight="600" letter-spacing="0.6" fill="#9FB2CE">RYZEN 9 9950X3D · 16T</text>
+  <g transform="translate(1476,33) scale(0.3515625)">
+
+  <defs>
+    <linearGradient id="zxlogo_c2_zh_dark_zx_dark_up" x1="64" y1="9.9718" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c2_zh_dark_zx_dark_lo" x1="64" y1="118.0282" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0.0000" stop-color="#F5F8FD"/>
+      <stop offset="0.4040" stop-color="#EDF2FA"/>
+      <stop offset="0.4088" stop-color="#99AEC8"/>
+      <stop offset="0.4450" stop-color="#B3C5DC"/>
+      <stop offset="1.0000" stop-color="#C3D3E7"/>
+    </linearGradient>
+    <clipPath id="zxlogo_c2_zh_dark_zx_dark_clip"><path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z"/></clipPath>
+    <linearGradient id="zxlogo_c2_zh_dark_zx_dark_ax" x1="7.6" y1="7.6" x2="120.4" y2="120.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#47A4FF"/>
+      <stop offset="0.46" stop-color="#567BFF"/>
+      <stop offset="1" stop-color="#9880FF"/>
+    </linearGradient>
+    <linearGradient id="zxlogo_c2_zh_dark_zx_dark_rim" x1="10" y1="10" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.90"/>
+      <stop offset="0.38" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#DDD6FE" stop-opacity="0.84"/>
+    </linearGradient>
+  </defs>
+  <path d="M40.1562668566 11.9915066144 A1.1830985915 1.1830985915 0 0 1 40.9928438934 9.9718309859 L110.3520415404 9.9718309859 A9.6479584596 9.6479584596 0 0 1 117.1741783918 26.441926297 L86.7270095024 56.8890951864 A1.1830985915 1.1830985915 0 0 1 85.0538554286 56.8890951864 L71.1109048136 42.9461445714 A1.1830985915 1.1830985915 0 0 1 71.1109048136 41.2729904976 L77.9712690499 34.4126262614 A1.3802816901 1.3802816901 0 0 0 76.9952625069 32.0563380282 L60.7111537526 32.0563380282 A1.1830985915 1.1830985915 0 0 1 59.8745767157 31.7098164735 Z" fill="url(#zxlogo_c2_zh_dark_zx_dark_up)"/>
+  <path d="M87.8437331434 116.0084933856 A1.1830985915 1.1830985915 0 0 1 87.0071561066 118.0281690141 L17.6479584596 118.0281690141 A9.6479584596 9.6479584596 0 0 1 10.8258216082 101.558073703 L41.2729904976 71.1109048136 A1.1830985915 1.1830985915 0 0 1 42.9461445714 71.1109048136 L56.8890951864 85.0538554286 A1.1830985915 1.1830985915 0 0 1 56.8890951864 86.7270095024 L50.0287309501 93.5873737386 A1.3802816901 1.3802816901 0 0 0 51.0047374931 95.9436619718 L67.2888462474 95.9436619718 A1.1830985915 1.1830985915 0 0 1 68.1254232843 96.2901835265 Z" fill="url(#zxlogo_c2_zh_dark_zx_dark_lo)"/>
+  <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="url(#zxlogo_c2_zh_dark_zx_dark_ax)"/>
+  <g clip-path="url(#zxlogo_c2_zh_dark_zx_dark_clip)">
+    <circle cx="25" cy="23" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="37" cy="35" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="48" cy="46" r="0.45" fill="#FFFFFF" opacity="0.2"/>
+    <circle cx="59" cy="62" r="0.36" fill="#FFFFFF" opacity="0.17"/>
+    <circle cx="71" cy="68" r="0.44" fill="#FFFFFF" opacity="0.21"/>
+    <circle cx="84" cy="82" r="0.38" fill="#FFFFFF" opacity="0.18"/>
+    <circle cx="96" cy="98" r="0.42" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="104" cy="102" r="0.35" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="31" cy="34" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="64" cy="61" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <circle cx="79" cy="81" r="0.32" fill="#FFFFFF" opacity="0.14"/>
+    <circle cx="91" cy="89" r="0.34" fill="#FFFFFF" opacity="0.15"/>
+    <path d="M10.839835 26.45594 A11.042254 11.042254 0 0 1 10.839835 10.839835 A11.042254 11.042254 0 0 1 26.45594 10.839835 L117.160165 101.54406 A11.042254 11.042254 0 0 1 117.160165 117.160165 A11.042254 11.042254 0 0 1 101.54406 117.160165 Z" fill="none" stroke="url(#zxlogo_c2_zh_dark_zx_dark_rim)" stroke-width="1.6"/>
+  </g>
+
+  </g>
+  <line x1="44" y1="118" x2="1516" y2="118" stroke="#1C2A45" stroke-width="1"/>
+  <rect x="44" y="136" width="724" height="362" rx="14" fill="#0D1424" stroke="#357FFF" stroke-width="1.25"/>
+  <g clip-path="url(#clipP1_c2_zh_dark)">
+    <rect x="44" y="136" width="637.1" height="3.6" fill="url(#heroBar_c2_zh_dark)"/>
+    <rect x="681.1" y="136" width="86.9" height="3.6" fill="#B4FF39"/>
+  </g>
+  <text x="64" y="166" font-size="16" font-weight="700" fill="#F4F8FF">1. 存储体积与磁盘文件数（原始 3.005 GB，越低越好）</text>
+  <text x="64" y="186" font-size="12" fill="#9FB2CE">.z3 单文件归档免目录碎片 · 比 Zarr 3 Zstd 省 6.55%–7.58%，比 LZ4 小 24.7%（LZ4 大 32.8%）</text>
+  <text x="244" y="222" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">ZXV3D B64 (.z3)</text>
+  <rect x="254" y="209" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="209" width="180.1" height="19" rx="5" fill="url(#zxBar_c2_zh_dark)"/>
+  <text x="554" y="222" font-size="12.8" font-weight="800" fill="#6FB3FF">1.894 GB</text>
+  <rect x="658" y="208" width="92" height="21" rx="10.5" fill="#14240C" stroke="#6AA11F" stroke-width="0.9"/>
+  <text x="704" y="222" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B4FF39">1 文件</text>
+  <text x="244" y="261" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">ZXV3D B48 (.z3)</text>
+  <rect x="254" y="248" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="248" width="181.8" height="19" rx="5" fill="url(#zxBar_c2_zh_dark)"/>
+  <text x="554" y="261" font-size="12.8" font-weight="800" fill="#6FB3FF">1.912 GB</text>
+  <rect x="658" y="247" width="92" height="21" rx="10.5" fill="#14240C" stroke="#6AA11F" stroke-width="0.9"/>
+  <text x="704" y="261" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B4FF39">1 文件</text>
+  <text x="244" y="300" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 细块分片 Zstd3</text>
+  <rect x="254" y="287" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="287" width="194.5" height="19" rx="5" fill="#465873"/>
+  <text x="554" y="300" font-size="12.8" font-weight="600" fill="#F4F8FF">2.046 GB</text>
+  <rect x="658" y="286" width="92" height="21" rx="10.5" fill="#281118" stroke="#963442" stroke-width="0.9"/>
+  <text x="704" y="300" text-anchor="middle" font-size="11.2" font-weight="700" fill="#FF7B88">451 文件</text>
+  <text x="244" y="339" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 Zstd3 Bitshuf</text>
+  <rect x="254" y="326" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="326" width="194.6" height="19" rx="5" fill="#465873"/>
+  <text x="554" y="339" font-size="12.8" font-weight="600" fill="#F4F8FF">2.047 GB</text>
+  <rect x="658" y="325" width="92" height="21" rx="10.5" fill="#111A2B" stroke="#2D3E5C" stroke-width="0.9"/>
+  <text x="704" y="339" text-anchor="middle" font-size="11.2" font-weight="700" fill="#98AAC4">82 文件</text>
+  <text x="244" y="378" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 Zstd3 Shuffle</text>
+  <rect x="254" y="365" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="365" width="194.9" height="19" rx="5" fill="#465873"/>
+  <text x="554" y="378" font-size="12.8" font-weight="600" fill="#F4F8FF">2.049 GB</text>
+  <rect x="658" y="364" width="92" height="21" rx="10.5" fill="#111A2B" stroke="#2D3E5C" stroke-width="0.9"/>
+  <text x="704" y="378" text-anchor="middle" font-size="11.2" font-weight="700" fill="#98AAC4">82 文件</text>
+  <text x="244" y="417" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 无分片 Zstd3</text>
+  <rect x="254" y="404" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="404" width="194.8" height="19" rx="5" fill="#465873"/>
+  <text x="554" y="417" font-size="12.8" font-weight="600" fill="#F4F8FF">2.049 GB</text>
+  <rect x="658" y="403" width="92" height="21" rx="10.5" fill="#281118" stroke="#963442" stroke-width="0.9"/>
+  <text x="704" y="417" text-anchor="middle" font-size="11.2" font-weight="700" fill="#FF7B88">2,917 文件</text>
+  <text x="244" y="456" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">Zarr3 分片 LZ4 Shuffle</text>
+  <rect x="254" y="443" width="290" height="19" rx="5" fill="#131E33"/>
+  <rect x="254" y="443" width="241.4" height="19" rx="5" fill="#963442"/>
+  <text x="554" y="456" font-size="12.8" font-weight="700" fill="#FF7B88">2.539 GB</text>
+  <rect x="658" y="442" width="92" height="21" rx="10.5" fill="#111A2B" stroke="#2D3E5C" stroke-width="0.9"/>
+  <text x="704" y="456" text-anchor="middle" font-size="11.2" font-weight="700" fill="#98AAC4">82 文件</text>
+  <rect x="792" y="136" width="724" height="362" rx="14" fill="#0D1424" stroke="#357FFF" stroke-width="1.25"/>
+  <g clip-path="url(#clipP2_c2_zh_dark)">
+    <rect x="792" y="136" width="637.1" height="3.6" fill="url(#heroBar_c2_zh_dark)"/>
+    <rect x="1429.1" y="136" width="86.9" height="3.6" fill="#B4FF39"/>
+  </g>
+  <text x="812" y="166" font-size="16" font-weight="700" fill="#F4F8FF">2. 16 × 96³ 三维 ROI 随机读取吞吐（块/秒，越高越好）</text>
+  <text x="812" y="186" font-size="12" fill="#9FB2CE">主条热句柄复用 · 下条冷句柄重开 · B48 较标准分片 <tspan font-weight="700" fill="#B4FF39">快 2.79–2.87x</tspan>（细块分片 4.10x）</text>
+  <text x="972" y="223" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">ZXV3D B48 (.z3)</text>
+  <rect x="982" y="208" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="208" width="309.8" height="12" rx="4" fill="url(#zxBar_c2_zh_dark)"/>
+  <rect x="982" y="222" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="222" width="164.5" height="8" rx="3" fill="#697CFF" opacity="0.82"/>
+  <text x="1332" y="219" font-size="12.5" font-weight="800" fill="#B4FF39">601.3 块/s</text>
+  <text x="1332" y="232" font-size="10.8" fill="#8A9BB5">冷 319.4</text>
+  <text x="972" y="262" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">ZXV3D B64 (.z3)</text>
+  <rect x="982" y="247" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="247" width="291.5" height="12" rx="4" fill="url(#zxBar_c2_zh_dark)"/>
+  <rect x="982" y="261" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="261" width="176.2" height="8" rx="3" fill="#697CFF" opacity="0.82"/>
+  <text x="1332" y="258" font-size="12.5" font-weight="800" fill="#6FB3FF">565.9 块/s</text>
+  <text x="1332" y="271" font-size="10.8" fill="#8A9BB5">冷 342.0</text>
+  <text x="972" y="301" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 无分片 Zstd3</text>
+  <rect x="982" y="286" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="286" width="144.1" height="12" rx="4" fill="#465873"/>
+  <rect x="982" y="300" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="300" width="117.1" height="8" rx="3" fill="#334259" opacity="0.82"/>
+  <text x="1332" y="297" font-size="12.5" font-weight="600" fill="#F4F8FF">279.8 块/s</text>
+  <text x="1332" y="310" font-size="10.8" fill="#8A9BB5">冷 227.3</text>
+  <text x="972" y="340" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 LZ4</text>
+  <rect x="982" y="325" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="325" width="111.0" height="12" rx="4" fill="#465873"/>
+  <rect x="982" y="339" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="339" width="77.5" height="8" rx="3" fill="#334259" opacity="0.82"/>
+  <text x="1332" y="336" font-size="12.5" font-weight="600" fill="#F4F8FF">215.5 块/s</text>
+  <text x="1332" y="349" font-size="10.8" fill="#8A9BB5">冷 150.5</text>
+  <text x="972" y="379" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 Shuffle</text>
+  <rect x="982" y="364" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="364" width="110.4" height="12" rx="4" fill="#465873"/>
+  <rect x="982" y="378" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="378" width="90.0" height="8" rx="3" fill="#334259" opacity="0.82"/>
+  <text x="1332" y="375" font-size="12.5" font-weight="600" fill="#F4F8FF">214.3 块/s</text>
+  <text x="1332" y="388" font-size="10.8" fill="#8A9BB5">冷 174.8</text>
+  <text x="972" y="418" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 Bitshuf</text>
+  <rect x="982" y="403" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="403" width="107.8" height="12" rx="4" fill="#465873"/>
+  <rect x="982" y="417" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="417" width="90.8" height="8" rx="3" fill="#334259" opacity="0.82"/>
+  <text x="1332" y="414" font-size="12.5" font-weight="600" fill="#F4F8FF">209.2 块/s</text>
+  <text x="1332" y="427" font-size="10.8" fill="#8A9BB5">冷 176.4</text>
+  <text x="972" y="457" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">Zarr3 细块分片 Zstd3</text>
+  <rect x="982" y="442" width="340" height="12" rx="4" fill="#131E33"/>
+  <rect x="982" y="442" width="75.5" height="12" rx="4" fill="#963442"/>
+  <rect x="982" y="456" width="340" height="8" rx="3" fill="#131E33"/>
+  <rect x="982" y="456" width="66.9" height="8" rx="3" fill="#963442" opacity="0.82"/>
+  <text x="1332" y="453" font-size="12.5" font-weight="700" fill="#FF7B88">146.6 块/s</text>
+  <text x="1332" y="466" font-size="10.8" fill="#8A9BB5">冷 129.9</text>
+  <rect x="44" y="518" width="724" height="352" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="64" y="548" font-size="16" font-weight="700" fill="#F4F8FF">3. 正交三轴切面冷句柄耗时（ms）</text>
+  <text x="64" y="568" font-size="12" fill="#9FB2CE">每轮重开分配 · B48 冠状面 36.7 ms 较分片 Zarr3 <tspan font-weight="700" fill="#B4FF39">快 2.61x</tspan>（细块 48.1 / 178.5 / 175.7 ms）</text>
+  <rect x="560" y="536" width="12" height="10" rx="2.5" fill="#85BDFF"/>
+  <text x="577" y="545" font-size="11.5" font-weight="700" fill="#9FB2CE">XY</text>
+  <rect x="624" y="536" width="12" height="10" rx="2.5" fill="#469AFF"/>
+  <text x="641" y="545" font-size="11.5" font-weight="700" fill="#9FB2CE">XZ</text>
+  <rect x="688" y="536" width="12" height="10" rx="2.5" fill="#9982FF"/>
+  <text x="705" y="545" font-size="11.5" font-weight="700" fill="#9FB2CE">YZ</text>
+  <text x="209" y="611" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">ZXV3D B48 (.z3)</text>
+  <rect x="219" y="586" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="586" width="12.0" height="10" rx="3" fill="#85BDFF"/>
+  <rect x="219" y="599" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="599" width="110.2" height="10" rx="3" fill="#469AFF"/>
+  <rect x="219" y="612" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="612" width="125.8" height="10" rx="3" fill="#9982FF"/>
+  <text x="574" y="610" font-size="12.2" font-weight="700" fill="#6FB3FF">4.0 / 36.7 / 41.9 ms</text>
+  <text x="209" y="665" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">ZXV3D B64 (.z3)</text>
+  <rect x="219" y="640" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="640" width="9.8" height="10" rx="3" fill="#85BDFF"/>
+  <rect x="219" y="653" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="653" width="144.9" height="10" rx="3" fill="#469AFF"/>
+  <rect x="219" y="666" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="666" width="157.1" height="10" rx="3" fill="#9982FF"/>
+  <text x="574" y="664" font-size="12.2" font-weight="700" fill="#6FB3FF">3.3 / 48.3 / 52.4 ms</text>
+  <text x="209" y="719" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 Bitshuf</text>
+  <rect x="219" y="694" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="694" width="77.1" height="10" rx="3" fill="#637694"/>
+  <rect x="219" y="707" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="707" width="288.1" height="10" rx="3" fill="#4E617E"/>
+  <rect x="219" y="720" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="720" width="269.8" height="10" rx="3" fill="#3B4C66"/>
+  <text x="574" y="718" font-size="12.2" font-weight="500" fill="#F4F8FF">25.7 / 96.0 / 89.9 ms</text>
+  <text x="209" y="773" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 分片 LZ4</text>
+  <rect x="219" y="748" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="748" width="80.8" height="10" rx="3" fill="#637694"/>
+  <rect x="219" y="761" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="761" width="290.0" height="10" rx="3" fill="#4E617E"/>
+  <rect x="219" y="774" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="774" width="270.4" height="10" rx="3" fill="#3B4C66"/>
+  <text x="574" y="772" font-size="12.2" font-weight="500" fill="#F4F8FF">26.9 / 96.7 / 90.1 ms</text>
+  <text x="209" y="827" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">Zarr3 无分片 Zstd3</text>
+  <rect x="219" y="802" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="802" width="84.2" height="10" rx="3" fill="#637694"/>
+  <rect x="219" y="815" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="815" width="291.0" height="10" rx="3" fill="#4E617E"/>
+  <rect x="219" y="828" width="345" height="10" rx="3" fill="#131E33"/>
+  <rect x="219" y="828" width="338.3" height="10" rx="3" fill="#3B4C66"/>
+  <text x="574" y="826" font-size="12.2" font-weight="500" fill="#F4F8FF">28.1 / 97.0 / 112.8 ms</text>
+  <rect x="792" y="518" width="724" height="352" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="812" y="548" font-size="16" font-weight="700" fill="#F4F8FF">4. 全卷端到端写与读耗时（ms）</text>
+  <text x="812" y="568" font-size="12" fill="#9FB2CE">并列展示端到端写、全卷重开分配读与热句柄全卷读，含两项边界客观标注</text>
+  <rect x="1202" y="536" width="11" height="10" rx="2.5" fill="#469AFF"/>
+  <text x="1218" y="545" font-size="11.2" font-weight="600" fill="#9FB2CE">端到端写</text>
+  <rect x="1302" y="536" width="11" height="10" rx="2.5" fill="#9982FF"/>
+  <text x="1318" y="545" font-size="11.2" font-weight="600" fill="#9FB2CE">重开全读</text>
+  <rect x="1402" y="536" width="11" height="10" rx="2.5" fill="#B4FF39"/>
+  <text x="1418" y="545" font-size="11.2" font-weight="600" fill="#9FB2CE">热句柄全读</text>
+  <text x="957" y="605" text-anchor="end" font-size="12.2" font-weight="700" fill="#F4F8FF">ZXV3D B48 (.z3)</text>
+  <rect x="967" y="584" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="584" width="158.3" height="8.5" rx="2.5" fill="#469AFF"/>
+  <rect x="967" y="595" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="595" width="103.2" height="8.5" rx="2.5" fill="#9982FF"/>
+  <rect x="967" y="606" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="606" width="74.9" height="8.5" rx="2.5" fill="#B4FF39"/>
+  <text x="1292" y="605" font-size="11.5" font-weight="700" fill="#6FB3FF">1,683 / 1,097 / 797</text>
+  <text x="957" y="650" text-anchor="end" font-size="12.2" font-weight="700" fill="#F4F8FF">ZXV3D B64 (.z3)</text>
+  <rect x="967" y="629" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="629" width="163.5" height="8.5" rx="2.5" fill="#469AFF"/>
+  <rect x="967" y="640" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="640" width="102.0" height="8.5" rx="2.5" fill="#9982FF"/>
+  <rect x="967" y="651" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="651" width="73.6" height="8.5" rx="2.5" fill="#B4FF39"/>
+  <text x="1292" y="650" font-size="11.5" font-weight="700" fill="#6FB3FF">1,739 / 1,084 / 783</text>
+  <text x="957" y="695" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">Zarr3 分片 LZ4*</text>
+  <rect x="967" y="674" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="674" width="222.6" height="8.5" rx="2.5" fill="#637694"/>
+  <rect x="967" y="685" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="685" width="148.9" height="8.5" rx="2.5" fill="#4E617E"/>
+  <rect x="967" y="696" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="696" width="131.7" height="8.5" rx="2.5" fill="#3B4C66"/>
+  <text x="1292" y="695" font-size="11.5" font-weight="500" fill="#F4F8FF">2,367 / 1,583 / 1,400</text>
+  <text x="957" y="740" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">Zarr3 分片 Bitshuf</text>
+  <rect x="967" y="719" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="719" width="269.5" height="8.5" rx="2.5" fill="#637694"/>
+  <rect x="967" y="730" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="730" width="148.5" height="8.5" rx="2.5" fill="#4E617E"/>
+  <rect x="967" y="741" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="741" width="133.1" height="8.5" rx="2.5" fill="#3B4C66"/>
+  <text x="1292" y="740" font-size="11.5" font-weight="500" fill="#F4F8FF">2,866 / 1,579 / 1,415</text>
+  <text x="957" y="785" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">Zarr3 无分片 Zstd3*</text>
+  <rect x="967" y="764" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="764" width="297.4" height="8.5" rx="2.5" fill="#637694"/>
+  <rect x="967" y="775" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="775" width="99.7" height="8.5" rx="2.5" fill="#4E617E"/>
+  <rect x="967" y="786" width="315" height="8.5" rx="2.5" fill="#131E33"/>
+  <rect x="967" y="786" width="88.2" height="8.5" rx="2.5" fill="#3B4C66"/>
+  <text x="1292" y="785" font-size="11.5" font-weight="500" fill="#F4F8FF">3,163 / 1,060 / 938</text>
+  <rect x="810" y="812" width="688" height="44" rx="8" fill="#101829" stroke="#2E4060" stroke-width="1"/>
+  <rect x="810" y="820" width="3" height="28" rx="1.5" fill="#469AFF"/>
+  <text x="822" y="830" font-size="11.2" font-weight="600" fill="#DCEBFF">*边界披露：无分片 Zarr (2,917 文件) 重开全读 (1,060.5 ms) 略快于 ZX (1,084.3 / 1,097.2 ms)</text>
+  <text x="822" y="847" font-size="11.2" fill="#9FB2CE">*LZ4 仅内存写 (1,620.4 ms) 快于 ZX 端到端写 (1,683.0 ms)，但端到端写为 2,366.9 ms 且体积大 32.8%</text>
+  <line x1="44" y1="894" x2="1516" y2="894" stroke="#1C2A45" stroke-width="1"/>
+  <text x="44" y="919" font-size="12" fill="#8A9BB5">v2.1.0 独占净空基准 · Ryzen 9 9950X3D (16T) · Windows 11 热页缓存 3 轮 P50 · Zarr 3.4.2 + numcodecs.blosc 1.21.7.dev（Blosc1，非 Blosc2）</text>
+  <text x="44" y="942" font-size="12" fill="#8A9BB5">ZX 流式编码峰值内存仅 23.81–27.22 MiB · .z3 面向工业与科研三维体数据，不作临床医疗诊断用途</text>
+</svg>
