@@ -1105,7 +1105,75 @@ int main(int argc, char** argv) {
             }
         }
 
-        std::cout << "test_libzxdec_all6 PASS (FIPS SHA-256 + all 6 formats + cross-entry info parity + B48root + ZXIL mode45 + whitelist rejections + all-6 status contract + lifetime/overflow guards)\n";
+        // CVE-2026-124851 public-API ZSTD_DCtx streaming reuse & malformed recovery regression
+        // Exercises both ZXF2 (hdr_decode.cpp) and ZXV1 (frame_decode.cpp) reused ZSTD_decompressStream paths.
+        {
+            // 1. ZXF2: valid decode -> corrupted/truncated magicless Zstd stripe packets -> valid decode exact parity
+            const auto zxf_raw = read_file_bytes(dir / "sample.zxf");
+            auto zxf_ok = zxdec::Reader::open_memory(zxf_raw);
+            const auto zxf_ref = decode_canonical(zxf_ok, 1);
+            CHECK(sha256_hex(zxf_ref) == manifest.at("sample.zxf").sha256, "ZXF reuse baseline SHA mismatch");
+
+            for (size_t cut_back : {size_t(1), size_t(17), size_t(64)}) {
+                if (zxf_raw.size() <= cut_back + 32u) continue;
+                std::vector<uint8_t> trunc(zxf_raw.begin(), zxf_raw.end() - static_cast<std::ptrdiff_t>(cut_back));
+                bool rejected = false;
+                try {
+                    auto rb = zxdec::Reader::open_memory(trunc);
+                    (void)decode_canonical(rb, 1);
+                } catch (...) {
+                    rejected = true;
+                }
+                CHECK(rejected, "Truncated ZXF2 stream must be rejected cleanly");
+            }
+            if (zxf_raw.size() > 128u) {
+                auto flipped = zxf_raw;
+                flipped[flipped.size() - 24u] ^= 0xFFu;
+                flipped[flipped.size() - 23u] ^= 0x55u;
+                bool rejected = false;
+                try {
+                    auto rb = zxdec::Reader::open_memory(flipped);
+                    (void)decode_canonical(rb, 1);
+                } catch (...) {
+                    rejected = true;
+                }
+                CHECK(rejected, "Corrupted ZXF2 Zstd packet must be rejected cleanly");
+            }
+            const auto zxf_after = decode_canonical(zxf_ok, 1);
+            CHECK(zxf_after == zxf_ref, "ZXF2 output changed after malformed stream recovery");
+
+            // 2. ZXV1: multi-frame streaming DCtx reuse -> corrupted inner Zstd block -> clean multi-frame recovery
+            const auto v_raw = read_file_bytes(dir / "sample.zxv1");
+            auto v_ok = zxdec::Reader::open_memory(v_raw);
+            const auto v_ref = decode_canonical(v_ok, 1);
+            CHECK(sha256_hex(v_ref) == manifest.at("sample.zxv1").sha256, "ZXV1 reuse baseline SHA mismatch");
+
+            static const uint8_t kZstdMagic[4] = {0x28u, 0xB5u, 0x2Fu, 0xFDu};
+            size_t found_frames = 0;
+            for (size_t pos = 0; pos + 20u < v_raw.size() && found_frames < 2u; ++pos) {
+                if (std::memcmp(v_raw.data() + pos, kZstdMagic, 4u) == 0) {
+                    ++found_frames;
+                    auto bad_v = v_raw;
+                    bad_v[pos + 9u] ^= 0xFFu;
+                    bad_v[pos + 10u] ^= 0xAAu;
+                    bad_v[pos + 11u] ^= 0x55u;
+                    bool rejected = false;
+                    try {
+                        auto rb = zxdec::Reader::open_memory(bad_v);
+                        (void)decode_canonical(rb, 1);
+                    } catch (...) {
+                        rejected = true;
+                    }
+                    CHECK(rejected, "Corrupted ZXV1 inner Zstd stream must be rejected cleanly");
+                }
+            }
+            CHECK(found_frames >= 1u, "Expected at least one embedded Zstd frame inside sample.zxv1");
+            const auto v_after_1t = decode_canonical(v_ok, 1);
+            const auto v_after_4t = decode_canonical(v_ok, 4);
+            CHECK(v_after_1t == v_ref && v_after_4t == v_ref, "ZXV1 multi-frame output changed after malformed recovery");
+        }
+
+        std::cout << "test_libzxdec_all6 PASS (FIPS SHA-256 + all 6 formats + cross-entry info parity + B48root + ZXIL mode45 + whitelist rejections + all-6 status contract + lifetime/overflow guards + ZSTD_DCtx reuse)\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "FAIL: " << e.what() << "\n";

@@ -1,5 +1,10 @@
 # ZX-Codec Change History · 版本记录
 
+## Unreleased (Security Hardening)
+
+- **Security (`CVE-2026-124851`, `libzxdec` vendored Zstandard `1.5.7 -> 1.6.0`)**: Upgrades vendored decompressor-only Zstandard in `libzxdec/third_party/zstd/` from `v1.5.7` to official `v1.6.0` (incorporating upstream `ZSTD_zeroLiteralsBufferPadding` to prevent residual `litExtraBuffer` disclosure on reused `ZSTD_DCtx` streaming calls), extends `zxdec_zstd_prefix.h` to isolate the two new `v1.6.0` symbols (`ZSTD_createDDict_advanced_internal`, `ZSTD_isDeterministicBuild`) keeping Linux `nm = 0` and Windows `dumpbin = 0` static symbol leaks, and adds dedicated `ZSTD_DCtx` streaming reuse regression tests (`libzxdec_zstd_dctx_reuse` and `ZXF2`/`ZXV1` recovery cases in `test_libzxdec_all6`).
+- **中文安全加固**：将 `libzxdec` 内置纯解码 `Zstandard` 从 `1.5.7` 升级至官方 `1.6.0`，修复复用 `ZSTD_DCtx` 流式解压场景下的 `CVE-2026-124851`（引入上游 `ZSTD_zeroLiteralsBufferPadding` 清零逻辑），同步补齐 `v1.6.0` 新增 2 项符号私有前缀保持 Linux `nm = 0` 与 Windows `dumpbin = 0` 零静态符号泄漏，并新增 `ZSTD_DCtx` 复用流式解压专项回归测试（`libzxdec_zstd_dctx_reuse` 与 `test_libzxdec_all6` `ZXF2`/`ZXV1` 恢复用例）。
+
 ## v2.1.1
 
 - **GitHub Release**: [v2.1.1 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.1.1) · [v2.1.1 PyPI](https://pypi.org/project/zx-codec/2.1.1/)

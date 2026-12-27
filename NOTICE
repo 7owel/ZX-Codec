@@ -14,9 +14,9 @@ and does not modify the Apache License, Version 2.0.
 
 Third-Party Components Included in This Distribution:
 
-1. Zstandard (decompressor-only subset, v1.5.7, BSD-3-Clause)
+1. Zstandard (decompressor-only subset, v1.6.0, BSD-3-Clause)
    Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
-   Upstream: https://github.com/facebook/zstd/tree/v1.5.7
+   Upstream: https://github.com/facebook/zstd/tree/v1.6.0
    Full license text retained in libzxdec/third_party/zstd/LICENSE.
    Bundled sub-component notices retained verbatim in libzxdec/third_party/zstd/LICENSE-bundled:
    - xxHash: Copyright (c) Yann Collet - Meta Platforms, Inc. (BSD-style / GPLv2 dual, BSD selected)

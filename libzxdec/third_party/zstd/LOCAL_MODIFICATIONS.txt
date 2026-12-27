@@ -1,9 +1,9 @@
 zstd/LOCAL_MODIFICATIONS.txt
 
-Local Modifications to Zstandard 1.5.7 (core/third_party/zstd/zstd.c)
+Local Modifications to Zstandard 1.6.0 (core/third_party/zstd/zstd.c)
 
-This distribution includes a locally modified copy of Zstandard 1.5.7
-(single-file C amalgamation, https://github.com/facebook/zstd/tree/v1.5.7),
+This distribution includes a locally modified copy of Zstandard 1.6.0
+(single-file C amalgamation, https://github.com/facebook/zstd/tree/v1.6.0),
 redistributed under the BSD 3-Clause License above with Meta Platforms, Inc.'s
 copyright notice, license conditions, and disclaimer retained verbatim.
 
@@ -13,10 +13,10 @@ Local modifications by ZhenXiang (Wuxi) Technology Co., Ltd. (帧象（无锡）
    Emscripten guard (`#if !defined(__EMSCRIPTEN__)`) around
    `#define ZSTD_MULTITHREAD` for single-threaded WebAssembly builds.
 2. Two-pass global largest-remainder FSE frequency normalization with
-   over-allocation correction in `FSE_normalizeM2` (zstd.c, lines 16383-16418):
+   over-allocation correction in `FSE_normalizeM2` (zstd.c, lines 16610-16645):
    Replaced the upstream running-endpoint (`tmpTotal`/`rStep`) fixed-point
    allocation loop with two-pass global largest-remainder apportionment plus an
    over-allocation correction loop (`while (sum > ToDistribute)`, lines
-   16410-16417) that decrements the largest weights, preserving low-symbol
+   16637-16644) that decrements the largest weights, preserving low-symbol
    reservations and full RFC 8878 bitstream interoperability with stock
    Zstandard decoders.
