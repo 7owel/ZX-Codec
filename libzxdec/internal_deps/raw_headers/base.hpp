@@ -68,9 +68,21 @@ template<class F> void parallel(size_t count,unsigned threads,F work) {
     auto loop=[&]{try{while(true){auto i=next.fetch_add(1);if(i>=count)break;work(i);}}
         catch(...){std::lock_guard<std::mutex> lock(m);if(!error)error=std::current_exception();next.store(count);}};
     {
-        std::vector<std::jthread> pool;
-        pool.reserve(threads-1);
-        for(unsigned t=1;t<threads;t++)pool.emplace_back(loop);
+        struct JoinGuard {
+            std::vector<std::thread> threads;
+            ~JoinGuard() noexcept {
+                for (auto& t : threads) {
+                    if (t.joinable()) t.join();
+                }
+            }
+        } pool;
+        pool.threads.reserve(threads-1);
+        try {
+            for(unsigned t=1;t<threads;t++) pool.threads.emplace_back(loop);
+        } catch (...) {
+            next.store(count);
+            throw;
+        }
         loop();
     }
     if(error)std::rethrow_exception(error);

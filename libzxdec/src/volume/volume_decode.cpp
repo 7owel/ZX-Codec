@@ -304,9 +304,21 @@ void run_parallel(size_t count, uint32_t workers, const Fn& fn) {
         }
     };
     {
-        std::vector<std::jthread> pool;
-        pool.reserve(n - 1);
-        for (size_t t = 1; t < n; ++t) pool.emplace_back(loop);
+        struct JoinGuard {
+            std::vector<std::thread> threads;
+            ~JoinGuard() noexcept {
+                for (auto& t : threads) {
+                    if (t.joinable()) t.join();
+                }
+            }
+        } pool;
+        pool.threads.reserve(n - 1);
+        try {
+            for (size_t t = 1; t < n; ++t) pool.threads.emplace_back(loop);
+        } catch (...) {
+            failed.store(true, std::memory_order_relaxed);
+            throw;
+        }
         loop();
     }
     if (error) std::rethrow_exception(error);

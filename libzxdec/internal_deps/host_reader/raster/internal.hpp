@@ -94,9 +94,21 @@ void parallel(uint32_t count, uint32_t threads, const Job& job, bool share_threa
         }
     };
     {
-        std::vector<std::jthread> pool;
-        pool.reserve(workers - 1);
-        for (uint32_t i = 1; i < workers; ++i) pool.emplace_back(work);
+        struct JoinGuard {
+            std::vector<std::thread> threads;
+            ~JoinGuard() noexcept {
+                for (auto& t : threads) {
+                    if (t.joinable()) t.join();
+                }
+            }
+        } pool;
+        pool.threads.reserve(workers - 1);
+        try {
+            for (uint32_t i = 1; i < workers; ++i) pool.threads.emplace_back(work);
+        } catch (...) {
+            failed.store(true, std::memory_order_relaxed);
+            throw;
+        }
         work();
     }
     if (failure) std::rethrow_exception(failure);

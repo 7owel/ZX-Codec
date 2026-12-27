@@ -223,9 +223,21 @@ void parallel_jobs(size_t tasks, uint32_t workers, const Fn& fn) {
         }
     };
     {
-        std::vector<std::jthread> pool;
-        pool.reserve(n - 1);
-        for (size_t i = 1; i < n; ++i) pool.emplace_back(work);
+        struct JoinGuard {
+            std::vector<std::thread> threads;
+            ~JoinGuard() noexcept {
+                for (auto& t : threads) {
+                    if (t.joinable()) t.join();
+                }
+            }
+        } pool;
+        pool.threads.reserve(n - 1);
+        try {
+            for (size_t i = 1; i < n; ++i) pool.threads.emplace_back(work);
+        } catch (...) {
+            failed.store(true, std::memory_order_relaxed);
+            throw;
+        }
         work();
     }
     if (err) std::rethrow_exception(err);

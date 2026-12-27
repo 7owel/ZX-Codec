@@ -165,9 +165,25 @@ template<class F> void parallel(u32 count,u32 workers,F fn){
         try{for(;;){auto i=next.fetch_add(1);if(i>=count)break;fn(i);}}
         catch(...){next.store(count);std::lock_guard lock(guard);if(!error)error=std::current_exception();}
     };
-    {std::vector<std::jthread> pool;
-     for(u32 i=1;i<std::min(count,workers);++i)pool.emplace_back(work);
-     work();}
+    {
+        struct JoinGuard {
+            std::vector<std::thread> threads;
+            ~JoinGuard() noexcept {
+                for (auto& t : threads) {
+                    if (t.joinable()) t.join();
+                }
+            }
+        } pool;
+        const u32 helpers = std::min(count, workers) - 1;
+        pool.threads.reserve(helpers);
+        try {
+            for (u32 i = 0; i < helpers; ++i) pool.threads.emplace_back(work);
+        } catch (...) {
+            next.store(count);
+            throw;
+        }
+        work();
+    }
     if(error)std::rethrow_exception(error);
 }
 template<class T> inline T load_sample(const Byte *p){

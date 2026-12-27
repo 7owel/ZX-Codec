@@ -197,6 +197,8 @@ add_library(zxdec_raster_obj OBJECT ${ZXDEC_RASTER_SRCS})
 zxdec_configure_obj(zxdec_raster_obj)
 if(ZXDEC_ENABLE_X86_AVX2)
     target_compile_definitions(zxdec_raster_obj PRIVATE ZXI_X86 ZX_TREE_X86 ZXMT_SIMD ZX_RANS_BRANCHLESS)
+else()
+    target_compile_definitions(zxdec_raster_obj PRIVATE W272_NO_X86_SIMD=1)
 endif()
 target_include_directories(zxdec_raster_obj PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/common"
@@ -205,6 +207,7 @@ target_include_directories(zxdec_raster_obj PRIVATE
     "${ZXDEC_COMMON_DIR}"
     "${ZXDEC_HOST_RDR_DIR}"
     "${ZXDEC_RASTER_CODEC}"
+    "${ZXDEC_RASTER_CODEC}/tight"
     "${ZXDEC_ZSTD_INC_ACTIVE}"
     "${ZXDEC_SIMDE_DIR}"
 )

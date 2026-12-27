@@ -1,15 +1,20 @@
 name: ZXI C99 Reference Decoder CI (macOS ARM64)
 
-# Dedicated macOS ARM64 AppleClang C99 + Zstd CI workflow, separated from
-# `ci-cross-platform.yml` so GitHub free-tier macOS runner queue saturation does not
-# block or falsely fail the primary Linux/Windows CI badge.
+# Dedicated macOS ARM64 AppleClang CI workflow, separated from `ci-cross-platform.yml`
+# so GitHub free-tier macOS runner queue saturation does not block or falsely fail the
+# primary Linux/Windows CI badge. Covers both `reference/zxi_c99` (C99 + libzstd) and
+# standalone Apache-2.0 `libzxdec` (C++20 + CTest + install + Mach-O nm gate + co-link).
 on:
   push:
     paths:
+      - 'CMakeLists.txt'
+      - 'libzxdec/**'
       - 'reference/zxi_c99/**'
       - '.github/workflows/ci-macos.yml'
   pull_request:
     paths:
+      - 'CMakeLists.txt'
+      - 'libzxdec/**'
       - 'reference/zxi_c99/**'
       - '.github/workflows/ci-macos.yml'
   workflow_dispatch:
@@ -47,3 +52,191 @@ jobs:
           cmake -S reference/zxi_c99 -B build-ref-zstd -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DZX_ZXI_REF_WERROR=ON -DZX_ZXI_REF_ZSTD=ON -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DZX_ZSTD_INCLUDE_DIR="${ZSTD_PREFIX}/include" -DZX_ZSTD_LIBRARY="${ZSTD_PREFIX}/lib/libzstd.dylib"
           cmake --build build-ref-zstd --config Release --parallel 2
           ctest --test-dir build-ref-zstd -C Release --output-on-failure --no-tests=error
+
+  libzxdec-macos-arm64:
+    name: macOS ARM64 (AppleClang C++20 libzxdec + install + nm gate)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install system zstd, lz4, and pkg-config via Homebrew
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install zstd lz4 pkg-config
+      - name: Configure standalone libzxdec (AppleClang ARM64)
+        run: cmake -S libzxdec -B build-libzxdec -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+      - name: Build standalone libzxdec (ARM64)
+        run: cmake --build build-libzxdec --parallel 4
+      - name: Run libzxdec 8/8 CTest on macOS ARM64 (incl. SHA-256 fixtures & scalar parity)
+        run: ctest --test-dir build-libzxdec --output-on-failure --no-tests=error
+      - name: Verify zxdec-bench --json on macOS ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$(ZXDEC_GIT_SHA="${GITHUB_SHA::8}" ./build-libzxdec/zxdec-bench --threads 2 --iters 2 --verify-sha256 --json libzxdec/tests/fixtures/sample.zxi)"
+          echo "${OUT}"
+          python3 - "${OUT}" <<'PY'
+          import json, sys
+          obj = json.loads(sys.argv[1].strip())
+          for k in ("cpu", "os", "threads", "p50_ms", "sha256", "git_sha"):
+              assert k in obj and obj[k] not in ("", None), f"Missing JSON key {k}"
+          assert obj["os"] == "macos", f"Unexpected os: {obj['os']}"
+          assert len(obj["sha256"]) == 64, "Expected 64-char FIPS SHA-256"
+          print("MACOS_BENCH_JSON_OK", obj["format"], obj["cpu"], obj["p50_ms"], obj["sha256"][:16])
+          PY
+      - name: Install libzxdec and assert zero vendored ZSTD/LZ4/libdeflate symbol leaks via Mach-O nm
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --install build-libzxdec --prefix /tmp/zxdec-inst
+          test -f /tmp/zxdec-inst/lib/libzxdec.a
+          test -f /tmp/zxdec-inst/lib/libzxdec.dylib
+          test -f /tmp/zxdec-inst/lib/cmake/libzxdec/libzxdecTargets.cmake
+          test -f /tmp/zxdec-inst/lib/pkgconfig/libzxdec.pc
+
+          # Capture nm outputs directly (never behind `|| true`) so any non-zero nm exit fails immediately.
+          nm -gU /tmp/zxdec-inst/lib/libzxdec.a > /tmp/zxdec-nm-a.txt
+          nm -gU /tmp/zxdec-inst/lib/libzxdec.dylib > /tmp/zxdec-nm-dylib.txt
+
+          python3 - /tmp/zxdec-nm-a.txt /tmp/zxdec-nm-dylib.txt libzxdec/exports/libzxdec.def libzxdec/include/zxdec/zxdec.h <<'PY'
+          import pathlib, re, sys
+
+          nm_a_path, nm_dylib_path, def_path, hdr_path = map(pathlib.Path, sys.argv[1:5])
+
+          def parse_defined_external(path: pathlib.Path):
+              syms = []
+              for raw in path.read_text(encoding="utf-8", errors="strict").splitlines():
+                  line = raw.strip()
+                  if not line or line.endswith(":"):
+                      continue
+                  parts = line.split()
+                  # Mach-O `nm -gU` emits `<addr> <TYPE> <name>` (or `<TYPE> <name>` for special entries).
+                  if len(parts) >= 3 and re.fullmatch(r"[0-9a-fA-F]+", parts[0]) and re.fullmatch(r"[A-Za-z]", parts[1]):
+                      sym_type, name = parts[1], parts[2]
+                  elif len(parts) >= 2 and re.fullmatch(r"[A-Za-z]", parts[0]):
+                      sym_type, name = parts[0], parts[1]
+                  else:
+                      raise AssertionError(f"Unrecognized nm -gU line in {path}: {raw!r}")
+                  if sym_type.isupper() and sym_type != "U":
+                      syms.append((sym_type, name))
+              return syms
+
+          def strip_macho_prefix(name: str) -> str:
+              return name[1:] if name.startswith("_") else name
+
+          # 1. Cross-check expected 44-symbol ABI set between exports/libzxdec.def and include/zxdec/zxdec.h
+          def_syms = {
+              ln.strip()
+              for ln in def_path.read_text(encoding="utf-8").splitlines()
+              if ln.strip() and ln.strip() != "EXPORTS"
+          }
+          hdr_text = hdr_path.read_text(encoding="utf-8")
+          hdr_syms = set(re.findall(r"\bZXDEC_API\b[^;()]*?\b(zxdec_[A-Za-z0-9_]+)\s*\(", hdr_text))
+          assert len(def_syms) == 44, f"Expected 44 symbols in .def, got {len(def_syms)}"
+          assert def_syms == hdr_syms, f".def vs zxdec.h mismatch: only_def={sorted(def_syms - hdr_syms)} only_hdr={sorted(hdr_syms - def_syms)}"
+
+          # 2. Static archive libzxdec.a: zero leaked third-party symbols across ALL defined external types + >=100 zxdec_priv_
+          a_entries = parse_defined_external(nm_a_path)
+          leak_rx = re.compile(r"^(ZSTD_|ZBUFF_|FSE_|HUF_|HIST_|POOL_|XXH|LZ4_|ERR_getErrorString$|g_ZSTD_|g_debuglevel$|libdeflate_)")
+          leaks = sorted({f"{t}:{n}" for t, n in a_entries if leak_rx.search(strip_macho_prefix(n))})
+          assert not leaks, f"FAIL: third-party symbols leaked in libzxdec.a: {leaks}"
+          priv_syms = {strip_macho_prefix(n) for _, n in a_entries if strip_macho_prefix(n).startswith("zxdec_priv_")}
+          print(f"macOS static libzxdec.a: 0 third-party leaks, {len(priv_syms)} prefixed internal symbols")
+          assert len(priv_syms) >= 100, f"Unexpectedly low zxdec_priv_ count: {len(priv_syms)}"
+
+          # 3. Shared dylib libzxdec.dylib: exact 44-symbol set match across ALL defined external types
+          dylib_entries = parse_defined_external(nm_dylib_path)
+          bad_prefix = sorted({f"{t}:{n}" for t, n in dylib_entries if not n.startswith("_")})
+          assert not bad_prefix, f"FAIL: non-Mach-O-prefixed dylib exports: {bad_prefix}"
+          actual_dylib = {n[1:] for _, n in dylib_entries}
+          missing = sorted(def_syms - actual_dylib)
+          extra = sorted(actual_dylib - def_syms)
+          print(f"Shared libzxdec.dylib defined external symbols: {len(actual_dylib)} (expected exact 44)")
+          assert not missing and not extra, f"FAIL: dylib export set mismatch: missing={missing} extra={extra}"
+          PY
+      - name: Verify external C11/C++20 find_package, pkg-config, and Homebrew libzstd+liblz4 co-linking
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zxdec-ext
+          cat > /tmp/zxdec-ext/c_app.c <<'EOF'
+          #include <zxdec/zxdec.h>
+          #include <stdio.h>
+          int main(int argc, char **argv) {
+              if (zxdec_abi_version() != ZXDEC_ABI_VERSION || argc < 2) return 1;
+              zxdec_reader *r = NULL;
+              if (zxdec_open_file(argv[1], &r) != ZXDEC_OK) return 2;
+              zxdec_info info;
+              if (zxdec_get_info(r, &info) != ZXDEC_OK) { zxdec_close(r); return 3; }
+              printf("MACOS_EXT_C11_OK fmt=%u %ux%u\n", (unsigned)info.format, info.width, info.height);
+              zxdec_close(r);
+              return 0;
+          }
+          EOF
+          cat > /tmp/zxdec-ext/cpp_app.cpp <<'EOF'
+          #include <zxdec/zxdec.hpp>
+          #include <iostream>
+          int main(int argc, char **argv) {
+              if (argc < 2) return 1;
+              auto r = zxdec::Reader::open_file(argv[1]);
+              auto info = r.info();
+              std::cout << "MACOS_EXT_CPP20_OK fmt=" << info.format << " " << info.width << "x" << info.height << "\n";
+              return 0;
+          }
+          EOF
+          cat > /tmp/zxdec-ext/CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.20)
+          project(zxdec_ext_consumer C CXX)
+          find_package(libzxdec CONFIG REQUIRED)
+          add_executable(c_shared c_app.c)
+          set_target_properties(c_shared PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+          target_compile_options(c_shared PRIVATE -Wall -Wextra -Wpedantic)
+          target_link_libraries(c_shared PRIVATE libzxdec::shared)
+          add_executable(c_static c_app.c)
+          set_target_properties(c_static PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+          target_compile_options(c_static PRIVATE -Wall -Wextra -Wpedantic)
+          target_link_libraries(c_static PRIVATE libzxdec::static)
+          add_executable(cpp_default cpp_app.cpp)
+          target_compile_features(cpp_default PRIVATE cxx_std_20)
+          target_compile_options(cpp_default PRIVATE -Wall -Wextra -Wpedantic)
+          target_link_libraries(cpp_default PRIVATE libzxdec::libzxdec)
+          EOF
+          cmake -S /tmp/zxdec-ext -B /tmp/zxdec-ext/build -DCMAKE_PREFIX_PATH=/tmp/zxdec-inst -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+          cmake --build /tmp/zxdec-ext/build --parallel 4
+          /tmp/zxdec-ext/build/c_shared libzxdec/tests/fixtures/sample.zxi
+          /tmp/zxdec-ext/build/c_static libzxdec/tests/fixtures/sample.zxf
+          /tmp/zxdec-ext/build/cpp_default libzxdec/tests/fixtures/sample.zxv3d
+
+          ZSTD_PC="$(brew --prefix zstd)/lib/pkgconfig"
+          LZ4_PC="$(brew --prefix lz4)/lib/pkgconfig"
+          export PKG_CONFIG_PATH="/tmp/zxdec-inst/lib/pkgconfig:${ZSTD_PC}:${LZ4_PC}"
+          clang -std=c11 -Wall -Wextra -Wpedantic /tmp/zxdec-ext/c_app.c $(pkg-config --cflags --libs libzxdec) -Wl,-rpath,/tmp/zxdec-inst/lib -o /tmp/zxdec-ext/pc_shared
+          /tmp/zxdec-ext/pc_shared libzxdec/tests/fixtures/sample.zxi
+
+          cat > /tmp/zxdec-ext/colink.c <<'EOF'
+          #include <zxdec/zxdec.h>
+          #include <zstd.h>
+          #include <lz4.h>
+          #include <stdio.h>
+          int main(int argc, char **argv) {
+              if (argc < 2 || ZSTD_versionNumber() == 0 || LZ4_versionNumber() == 0) return 1;
+              zxdec_reader *r = NULL;
+              if (zxdec_open_file(argv[1], &r) != ZXDEC_OK) return 2;
+              zxdec_info info;
+              if (zxdec_get_info(r, &info) != ZXDEC_OK) { zxdec_close(r); return 3; }
+              printf("MACOS_COLINK_SYSTEM_ZSTD_LZ4_OK zstd=%s lz4=%s fmt=%u\n",
+                     ZSTD_versionString(), LZ4_versionString(), (unsigned)info.format);
+              zxdec_close(r);
+              return 0;
+          }
+          EOF
+          clang -std=c11 -Wall -Wextra -Wpedantic -DZXDEC_STATIC=1 /tmp/zxdec-ext/colink.c \
+            $(pkg-config --cflags libzxdec libzstd liblz4) \
+            /tmp/zxdec-inst/lib/libzxdec.a \
+            $(pkg-config --libs libzstd liblz4) \
+            $(pkg-config --libs-only-l --static libzxdec | sed 's/-lzxdec//g') \
+            -o /tmp/zxdec-ext/colink
+          /tmp/zxdec-ext/colink libzxdec/tests/fixtures/sample.zxf

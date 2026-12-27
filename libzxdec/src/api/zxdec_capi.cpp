@@ -1135,9 +1135,21 @@ zxdec_status zxdec_video_batch_read(zxdec_video_batch* batch, const zxdec_video_
             }
         };
         {
-            std::vector<std::jthread> pool;
-            pool.reserve(n_workers - 1);
-            for (size_t t = 1; t < n_workers; ++t) pool.emplace_back(worker);
+            struct JoinGuard {
+                std::vector<std::thread> threads;
+                ~JoinGuard() noexcept {
+                    for (auto& t : threads) {
+                        if (t.joinable()) t.join();
+                    }
+                }
+            } pool;
+            pool.threads.reserve(n_workers - 1);
+            try {
+                for (size_t t = 1; t < n_workers; ++t) pool.threads.emplace_back(worker);
+            } catch (...) {
+                failed.store(true, std::memory_order_relaxed);
+                throw;
+            }
             worker();
         }
         if (err) std::rethrow_exception(err);
