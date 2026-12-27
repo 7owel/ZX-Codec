@@ -13,19 +13,26 @@
 - [README (English)](README.md): Product overview, `libzxdec` 6-format benchmarks, 3D CT evaluation summary, desktop suite with 5 native host plug-ins, and licensing boundary.
 - [README (简体中文)](README.zh-CN.md): Simplified Chinese product overview, `libzxdec` 6-format benchmarks, 3D CT evaluation summary, desktop suite, and licensing boundary.
 - [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks, and fuzzing stability.
+- [Supported Formats, Recovery Matrix & ABI Contract](docs/SUPPORTED-FORMATS.md): Six-format support table, C11 ABI 1 guarantees, status codes, stride rules, and offline exit contract.
+- [60-Second Independent Reproduction Guide](repro/README.md): Build or run prebuilt zero-compile `zxdec-bench --json` with FIPS 180-4 SHA-256 verification.
+- [Symmetric Pure C++ OpenEXR & FFV1 Benchmark Suite](repro_fair_cpp/README.md): Same-process C++20 comparison against native OpenEXR and FFmpeg `libavcodec` FFV1.
+- [Public `libzxdec` 6-Format SIMD Fuzzing Summary](docs/libzxdec-fuzz-summary.md): 287.05 million (`287,053,606`) Clang-18 ASan/UBSan/LSan `libFuzzer` executions across all 6 formats with 5,419 minimized corpora and 0 crashes.
 - [Public C99 Reference Fuzzing Summary](docs/c99-fuzz-summary.md): Exact-source 24.08B offline fuzzing breakdown (516.8M deep decode + 23.56B header probes), 4 published harnesses (+ 2 tools), 892 minimized corpus inputs, and local reproduction commands.
 - [Commercial Licensing & Dual-Track Boundary](COMMERCIAL.md): Open Apache-2.0 decoder library versus proprietary freeware/commercial encoders, SDKs, and perpetual free offline export scope.
 - [Patent Policy](docs/legal/patent-policy.md): Scope of Apache-2.0 decoder patent grants and boundary disclosures.
-- [Release Checksums](PUBLIC_RELEASE_SHA256SUMS.txt): Pinned SHA-256 checksums for all 7 official `v2.1.0` release assets.
+- [Release Checksums](PUBLIC_RELEASE_SHA256SUMS.txt): Pinned SHA-256 checksums for all 7 official `v2.1.1` release assets.
 - [Sample Credits & Notices](CREDITS.md): Bundled sample sources, CC BY 4.0 / CC0 attributions, and Adobe DNG notice.
-- [Public Fuzz Reproduction Kit](fuzz_repro_kit/README.md): Reproducible C99 reference decoder build and fuzzing harness.
+- [Public Fuzz Reproduction Kit](fuzz_repro_kit/README.md): Reproducible C99 reference decoder and 6-format `libzxdec` fuzzing harnesses.
 
 ## Bit-Level Format Specifications (Apache-2.0)
-- [Format Specifications Index](docs/specs/README.md): Bilingual overview of all public ZX-Codec bit-level specifications.
+- [Format Specifications Index](docs/specs/README.md): Bilingual overview of all 6 public ZX-Codec bit-level specifications and pure-Python `verify_specs.py`.
 - [ZXI & ZXIL Specification (English)](docs/specs/SPEC-ZXI-ZXIL.md): Normative bit-level specification for `ZXI27S` lossless raster and `ZXIL` layered formats.
 - [ZXI & ZXIL Specification (简体中文)](docs/specs/SPEC-ZXI-ZXIL.zh-CN.md): Simplified Chinese bit-level specification for ZXI and ZXIL.
 - [ZX Photo Specification (English)](docs/specs/SPEC-ZX-Photo.md): Normative bit-level specification for `ZXP1` and `ZXL2`.
 - [ZX Photo Specification (简体中文)](docs/specs/SPEC-ZX-Photo.zh-CN.md): Simplified Chinese bit-level specification for ZX Photo.
+- [ZXF HDR Specification (English)](docs/specs/SPEC-ZXF-HDR.md): Normative bit-level specification for `ZXF2` unified single-stream multi-channel float HDR.
+- [ZXRAW Specification (English)](docs/specs/SPEC-ZXRAW.md): Normative bit-level specification for `ZXRW` lossless Bayer and LinearRaw sensor frames.
+- [ZXV3D / .z3 Specification (English)](docs/specs/SPEC-ZXV3D-Z3.md): Normative bit-level specification for `ZXD3` 16-bit single-file 3D volumes (`B48`/`B64`/`B48solo`/`B48root`).
 - [ZXV1 Intermediate Specification (English)](docs/specs/SPEC-ZXV1.md): Normative bit-level specification for `ZXV1INT` all-intra video and straight-alpha preservation.
 - [ZXV1 Intermediate Specification (简体中文)](docs/specs/SPEC-ZXV1.zh-CN.md): Simplified Chinese bit-level specification for ZXV1 Intermediate.
 

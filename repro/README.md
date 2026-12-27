@@ -2,7 +2,9 @@
 
 Verify ZX-Codec's open-source Apache-2.0 `libzxdec` decoder on your own hardware in under a minute—zero proprietary binaries, zero network calls, and per-iteration FIPS 180-4 SHA-256 verification.
 
-## Option A: Build & Run from Source (Linux / macOS / Windows)
+## Option A: Prebuilt Zero-Compile Kits (Fastest) or Build from Source
+
+Download `zxdec-repro-kit-2.1.1-win-x64.zip` (statically linked `/MT`, zero VC++ runtime install) or `zxdec-repro-kit-2.1.1-linux-x86_64.tar.gz` (fully static ELF) from [Releases](https://github.com/7owel/ZX-Codec/releases/latest) and run `.\windows-x64\run_repro.ps1` or `./linux-x86_64/run_repro.sh` for 7/7 FIPS 180-4 SHA-256 verification with zero compiler required. Or build directly from source (Linux / macOS / Windows):
 
 ```bash
 git clone --depth 1 https://github.com/7owel/ZX-Codec.git
@@ -38,7 +40,7 @@ Download `ZX-Codec-Battery-CT-Full.z3` or `ZX-Codec-4K-Pro-Samples.zip` from the
 Each benchmarked file prints one self-contained JSON line to `stdout`:
 
 ```json
-{"cpu":"AMD Ryzen 9 9950X3D","os":"linux","arch":"x86_64","version":"libzxdec 2.1.0 (C11 ABI 1)","abi":1,"simd_caps":"0x3f","file":"sample.zxi","format":"ZXI","width":96,"height":64,"depth":1,"raw_bytes":18432,"threads":16,"iters":5,"p50_ms":0.042,"min_ms":0.038,"p95_ms":0.051,"mib_s":418.4,"sha256":"...64-hex...","git_sha":"a091302"}
+{"cpu":"AMD Ryzen 9 9950X3D","os":"linux","arch":"x86_64","version":"libzxdec 2.1.1 (C11 ABI 1)","abi":1,"simd_caps":"0x3f","file":"sample.zxi","format":"ZXI","width":96,"height":64,"depth":1,"raw_bytes":24576,"threads":16,"iters":5,"p50_ms":0.042,"min_ms":0.038,"p95_ms":0.051,"mib_s":558.1,"sha256":"...64-hex...","git_sha":"a091302"}
 ```
 
 ## Symmetric Cross-Codec & Volumetric Benchmark Suites
@@ -48,7 +50,7 @@ Each benchmarked file prints one self-contained JSON line to `stdout`:
 
 ## Public Fuzzing Harnesses (ASan + UBSan + LSan)
 
-- Production C++20 SIMD 6-format decoder (`libzxdec`): [`fuzz_repro_kit/libzxdec/README.md`](../fuzz_repro_kit/libzxdec/README.md)
+- Production C++20 SIMD 6-format decoder (`libzxdec`): [`fuzz_repro_kit/libzxdec/README.md`](../fuzz_repro_kit/libzxdec/README.md) · [`docs/libzxdec-fuzz-summary.md`](../docs/libzxdec-fuzz-summary.md) (`287,053,606` execs, `0` crashes)
 - Single-threaded C99 reference decoder (`reference/zxi_c99`): [`fuzz_repro_kit/README.md`](../fuzz_repro_kit/README.md)
 
 ## Submit Your Independent Result (Win or Lose)

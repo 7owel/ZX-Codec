@@ -15,6 +15,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/error.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/pixdesc.h>
 #include <libavutil/version.h>
@@ -223,8 +224,13 @@ PreloadedFfv1 preload_ffv1_packets(const std::filesystem::path& mkv_path, uint64
     }
 
     AVPacket* tmp = av_packet_alloc();
+    if (!tmp) {
+        avformat_close_input(&fmt);
+        throw std::runtime_error("av_packet_alloc failed");
+    }
     bool saw_extra_video_packet = false;
-    while (av_read_frame(fmt, tmp) >= 0) {
+    int read_rc = 0;
+    while ((read_rc = av_read_frame(fmt, tmp)) >= 0) {
         if (tmp->stream_index == vstream) {
             if (max_frames > 0 && res.packets.size() >= max_frames) {
                 saw_extra_video_packet = true;
@@ -232,11 +238,30 @@ PreloadedFfv1 preload_ffv1_packets(const std::filesystem::path& mkv_path, uint64
                 break;
             }
             AVPacket* clone = av_packet_clone(tmp);
+            if (!clone) {
+                av_packet_unref(tmp);
+                av_packet_free(&tmp);
+                avformat_close_input(&fmt);
+                throw std::runtime_error("av_packet_clone failed");
+            }
             res.packets.push_back(clone);
         }
         av_packet_unref(tmp);
     }
-    res.reached_video_eof = !saw_extra_video_packet;
+    if (!saw_extra_video_packet) {
+        const int io_err = (read_rc != AVERROR_EOF)
+                               ? read_rc
+                               : ((fmt->pb && fmt->pb->error < 0) ? fmt->pb->error : 0);
+        if (io_err < 0) {
+            char errbuf[AV_ERROR_MAX_STRING_SIZE] = {};
+            av_strerror(io_err, errbuf, sizeof(errbuf));
+            av_packet_free(&tmp);
+            avformat_close_input(&fmt);
+            throw std::runtime_error(std::string("av_read_frame failed before EOF: ") + errbuf +
+                                     " (rc=" + std::to_string(io_err) + ")");
+        }
+    }
+    res.reached_video_eof = (!saw_extra_video_packet && read_rc == AVERROR_EOF);
     av_packet_free(&tmp);
     avformat_close_input(&fmt);
     return res;

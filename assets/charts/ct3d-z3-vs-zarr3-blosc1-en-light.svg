@@ -55,7 +55,7 @@
   </g>
   <text x="122" y="34.5" font-size="13" font-weight="700" letter-spacing="1.4" fill="#1D4ED8">3.005 GB RAW VOXELS (3.01 GB TIFF) 3D CT · ZARR 3 SHARDING (BLOSC1 1.21.7.dev) · 16T P50</text>
   <text x="44" y="72" font-size="29" font-weight="700" fill="#0B1220">Single-File .z3 vs Zarr 3 Sharding: <tspan fill="url(#titleGrad_c2_en_light)">1 File vs 82/451/2,917 · 2.87x ROI</tspan> Throughput</text>
-  <text x="44" y="100" font-size="14.5" fill="#475569">Li_Fe_S2 1,152 × 1,142 × 1,142 uint16 · v2.1.0 cleanroom exclusive · Zarr 3.4.2 backed by numcodecs.blosc 1.21.7.dev (Blosc1) · FIPS SHA-256</text>
+  <text x="44" y="100" font-size="14.5" fill="#475569">Li_Fe_S2 1,152 × 1,142 × 1,142 uint16 · Cleanroom exclusive · Zarr 3.4.2 backed by numcodecs.blosc 1.21.7.dev (Blosc1) · FIPS SHA-256</text>
   <text x="1464" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#0B1220">ZX-Codec</text>
   <text x="1464" y="78" text-anchor="end" font-size="12" font-weight="600" letter-spacing="0.6" fill="#475569">RYZEN 9 9950X3D · 16T</text>
   <g transform="translate(1476,33) scale(0.3515625)">
@@ -325,6 +325,6 @@
   <text x="822" y="830" font-size="11.2" font-weight="600" fill="#1E293B">*Boundary: Unsharded Zarr (2,917f) fresh-open read (1,060.5 ms) slightly beats ZX (1,084.3 / 1,097.2 ms)</text>
   <text x="822" y="847" font-size="11.2" fill="#475569">*LZ4 RAM-only write (1,620.4 ms) beats ZX E2E (1,683.0 ms), yet E2E is 2,366.9 ms and size is +32.8%</text>
   <line x1="44" y1="894" x2="1516" y2="894" stroke="#DCE5F2" stroke-width="1"/>
-  <text x="44" y="919" font-size="12" fill="#586A87">v2.1.0 cleanroom exclusive benchmark · Ryzen 9 9950X3D (16T) · Windows 11 warm OS cache 3-round P50 · zarr 3.4.2 + numcodecs.blosc 1.21.7.dev (Blosc1, NOT Blosc2)</text>
-  <text x="44" y="942" font-size="12" fill="#586A87">ZX streaming encode peak working set: 23.81–27.22 MiB · For industrial and research volumetric data, not intended for clinical or diagnostic use</text>
+  <text x="44" y="919" font-size="12" fill="#586A87">Cleanroom exclusive benchmark · Ryzen 9 9950X3D (16T) · Windows 11 warm OS cache 3-round P50 · zarr 3.4.2 + numcodecs.blosc 1.21.7.dev (Blosc1, NOT Blosc2)</text>
+  <text x="44" y="942" font-size="12" fill="#586A87">ZX streaming encode peak working set: 23.81–27.22 MiB · Repro: repro/bench_zarr3_ct3d.py · Industrial &amp; research data, not for clinical diagnosis</text>
 </svg>

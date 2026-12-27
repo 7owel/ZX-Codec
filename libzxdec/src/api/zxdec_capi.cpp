@@ -230,7 +230,7 @@ extern "C" {
 
 uint32_t zxdec_abi_version(void) { return ZXDEC_ABI_VERSION; }
 
-const char* zxdec_version_string(void) { return "libzxdec 2.1.0 (C11 ABI 1)"; }
+const char* zxdec_version_string(void) { return "libzxdec 2.1.1 (C11 ABI 1)"; }
 
 uint32_t zxdec_simd_caps(void) {
     uint32_t caps = 0;

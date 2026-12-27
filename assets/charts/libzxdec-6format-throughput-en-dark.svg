@@ -54,9 +54,9 @@
     <rect x="44" y="28" width="58.5" height="4" fill="url(#heroBar_c1_en_dark)"/>
     <rect x="102.5" y="28" width="9.5" height="4" fill="#B4FF39"/>
   </g>
-  <text x="122" y="34.5" font-size="13" font-weight="700" letter-spacing="1.4" fill="#6FB3FF">APACHE-2.0 PURE DECODER · ALL-6-FORMAT NATIVE BENCHMARK · 16T P50</text>
-  <text x="44" y="72" font-size="29" font-weight="700" fill="#F4F8FF">libzxdec 2.1.0 Native 6-Format Decode: Up to <tspan fill="url(#titleGrad_c1_en_dark)">17,344 MiB/s</tspan> &amp; 235.6 fps Alpha</text>
-  <text x="44" y="100" font-size="14.5" fill="#9FB2CE">Standalone C++20 / C11 ABI open-source decoder · v2.1.0 cleanroom exclusive benchmark · Per-round FIPS 180-4 SHA-256 verified</text>
+  <text x="122" y="34.5" font-size="13" font-weight="700" letter-spacing="1.4" fill="#6FB3FF">APACHE-2.0 PURE DECODER · ALL-6-FORMAT AND SYMMETRIC C++ BENCHMARK · 16T P50</text>
+  <text x="44" y="72" font-size="29" font-weight="700" fill="#F4F8FF">libzxdec Native 6-Format Decode: Up to <tspan fill="url(#titleGrad_c1_en_dark)">19,432 MiB/s</tspan> (4.65x EXR ZIP)</text>
+  <text x="44" y="100" font-size="14.5" fill="#9FB2CE">Standalone C++20 / C11 ABI open-source decoder · Includes same-process C++ OpenEXR and FFmpeg libavcodec benchmarks · FIPS SHA-256 verified</text>
   <text x="1464" y="58" text-anchor="end" font-size="18" font-weight="700" fill="#F4F8FF">ZX-Codec</text>
   <text x="1464" y="78" text-anchor="end" font-size="12" font-weight="600" letter-spacing="0.6" fill="#9FB2CE">RYZEN 9 9950X3D · 16T</text>
   <g transform="translate(1476,33) scale(0.3515625)">
@@ -115,17 +115,17 @@
     <rect x="44" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
     <rect x="354.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
   </g>
-  <text x="62" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">4K 19-CH FLOAT HDR (LAYOUT=1)</text>
-  <text x="62" y="192" font-size="24" font-weight="800" fill="#F4F8FF">17,190 MiB/s</text>
-  <text x="62" y="214" font-size="12.2" fill="#9FB2CE">25.77 ms · <tspan font-weight="700" fill="#B4FF39">7.22x vs OpenEXR HTJ2K256</tspan></text>
+  <text x="62" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">SYMMETRIC C++ 4K 14-CH HDR (16T)</text>
+  <text x="62" y="192" font-size="24" font-weight="800" fill="#F4F8FF">19,432 MiB/s</text>
+  <text x="62" y="214" font-size="12" fill="#9FB2CE">15.47 ms · <tspan font-weight="700" fill="#B4FF39">4.65x ZIP · 5.77x PIZ</tspan></text>
   <rect x="417" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
   <g clip-path="url(#clipKpi2_c1_en_dark)">
     <rect x="417" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
     <rect x="727.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
   </g>
-  <text x="435" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">4K 16-BIT STRAIGHT-ALPHA (120F)</text>
-  <text x="435" y="192" font-size="24" font-weight="800" fill="#F4F8FF">235.58 fps</text>
-  <text x="435" y="214" font-size="12.2" fill="#9FB2CE">14,908 MiB/s · 30f 202.87 fps · <tspan font-weight="700" fill="#B4FF39">0 RGB loss</tspan></text>
+  <text x="435" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">SYMMETRIC C API 4K ALPHA (16T)</text>
+  <text x="435" y="192" font-size="24" font-weight="800" fill="#F4F8FF">217.9 fps</text>
+  <text x="435" y="214" font-size="12" fill="#9FB2CE">137.7 ms (30f) · <tspan font-weight="700" fill="#B4FF39">7.60x FFV1 · 120f 235.6 fps</tspan></text>
   <rect x="790" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
   <g clip-path="url(#clipKpi3_c1_en_dark)">
     <rect x="790" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
@@ -133,17 +133,17 @@
   </g>
   <text x="808" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">MAX 16-THREAD SCALING</text>
   <text x="808" y="192" font-size="24" font-weight="800" fill="#B4FF39">14.91x</text>
-  <text x="808" y="214" font-size="12.2" fill="#9FB2CE">3.005 GB Raw CT (B64) · 3,665 MiB/s</text>
+  <text x="808" y="214" font-size="12" fill="#9FB2CE">3.005 GB Raw CT (B64) · 3,665 MiB/s</text>
   <rect x="1163" y="136" width="353" height="90" rx="12" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
   <g clip-path="url(#clipKpi4_c1_en_dark)">
     <rect x="1163" y="136" width="310.6" height="3.8" fill="url(#heroBar_c1_en_dark)"/>
     <rect x="1473.6" y="136" width="42.4" height="3.8" fill="#B4FF39"/>
   </g>
   <text x="1181" y="162" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#8A9BB5">STANDALONE PURE-DECODE TREE</text>
-  <text x="1181" y="192" font-size="24" font-weight="800" fill="#F4F8FF">197 files · 3.70 MB</text>
-  <text x="1181" y="214" font-size="12.2" fill="#9FB2CE">44 exports · <tspan font-weight="700" fill="#B4FF39">0 encoder symbols · 0 PE TLS</tspan></text>
+  <text x="1181" y="192" font-size="24" font-weight="800" fill="#F4F8FF">199 files · 3.76 MB</text>
+  <text x="1181" y="214" font-size="12" fill="#9FB2CE">44 exports · <tspan font-weight="700" fill="#B4FF39">0 enc · 0 static leak</tspan></text>
   <rect x="44" y="246" width="886" height="616" rx="14" fill="#0D1424" stroke="#357FFF" stroke-width="1.3"/>
-  <text x="66" y="278" font-size="16.5" font-weight="700" fill="#F4F8FF">All 6 Formats: 16T Native Decode Throughput (MiB/s)</text>
+  <text x="66" y="278" font-size="16.5" font-weight="700" fill="#F4F8FF">All 6 Formats: 16T Native Decode Throughput (Win11 · MiB/s)</text>
   <text x="66" y="299" font-size="12.5" fill="#9FB2CE">Blue-violet bar: 16T throughput · Inner bar: 1T baseline · Right pill: 16T / 1T scaling (&gt;=9x highlighted)</text>
   <rect x="660" y="266" width="16" height="10" rx="3" fill="url(#zxBar_c1_en_dark)"/>
   <text x="682" y="275" font-size="12" font-weight="600" fill="#9FB2CE">16T</text>
@@ -241,66 +241,66 @@
   <text x="746" y="793" font-size="13.8" font-weight="800" fill="#F4F8FF">988</text>
   <rect x="848" y="778" width="62" height="21" rx="10.5" fill="#111A2B" stroke="#2D3E5C" stroke-width="0.9"/>
   <text x="879" y="792.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#98AAC4">1.82x</text>
-  <rect x="950" y="246" width="566" height="218" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
-  <text x="970" y="274" font-size="15" font-weight="700" fill="#F4F8FF">4K 19-Channel HDR Baseline (16T · MiB/s)</text>
-  <text x="970" y="293" font-size="12" fill="#9FB2CE">464.5 MB raw float · <tspan font-weight="700" fill="#B4FF39">7.22x vs HTJ2K256 and smaller</tspan></text>
-  <text x="1124" y="325" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">libzxdec ZXF Compact</text>
-  <rect x="1134" y="313" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="313" width="168.3" height="18" rx="5" fill="url(#zxBar_c1_en_dark)"/>
-  <text x="1330" y="325" font-size="12.5" font-weight="800" fill="#6FB3FF">17,190</text>
-  <text x="1500" y="325" text-anchor="end" font-size="11.2" fill="#8A9BB5">164.8 MB</text>
-  <text x="1124" y="361" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">OpenEXR 3.5.5 ZIP*</text>
-  <rect x="1134" y="349" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="349" width="54.0" height="18" rx="5" fill="#465873"/>
-  <text x="1330" y="361" font-size="12.5" font-weight="600" fill="#F4F8FF">5,518</text>
-  <text x="1500" y="361" text-anchor="end" font-size="11.2" fill="#8A9BB5">246.8 MB</text>
-  <text x="1124" y="397" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">OpenEXR 3.5.5 PIZ*</text>
-  <rect x="1134" y="385" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="385" width="37.0" height="18" rx="5" fill="#465873"/>
-  <text x="1330" y="397" font-size="12.5" font-weight="600" fill="#F4F8FF">3,784</text>
-  <text x="1500" y="397" text-anchor="end" font-size="11.2" fill="#8A9BB5">242.1 MB</text>
-  <text x="1124" y="433" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">OpenEXR HTJ2K256*</text>
-  <rect x="1134" y="421" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="421" width="23.3" height="18" rx="5" fill="#963442"/>
-  <text x="1330" y="433" font-size="12.5" font-weight="700" fill="#FF7B88">2,381</text>
-  <text x="1500" y="433" text-anchor="end" font-size="11.2" fill="#8A9BB5">176.5 MB</text>
-  <rect x="950" y="480" width="566" height="154" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
-  <text x="970" y="508" font-size="15" font-weight="700" fill="#F4F8FF">4K 16-Bit Alpha Video Baseline (16T · 30f)</text>
-  <text x="970" y="527" font-size="12" fill="#9FB2CE">1.99 GB raw · FFV1 12.7% smaller · <tspan font-weight="700" fill="#B4FF39">120f reaches 235.6 fps</tspan></text>
-  <text x="1124" y="559" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">libzxdec ZXV1</text>
-  <rect x="1134" y="547" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="547" width="164.7" height="18" rx="5" fill="url(#zxBar_c1_en_dark)"/>
-  <text x="1330" y="559" font-size="12.5" font-weight="800" fill="#6FB3FF">12,838</text>
-  <text x="1500" y="559" text-anchor="end" font-size="11.2" fill="#8A9BB5">202.9 fps · 262 MB</text>
-  <text x="1124" y="599" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">FFmpeg 9.1 FFV1*</text>
-  <rect x="1134" y="587" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="587" width="14.7" height="18" rx="5" fill="#963442"/>
-  <text x="1330" y="599" font-size="12.5" font-weight="700" fill="#FF7B88">1,147</text>
-  <text x="1500" y="599" text-anchor="end" font-size="11.2" fill="#8A9BB5">18.1 fps · 229 MB</text>
-  <rect x="950" y="650" width="566" height="212" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
-  <text x="970" y="678" font-size="15" font-weight="700" fill="#F4F8FF">10K 8-Bit Nebula Still Baseline (MiB/s)</text>
-  <text x="970" y="697" font-size="12" fill="#9FB2CE">173.7 MB raw · 16T in-memory decode and 1T scalar ref</text>
-  <text x="1124" y="729" text-anchor="end" font-size="12.5" font-weight="700" fill="#F4F8FF">libzxdec ZXI Fast (16T)</text>
-  <rect x="1134" y="717" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="717" width="168.7" height="18" rx="5" fill="url(#zxBar_c1_en_dark)"/>
-  <text x="1330" y="729" font-size="12.5" font-weight="800" fill="#6FB3FF">1,905</text>
-  <text x="1500" y="729" text-anchor="end" font-size="11.2" fill="#8A9BB5">50.0 MB</text>
-  <text x="1124" y="765" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">libjxl e1 In-Mem (16T)</text>
-  <rect x="1134" y="753" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="753" width="133.3" height="18" rx="5" fill="#465873"/>
-  <text x="1330" y="765" font-size="12.5" font-weight="600" fill="#F4F8FF">1,505</text>
-  <text x="1500" y="765" text-anchor="end" font-size="11.2" fill="#8A9BB5">58.0 MB</text>
-  <text x="1124" y="801" text-anchor="end" font-size="12.5" font-weight="600" fill="#FF7B88">libjxl e7 In-Mem (16T)</text>
-  <rect x="1134" y="789" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="789" width="31.8" height="18" rx="5" fill="#963442"/>
-  <text x="1330" y="801" font-size="12.5" font-weight="700" fill="#FF7B88">359</text>
-  <text x="1500" y="801" text-anchor="end" font-size="11.2" fill="#8A9BB5">41.3 MB</text>
-  <text x="1124" y="837" text-anchor="end" font-size="12.5" font-weight="500" fill="#9FB2CE">R_ref C99 Scalar (1T)</text>
-  <rect x="1134" y="825" width="186" height="18" rx="5" fill="#131E33"/>
-  <rect x="1134" y="825" width="9.9" height="18" rx="5" fill="#465873"/>
-  <text x="1330" y="837" font-size="12.5" font-weight="600" fill="#F4F8FF">111</text>
-  <text x="1500" y="837" text-anchor="end" font-size="11.2" fill="#8A9BB5">50.0 MB</text>
+  <rect x="950" y="246" width="566" height="196" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="970" y="273" font-size="14.8" font-weight="700" fill="#F4F8FF">Symmetric Pure C++ 4K 14-Ch HDR (16T · MiB/s)</text>
+  <text x="970" y="292" font-size="11.6" fill="#9FB2CE">Same-process C++ reuse · 4K 19ch HTJ2K 7.22x · <tspan font-weight="700" fill="#B4FF39">Fresh 1.66x / 1.92x</tspan></text>
+  <text x="1112" y="325" text-anchor="end" font-size="12.2" font-weight="700" fill="#F4F8FF">libzxdec ZXF</text>
+  <rect x="1122" y="313" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="313" width="177.7" height="17" rx="5" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="1323" y="325" font-size="12.2" font-weight="800" fill="#6FB3FF">19,432</text>
+  <text x="1502" y="325" text-anchor="end" font-size="11" fill="#8A9BB5">15.47 ms · 163.0 MB</text>
+  <text x="1112" y="365" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">OpenEXR 3.1.5 ZIP</text>
+  <rect x="1122" y="353" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="353" width="38.2" height="17" rx="5" fill="#465873"/>
+  <text x="1323" y="365" font-size="12.2" font-weight="600" fill="#F4F8FF">4,178</text>
+  <text x="1502" y="365" text-anchor="end" font-size="11" fill="#8A9BB5">71.95 ms · 206.7 MB</text>
+  <text x="1112" y="405" text-anchor="end" font-size="12.2" font-weight="600" fill="#FF7B88">OpenEXR 3.1.5 PIZ</text>
+  <rect x="1122" y="393" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="393" width="30.8" height="17" rx="5" fill="#963442"/>
+  <text x="1323" y="405" font-size="12.2" font-weight="700" fill="#FF7B88">3,366</text>
+  <text x="1502" y="405" text-anchor="end" font-size="11" fill="#8A9BB5">89.30 ms · 202.5 MB</text>
+  <rect x="950" y="458" width="566" height="192" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="970" y="485" font-size="14.8" font-weight="700" fill="#F4F8FF">Symmetric C API 4K 16-Bit Alpha (16T · 30f)</text>
+  <text x="970" y="504" font-size="11.6" fill="#9FB2CE">FFV1 12.7% smaller · 1080p YUV favors FFV1 · <tspan font-weight="700" fill="#B4FF39">7.60x (1T 14.34x)</tspan></text>
+  <text x="1112" y="537" text-anchor="end" font-size="12.2" font-weight="700" fill="#F4F8FF">libzxdec ZXV1</text>
+  <rect x="1122" y="525" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="525" width="176.5" height="17" rx="5" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="1323" y="537" font-size="12.2" font-weight="800" fill="#6FB3FF">13,787</text>
+  <text x="1502" y="537" text-anchor="end" font-size="11" fill="#8A9BB5">217.9 fps · 137.7 ms</text>
+  <text x="1112" y="577" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">FFV1 raw AVFrame</text>
+  <rect x="1122" y="565" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="565" width="23.5" height="17" rx="5" fill="#465873"/>
+  <text x="1323" y="577" font-size="12.2" font-weight="600" fill="#F4F8FF">1,839</text>
+  <text x="1502" y="577" text-anchor="end" font-size="11" fill="#8A9BB5">29.1 fps · 7.50x</text>
+  <text x="1112" y="617" text-anchor="end" font-size="12.2" font-weight="600" fill="#FF7B88">FFV1 tight copy</text>
+  <rect x="1122" y="605" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="605" width="23.2" height="17" rx="5" fill="#963442"/>
+  <text x="1323" y="617" font-size="12.2" font-weight="700" fill="#FF7B88">1,814</text>
+  <text x="1502" y="617" text-anchor="end" font-size="11" fill="#8A9BB5">28.7 fps · 7.60x</text>
+  <rect x="950" y="666" width="566" height="196" rx="14" fill="#0D1424" stroke="#1D2C48" stroke-width="1.2"/>
+  <text x="970" y="693" font-size="14.8" font-weight="700" fill="#F4F8FF">10K 8-Bit Nebula Still (Win11 · MiB/s)</text>
+  <text x="970" y="712" font-size="11.6" fill="#9FB2CE">173.7 MB raw · libjxl e7 is 8.71 MB smaller</text>
+  <text x="1112" y="741" text-anchor="end" font-size="12.2" font-weight="700" fill="#F4F8FF">libzxdec ZXI Fast (16T)</text>
+  <rect x="1122" y="729" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="729" width="174.1" height="17" rx="5" fill="url(#zxBar_c1_en_dark)"/>
+  <text x="1323" y="741" font-size="12.2" font-weight="800" fill="#6FB3FF">1,905</text>
+  <text x="1502" y="741" text-anchor="end" font-size="11" fill="#8A9BB5">50.0 MB</text>
+  <text x="1112" y="773" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">libjxl e1 In-Mem (16T)</text>
+  <rect x="1122" y="761" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="761" width="137.6" height="17" rx="5" fill="#465873"/>
+  <text x="1323" y="773" font-size="12.2" font-weight="600" fill="#F4F8FF">1,505</text>
+  <text x="1502" y="773" text-anchor="end" font-size="11" fill="#8A9BB5">58.0 MB</text>
+  <text x="1112" y="805" text-anchor="end" font-size="12.2" font-weight="600" fill="#FF7B88">libjxl e7 In-Mem (16T)</text>
+  <rect x="1122" y="793" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="793" width="32.8" height="17" rx="5" fill="#963442"/>
+  <text x="1323" y="805" font-size="12.2" font-weight="700" fill="#FF7B88">359</text>
+  <text x="1502" y="805" text-anchor="end" font-size="11" fill="#8A9BB5">41.3 MB</text>
+  <text x="1112" y="837" text-anchor="end" font-size="12.2" font-weight="500" fill="#9FB2CE">R_ref C99 Scalar (1T)</text>
+  <rect x="1122" y="825" width="192" height="17" rx="5" fill="#131E33"/>
+  <rect x="1122" y="825" width="10.2" height="17" rx="5" fill="#465873"/>
+  <text x="1323" y="837" font-size="12.2" font-weight="600" fill="#F4F8FF">111</text>
+  <text x="1502" y="837" text-anchor="end" font-size="11" fill="#8A9BB5">50.0 MB</text>
   <line x1="44" y1="880" x2="1516" y2="880" stroke="#1C2A45" stroke-width="1"/>
-  <text x="44" y="905" font-size="12" fill="#8A9BB5">v2.1.0 cleanroom exclusive benchmark · AMD Ryzen 9 9950X3D (16C/32T) · Windows 11 · Warm OS cache 3-round P50 · 47MP 16-bit Fast 1T (495.69 ms) slower than R_ref (317.92 ms)</text>
-  <text x="44" y="928" font-size="12" fill="#8A9BB5">Timing boundaries: libzxdec reuses handle and output buffer (core decode) · *OpenEXR 3.5.5 includes fresh open and NumPy alloc · *FFV1 CLI includes spawn and MKV demux (SHA-256 verified once)</text>
+  <text x="44" y="905" font-size="12" fill="#8A9BB5">Left &amp; Still: AMD Ryzen 9 9950X3D · Windows 11 warm OS cache 3-round P50 · 47MP 16-bit Fast 1T (495.69 ms) slower than R_ref (317.92 ms)</text>
+  <text x="44" y="928" font-size="12" fill="#8A9BB5">Top-Right Symmetric C++ (repro_fair_cpp): WSL2 Ubuntu GCC 13.3 · OpenEXR 3.1.5 &amp; FFmpeg Lavc60.31.102 · FIPS SHA-256 · 1080p 8/10-bit YUV favors FFV1 (1.20–1.56x)</text>
 </svg>

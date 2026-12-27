@@ -26,7 +26,7 @@ extern "C" {
 #define ZXDEC_ABI_VERSION 1u
 #define ZXDEC_VERSION_MAJOR 2u
 #define ZXDEC_VERSION_MINOR 1u
-#define ZXDEC_VERSION_PATCH 0u
+#define ZXDEC_VERSION_PATCH 1u
 #define ZXDEC_LAYER_PREVIEW UINT32_MAX
 
 /* Status code semantics:

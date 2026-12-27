@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-22T23:51:34+08:00",
-  "file_count": 902,
-  "total_bytes": 1118764,
+  "generated_at": "2026-12-27T11:20:06+08:00",
+  "file_count": 905,
+  "total_bytes": 1132183,
   "leak_scan_hits": [],
   "files": [
     {
@@ -4508,6 +4508,21 @@
       "path": "harness/seed_gen.cpp",
       "bytes": 12514,
       "sha256": "edbe836d00431d71d5b8b0bf4b8aaa05fafde27356f63d599f76f8d3ec9a0005"
+    },
+    {
+      "path": "libzxdec/README.md",
+      "bytes": 1482,
+      "sha256": "83b8ee8f13b75a6218e4bc6215823c8b39f855bbab37dd76a3301f5fe95b0453"
+    },
+    {
+      "path": "libzxdec/fuzz_libzxdec_all6.cpp",
+      "bytes": 9427,
+      "sha256": "0b8e1eb7a89f4cc536bc640049dceac6ec9ae74048033afe02b17deda0f4a77d"
+    },
+    {
+      "path": "libzxdec/repro_libzxdec_clang.sh",
+      "bytes": 2510,
+      "sha256": "dea54354c04528713e4ed2fe49aabac7382562711a50e6574f20cb1915ac0877"
     },
     {
       "path": "repro_linux_clang.sh",

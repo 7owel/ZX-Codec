@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(libzxdec VERSION 2.1.0 LANGUAGES C CXX)
+project(libzxdec VERSION 2.1.1 LANGUAGES C CXX)
 
 # Determine whether we are building standalone (exported Apache-2.0 source tree)
 # or in-tree as a subdirectory of the parent source repository.
