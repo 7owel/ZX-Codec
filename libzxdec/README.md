@@ -21,7 +21,7 @@ High-speed, multi-core, runtime-SIMD C++20 pure decoder library with a stable C1
 
 - **Apache License 2.0**: `libzxdec` is licensed under the Apache License, Version 2.0 (see `LICENSE` and `NOTICE`).
 - **FFmpeg Integration (`--enable-version3` Required)**: The Apache License 2.0 is **incompatible** with FFmpeg's default `LGPL-2.1` and `GPL-2` configurations. Upstream FFmpeg builds that link `libzxdec` **must** enable `--enable-version3` (selecting `LGPL-3.0` or `GPL-3.0`).
-- **Adobe DNG Technology**: This product includes DNG technology under license by Adobe.
+- **Adobe DNG Technology** (zero Adobe DNG SDK code, see [NOTICE](NOTICE)): This product includes DNG technology under license by Adobe.
 
 ## Build (Standalone)
 

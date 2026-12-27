@@ -46,5 +46,9 @@ Third-Party Components Included in This Distribution:
    Upstream: https://github.com/ebiggers/libdeflate/tree/v1.24
    Full license text retained in libzxdec/third_party/libdeflate/COPYING.
 
-Adobe DNG Specification Patent Attribution:
+Adobe DNG Specification Patent Attribution (Zero Adobe DNG SDK Code):
+libzxdec contains no Adobe DNG SDK source code or binaries. This notice is displayed
+solely pursuant to Adobe's public royalty-free Digital Negative (DNG) Specification
+Patent License for clean-room DNG metadata interoperability and does not modify
+Apache-2.0.
 This product includes DNG technology under license by Adobe.
