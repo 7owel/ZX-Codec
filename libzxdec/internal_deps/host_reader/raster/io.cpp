@@ -3,6 +3,20 @@
 #include "hardware/desktop_budget.hpp"
 
 #include <cstdlib>
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace zxi {
 Settings settings(const zxi_options* supplied) {
@@ -64,29 +78,82 @@ void Release::operator()(void* data) const noexcept { std::free(data); }
 
 Source::Source(const void* data, size_t length) : size(length), memory(byte_view(data, length)) {}
 
-Source::Source(const Path& path) : file(path, std::ios::binary | std::ios::ate) {
-    require(bool(file), ZXI_IO_ERROR, "Could not open the input file");
-    const auto end = file.tellg();
-    require(end >= std::streamoff{0}, ZXI_IO_ERROR, "Could not determine input length");
-    size = static_cast<uint64_t>(static_cast<std::streamoff>(end));
+#if defined(_WIN32)
+void Source::CloseFile::operator()(void* handle) const noexcept { CloseHandle(handle); }
+
+Source::Source(const Path& path) {
+    const auto handle = CreateFileW(path.c_str(), GENERIC_READ,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                    nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+    require(handle != INVALID_HANDLE_VALUE, ZXI_IO_ERROR, "Could not open the input file");
+    file.reset(handle);
+    require(GetFileType(handle) == FILE_TYPE_DISK, ZXI_IO_ERROR, "Input path is not a regular file");
+    LARGE_INTEGER length{};
+    require(GetFileSizeEx(handle, &length) && length.QuadPart >= 0, ZXI_IO_ERROR,
+            "Could not determine input length");
+    size = static_cast<uint64_t>(length.QuadPart);
 }
+#else
+Source::Source(const Path& path) {
+    fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
+    require(fd >= 0, ZXI_IO_ERROR, "Could not open the input file");
+    struct stat st{};
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0) {
+        ::close(fd);
+        fd = -1;
+        require(false, ZXI_IO_ERROR, "Could not determine input length");
+    }
+    size = static_cast<uint64_t>(st.st_size);
+#ifdef POSIX_FADV_SEQUENTIAL
+    if (size >= 256u * 1024u) (void)::posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL);
+#endif
+}
+
+Source::~Source() {
+    if (fd >= 0) ::close(fd);
+}
+#endif
 
 Source::Source(uint64_t length, std::function<void(uint64_t, Mutable)> read)
     : size(length), callback(std::move(read)) {}
 
 void Source::read(uint64_t at, Mutable destination) const {
     if (destination.empty()) return;
+    require(at <= size && destination.size() <= size - at, ZXI_CORRUPT, "Read exceeds source size");
     if (callback) { callback(at, destination); return; }
     if (!memory.empty()) {
         std::memcpy(destination.data(), memory.data() + host_size(at), destination.size());
         return;
     }
-    std::lock_guard lock(file_lock);
-    file.clear();
-    file.seekg(static_cast<std::streamoff>(at));
-    const auto count = static_cast<std::streamsize>(destination.size());
-    require(bool(file.read(reinterpret_cast<char*>(destination.data()), count)), ZXI_IO_ERROR,
-            "Could not read the requested input bytes");
+#if defined(_WIN32)
+    while (!destination.empty()) {
+        OVERLAPPED position{};
+        position.Offset = static_cast<DWORD>(at);
+        position.OffsetHigh = static_cast<DWORD>(at >> 32);
+        const auto count = static_cast<DWORD>(std::min<size_t>(destination.size(), 1u << 30));
+        DWORD received = 0;
+        require(ReadFile(file.get(), destination.data(), count, &received, &position) && received > 0,
+                ZXI_IO_ERROR, "Could not read the requested input bytes");
+        destination = destination.subspan(received);
+        at += received;
+    }
+#else
+    constexpr auto limit = static_cast<uint64_t>(std::numeric_limits<off_t>::max());
+    require(at <= limit && destination.size() <= limit - at, ZXI_IO_ERROR,
+            "Read exceeds the platform offset limit");
+    auto* dest = destination.data();
+    size_t remaining = destination.size();
+    while (remaining > 0) {
+        const auto chunk = std::min(remaining, static_cast<size_t>(std::numeric_limits<ssize_t>::max()));
+        const ssize_t got = ::pread(fd, dest, chunk, static_cast<off_t>(at));
+        if (got < 0 && errno == EINTR) continue;
+        require(got > 0, ZXI_IO_ERROR, "Could not read the requested input bytes");
+        const auto n = static_cast<size_t>(got);
+        dest += n;
+        at += n;
+        remaining -= n;
+    }
+#endif
 }
 
 View Slice::get(uint64_t at, size_t bytes, Bytes& scratch) const {
@@ -98,6 +165,23 @@ View Slice::get(uint64_t at, size_t bytes, Bytes& scratch) const {
     scratch.resize(bytes);
     source->read(offset + at, scratch);
     return scratch;
+}
+
+View Slice::get_into(uint64_t at, size_t bytes, std::unique_ptr<Byte[]>& scratch, size_t& capacity) const {
+    require(at <= size && bytes <= size - at, ZXI_CORRUPT, "Byte range exceeds the stream");
+    if (!bytes) return {};
+    if (!source->memory.empty()) return source->memory.subspan(host_size(offset + at), bytes);
+    require(bytes <= static_cast<uint64_t>(std::numeric_limits<std::streamsize>::max()),
+            ZXI_UNSUPPORTED, "Read exceeds the platform stream limit");
+    if (capacity < bytes) {
+        scratch.reset();
+        capacity = 0;
+        require(zx_hw::memory_profile().fits(bytes), ZXI_OUT_OF_MEMORY, "Raster read exceeds available memory budget");
+        scratch = std::make_unique_for_overwrite<Byte[]>(bytes);
+        capacity = bytes;
+    }
+    source->read(offset + at, {scratch.get(), bytes});
+    return {scratch.get(), bytes};
 }
 
 Slice Slice::sub(uint64_t at, uint64_t bytes) const {

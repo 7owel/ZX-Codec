@@ -9,7 +9,17 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -1173,7 +1183,440 @@ int main(int argc, char** argv) {
             CHECK(v_after_1t == v_ref && v_after_4t == v_ref, "ZXV1 multi-frame output changed after malformed recovery");
         }
 
-        std::cout << "test_libzxdec_all6 PASS (FIPS SHA-256 + all 6 formats + cross-entry info parity + B48root + ZXIL mode45 + whitelist rejections + all-6 status contract + lifetime/overflow guards + ZSTD_DCtx reuse)\n";
+        // 16-bit ZXI Fast (mode=2, tag=2 zstd_residual) multi-stripe, multi-channel, SIMD/scalar parity & file/mem/cb test
+        {
+            auto wrap_zstd_raw_frame = [](const std::vector<uint8_t>& payload) {
+                CHECK(payload.size() <= 131072u, "raw block test payload limit");
+                std::vector<uint8_t> f;
+                f.reserve(12u + payload.size());
+                f.insert(f.end(), {0x28u, 0xB5u, 0x2Fu, 0xFDu, 0xA0u}); // Single_Segment=1, 4-byte FCS
+                append_u32(f, static_cast<uint32_t>(payload.size()));
+                const uint32_t bh = (static_cast<uint32_t>(payload.size()) << 3u) | 1u; // Last_Block=1, Raw_Block=0
+                f.push_back(static_cast<uint8_t>(bh & 0xFFu));
+                f.push_back(static_cast<uint8_t>((bh >> 8u) & 0xFFu));
+                f.push_back(static_cast<uint8_t>((bh >> 16u) & 0xFFu));
+                f.insert(f.end(), payload.begin(), payload.end());
+                return f;
+            };
+            auto build_zxi16_fast = [&](const std::vector<uint16_t>& pixels, uint32_t w, uint32_t h,
+                                        uint32_t srows, uint8_t ch) {
+                constexpr std::array<uint8_t, 4> kOrder{1u, 0u, 2u, 3u};
+                std::vector<std::vector<uint8_t>> stripes;
+                for (uint32_t y0 = 0; y0 < h; y0 += srows) {
+                    const uint32_t sh = std::min(srows, h - y0);
+                    const size_t count = size_t(w) * sh;
+                    std::vector<uint8_t> res(count * ch * 2u, 0u);
+                    std::vector<uint16_t> north(w, 0u);
+                    for (uint8_t p = 0; p < ch; ++p) {
+                        const uint8_t c = (ch == 1u) ? 0u : kOrder[p];
+                        const bool diff = (ch != 1u) && (c == 0u || c == 2u);
+                        uint8_t* lo = res.data() + 2u * count * p;
+                        uint8_t* hi = lo + count;
+                        std::fill(north.begin(), north.end(), uint16_t{0});
+                        size_t idx = 0;
+                        for (uint32_t ly = 0; ly < sh; ++ly) {
+                            const uint16_t* row = pixels.data() + size_t(y0 + ly) * w * ch;
+                            for (uint32_t x = 0; x < w; ++x, ++idx) {
+                                const uint16_t* px = row + size_t(x) * ch;
+                                const uint16_t val = static_cast<uint16_t>(px[c] - (diff ? px[1] : 0u));
+                                const uint16_t delta = static_cast<uint16_t>(val - north[x]);
+                                const uint16_t zz = static_cast<uint16_t>((uint32_t(delta) << 1u) ^ (0u - uint32_t(delta >> 15u)));
+                                north[x] = val;
+                                lo[idx] = static_cast<uint8_t>(zz & 0xFFu);
+                                hi[idx] = static_cast<uint8_t>(zz >> 8u);
+                            }
+                        }
+                    }
+                    auto frame = wrap_zstd_raw_frame(res);
+                    std::vector<uint8_t> st;
+                    st.reserve(1u + frame.size());
+                    st.push_back(2u); // zstd_residual
+                    st.insert(st.end(), frame.begin(), frame.end());
+                    stripes.push_back(std::move(st));
+                }
+                std::vector<uint8_t> wire{'Z', 'X', 'I', '2', '7', 'S', '\r', '\n'};
+                append_u32(wire, w);
+                append_u32(wire, h);
+                append_u32(wire, srows);
+                append_u32(wire, 0u); // icc_size
+                wire.push_back(ch);
+                wire.push_back(16u);
+                wire.push_back(ch == 4u ? 2u : 0u);
+                wire.push_back(2u); // mode = extended_container
+                append_u32(wire, 0u); // flags
+                for (const auto& s : stripes) append_u64(wire, s.size());
+                for (const auto& s : stripes) wire.insert(wire.end(), s.begin(), s.end());
+                return wire;
+            };
+
+            const auto uniq = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+            const auto tmp_zxi = std::filesystem::temp_directory_path() / ("zxdec_zxi16_fast_" + uniq + ".zxi");
+            struct TmpRm {
+                std::filesystem::path p;
+                ~TmpRm() { std::error_code ec; std::filesystem::remove(p, ec); }
+            } rm_guard{tmp_zxi};
+
+            for (uint8_t ch : {uint8_t(1), uint8_t(3), uint8_t(4)}) {
+                for (uint32_t w : {1u, 7u, 8u, 9u, 15u, 16u, 17u, 33u}) {
+                    const uint32_t h = 11u;
+                    const uint32_t srows = 3u; // 4 stripes: exercises multi-stripe DCtx & scratch reuse
+                    std::vector<uint16_t> src(size_t(w) * h * ch);
+                    constexpr std::array<uint16_t, 8> kEdges{0u, 1u, 255u, 256u, 32767u, 32768u, 65534u, 65535u};
+                    for (size_t i = 0; i < src.size(); ++i) {
+                        src[i] = (i < kEdges.size()) ? kEdges[i]
+                            : static_cast<uint16_t>((i * 40503u + uint32_t(ch) * 977u + w * 31u) & 0xFFFFu);
+                    }
+                    std::vector<uint8_t> expected_bytes(src.size() * 2u);
+                    for (size_t i = 0; i < src.size(); ++i) {
+                        expected_bytes[2u * i + 0u] = static_cast<uint8_t>(src[i] & 0xFFu);
+                        expected_bytes[2u * i + 1u] = static_cast<uint8_t>(src[i] >> 8u);
+                    }
+                    const auto wire = build_zxi16_fast(src, w, h, srows, ch);
+                    {
+                        std::ofstream f(tmp_zxi, std::ios::binary | std::ios::trunc);
+                        CHECK(bool(f), "failed to write temp ZXI16 Fast fixture");
+                        f.write(reinterpret_cast<const char*>(wire.data()), std::streamsize(wire.size()));
+                    }
+                    auto rf = zxdec::Reader::open_file(to_utf8(tmp_zxi));
+                    auto rm = zxdec::Reader::open_memory(wire);
+                    MemSource ms{wire.data(), wire.size()};
+                    auto rc = zxdec::Reader::open_callbacks(wire.size(), &mem_read_cb, &ms);
+                    CHECK(decode_canonical(rf, 1) == expected_bytes, "ZXI16 Fast open_file 1T mismatch");
+                    CHECK(decode_canonical(rf, 4) == expected_bytes, "ZXI16 Fast open_file 4T mismatch");
+                    CHECK(decode_canonical(rm, 1) == expected_bytes, "ZXI16 Fast open_memory 1T mismatch");
+                    CHECK(decode_canonical(rm, 4) == expected_bytes, "ZXI16 Fast open_memory 4T mismatch");
+                    CHECK(decode_canonical(rc, 1) == expected_bytes, "ZXI16 Fast open_callbacks 1T mismatch");
+                    CHECK(decode_canonical(rc, 4) == expected_bytes, "ZXI16 Fast open_callbacks 4T mismatch");
+                    {
+                        // Odd (unaligned) output buffer address regression (full-frame + full-width vertical crop)
+                        std::vector<uint8_t> unaligned(expected_bytes.size() + 3u, 0x5Au);
+                        const zxdec_status st = zxdec_read_image(
+                            rf.get(), nullptr, unaligned.data() + 1u, expected_bytes.size(), 0, 2);
+                        CHECK(st == ZXDEC_OK, "ZXI16 Fast odd-address read failed");
+                        CHECK(unaligned[0] == 0x5Au && unaligned[expected_bytes.size() + 1u] == 0x5Au,
+                              "ZXI16 Fast odd-address guard byte overwritten");
+                        CHECK(std::memcmp(unaligned.data() + 1u, expected_bytes.data(), expected_bytes.size()) == 0,
+                              "ZXI16 Fast odd-address output mismatch");
+
+                        // W252-MEM-01 regression: full-width vertical ROI starting mid-stripe (y=1) + compact stride + odd dst
+                        const zxdec_rect vroi{0u, 1u, w, h - 1u};
+                        const size_t row_bytes = size_t(w) * size_t(ch) * 2u;
+                        const size_t vbytes = row_bytes * vroi.height;
+                        std::vector<uint8_t> vunaligned(vbytes + 3u, 0x5Au);
+                        const zxdec_status vst = zxdec_read_image(
+                            rf.get(), &vroi, vunaligned.data() + 1u, vbytes, row_bytes, 1);
+                        CHECK(vst == ZXDEC_OK, "ZXI16 Fast odd-address vertical-crop read failed");
+                        CHECK(vunaligned[0] == 0x5Au && vunaligned[vbytes + 1u] == 0x5Au,
+                              "ZXI16 Fast odd-address vertical-crop guard byte overwritten");
+                        CHECK(std::memcmp(vunaligned.data() + 1u, expected_bytes.data() + row_bytes, vbytes) == 0,
+                              "ZXI16 Fast odd-address vertical-crop output mismatch");
+                    }
+                    if (w >= 9u) {
+                        const zxdec_rect roi{1u, 2u, w - 2u, h - 3u};
+                        const size_t bpp = size_t(ch) * 2u;
+                        const size_t row_len = size_t(roi.width) * bpp;
+                        const size_t stride = row_len + 10u;
+                        std::vector<uint8_t> crop(stride * roi.height, 0xA5u);
+                        rf.read_image(crop, &roi, stride, 2);
+                        for (uint32_t ry = 0; ry < roi.height; ++ry) {
+                            const uint8_t* dst_row = crop.data() + size_t(ry) * stride;
+                            const uint8_t* exp_row = expected_bytes.data() + ((size_t(roi.y + ry) * w + roi.x) * bpp);
+                            CHECK(std::memcmp(dst_row, exp_row, row_len) == 0,
+                                  "ZXI16 Fast ROI strided mismatch");
+                            for (size_t pad = row_len; pad < stride; ++pad) {
+                                CHECK(dst_row[pad] == 0xA5u, "ZXI16 Fast ROI strided padding overwritten");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Mixed-tag mode=2 regression: tag=2 (Zstd residual) + tag=0 (literal) + tag=1 (highdepth) + tag=2
+            auto build_mixed_zxi16_mode2 = [&](uint32_t w, uint32_t srows, uint8_t ch,
+                                               std::vector<uint8_t>& out_expected) {
+                const uint32_t h = srows * 4u;
+                std::vector<uint16_t> pixels(size_t(w) * h * ch, 0u);
+                for (size_t i = 0; i < pixels.size(); ++i) {
+                    pixels[i] = static_cast<uint16_t>((i * 49157u + uint32_t(ch) * 1231u + 17u) & 0xFFFFu);
+                }
+                if (ch == 3u || ch == 4u) {
+                    // Stripe 2 uses tag=1 constant-zero predicted lanes -> G=0, R=32768, B=32768, A=0
+                    for (uint32_t y = srows * 2u; y < srows * 3u; ++y) {
+                        for (uint32_t x = 0; x < w; ++x) {
+                            uint16_t* px = pixels.data() + (size_t(y) * w + x) * ch;
+                            px[0] = 32768u;
+                            px[1] = 0u;
+                            px[2] = 32768u;
+                            if (ch == 4u) px[3] = 0u;
+                        }
+                    }
+                }
+                out_expected.resize(pixels.size() * 2u);
+                for (size_t i = 0; i < pixels.size(); ++i) {
+                    out_expected[2u * i + 0u] = static_cast<uint8_t>(pixels[i] & 0xFFu);
+                    out_expected[2u * i + 1u] = static_cast<uint8_t>(pixels[i] >> 8u);
+                }
+                constexpr std::array<uint8_t, 4> kOrder{1u, 0u, 2u, 3u};
+                std::vector<std::vector<uint8_t>> stripes;
+                for (uint32_t si = 0; si < 4u; ++si) {
+                    const uint32_t y0 = si * srows;
+                    const size_t count = size_t(w) * srows;
+                    if (si == 1u || (si == 2u && ch == 1u)) {
+                        // tag=0 literal
+                        std::vector<uint8_t> st(1u + count * ch * 2u);
+                        st[0] = 0u;
+                        std::memcpy(st.data() + 1u,
+                                    out_expected.data() + size_t(y0) * w * ch * 2u,
+                                    count * ch * 2u);
+                        stripes.push_back(std::move(st));
+                    } else if (si == 2u) {
+                        // tag=1 predicted_stripe (ch=3 or ch=4): 2*ch lanes, each length=1 fill=0
+                        std::vector<uint8_t> st;
+                        st.push_back(1u);
+                        for (size_t lane = 0; lane < size_t(ch) * 2u; ++lane) {
+                            append_u32(st, 1u);
+                            st.push_back(0u);
+                        }
+                        stripes.push_back(std::move(st));
+                    } else {
+                        // tag=2 zstd_residual
+                        std::vector<uint8_t> res(count * ch * 2u, 0u);
+                        std::vector<uint16_t> north(w, 0u);
+                        for (uint8_t p = 0; p < ch; ++p) {
+                            const uint8_t c = (ch == 1u) ? 0u : kOrder[p];
+                            const bool diff = (ch != 1u) && (c == 0u || c == 2u);
+                            uint8_t* lo = res.data() + 2u * count * p;
+                            uint8_t* hi = lo + count;
+                            std::fill(north.begin(), north.end(), uint16_t{0});
+                            size_t idx = 0;
+                            for (uint32_t ly = 0; ly < srows; ++ly) {
+                                const uint16_t* row = pixels.data() + size_t(y0 + ly) * w * ch;
+                                for (uint32_t x = 0; x < w; ++x, ++idx) {
+                                    const uint16_t* px = row + size_t(x) * ch;
+                                    const uint16_t val = static_cast<uint16_t>(px[c] - (diff ? px[1] : 0u));
+                                    const uint16_t delta = static_cast<uint16_t>(val - north[x]);
+                                    const uint16_t zz = static_cast<uint16_t>(
+                                        (uint32_t(delta) << 1u) ^ (0u - uint32_t(delta >> 15u)));
+                                    north[x] = val;
+                                    lo[idx] = static_cast<uint8_t>(zz & 0xFFu);
+                                    hi[idx] = static_cast<uint8_t>(zz >> 8u);
+                                }
+                            }
+                        }
+                        auto frame = wrap_zstd_raw_frame(res);
+                        std::vector<uint8_t> st;
+                        st.reserve(1u + frame.size());
+                        st.push_back(2u);
+                        st.insert(st.end(), frame.begin(), frame.end());
+                        stripes.push_back(std::move(st));
+                    }
+                }
+                std::vector<uint8_t> wire{'Z', 'X', 'I', '2', '7', 'S', '\r', '\n'};
+                append_u32(wire, w);
+                append_u32(wire, h);
+                append_u32(wire, srows);
+                append_u32(wire, 0u);
+                wire.push_back(ch);
+                wire.push_back(16u);
+                wire.push_back(ch == 4u ? 2u : 0u);
+                wire.push_back(2u);
+                append_u32(wire, 0u);
+                for (const auto& s : stripes) append_u64(wire, s.size());
+                for (const auto& s : stripes) wire.insert(wire.end(), s.begin(), s.end());
+                return wire;
+            };
+            for (uint8_t ch : {uint8_t(1), uint8_t(3), uint8_t(4)}) {
+                std::vector<uint8_t> exp;
+                const auto wire = build_mixed_zxi16_mode2(17u, 3u, ch, exp);
+                {
+                    std::ofstream f(tmp_zxi, std::ios::binary | std::ios::trunc);
+                    CHECK(bool(f), "failed to write mixed-tag ZXI16 fixture");
+                    f.write(reinterpret_cast<const char*>(wire.data()), std::streamsize(wire.size()));
+                }
+                auto rf = zxdec::Reader::open_file(to_utf8(tmp_zxi));
+                auto rm = zxdec::Reader::open_memory(wire);
+                MemSource ms{wire.data(), wire.size()};
+                auto rc = zxdec::Reader::open_callbacks(wire.size(), &mem_read_cb, &ms);
+                CHECK(decode_canonical(rf, 1) == exp, "ZXI16 mixed-tag open_file 1T mismatch");
+                CHECK(decode_canonical(rf, 4) == exp, "ZXI16 mixed-tag open_file 4T mismatch");
+                CHECK(decode_canonical(rm, 1) == exp, "ZXI16 mixed-tag open_memory 1T mismatch");
+                CHECK(decode_canonical(rc, 1) == exp, "ZXI16 mixed-tag open_callbacks 1T mismatch");
+                CHECK(decode_canonical(rc, 4) == exp, "ZXI16 mixed-tag open_callbacks 4T mismatch");
+                // Full-height narrow strided ROI across all 4 mixed stripes (tag=2/0/1/2)
+                const zxdec_rect roi{2u, 0u, 5u, 12u};
+                const size_t bpp = size_t(ch) * 2u;
+                const size_t row_len = size_t(roi.width) * bpp;
+                const size_t stride = row_len + 6u;
+                std::vector<uint8_t> crop(stride * roi.height, 0xA5u);
+                rf.read_image(crop, &roi, stride, 4);
+                for (uint32_t ry = 0; ry < roi.height; ++ry) {
+                    const uint8_t* dst_row = crop.data() + size_t(ry) * stride;
+                    const uint8_t* exp_row = exp.data() + ((size_t(ry) * 17u + roi.x) * bpp);
+                    CHECK(std::memcmp(dst_row, exp_row, row_len) == 0, "ZXI16 mixed-tag ROI mismatch");
+                    for (size_t pad = row_len; pad < stride; ++pad) {
+                        CHECK(dst_row[pad] == 0xA5u, "ZXI16 mixed-tag ROI padding overwritten");
+                    }
+                }
+            }
+
+            // W252-MEM-02 regression: reusing an already-allocated input scratch buffer must succeed
+            // even after dynamic memory budget drops below stripe size, while genuine buffer growth
+            // exceeding the lowered budget must still fail with ZXDEC_ERR_OUT_OF_MEMORY.
+            {
+                auto set_env_var = [](const char* key, const char* val) -> bool {
+#if defined(_WIN32)
+                    return SetEnvironmentVariableA(key, val) != 0;
+#else
+                    return (val ? setenv(key, val, 1) : unsetenv(key)) == 0;
+#endif
+                };
+                struct EnvGuard {
+                    std::string key;
+                    bool had = false;
+                    bool restored = false;
+                    std::string prev;
+                    bool (*setter)(const char*, const char*) = nullptr;
+                    EnvGuard(const char* k, bool (*s)(const char*, const char*)) : key(k), setter(s) {
+#if defined(_WIN32)
+                        SetLastError(0);
+                        DWORD need = GetEnvironmentVariableA(k, nullptr, 0);
+                        if (need == 0) {
+                            if (GetLastError() != ERROR_ENVVAR_NOT_FOUND) {
+                                had = true;
+                                prev.clear();
+                            }
+                        } else {
+                            std::string buf(need, '\0');
+                            DWORD got = GetEnvironmentVariableA(k, buf.data(), need);
+                            while (got >= need && got > 0) {
+                                need = got + 1u;
+                                buf.assign(need, '\0');
+                                got = GetEnvironmentVariableA(k, buf.data(), need);
+                            }
+                            if (got > 0) {
+                                buf.resize(got);
+                                had = true;
+                                prev = std::move(buf);
+                            } else if (GetLastError() != ERROR_ENVVAR_NOT_FOUND) {
+                                had = true;
+                                prev.clear();
+                            }
+                        }
+#else
+                        if (const char* p = std::getenv(k)) { had = true; prev = p; }
+#endif
+                    }
+                    bool restore() {
+                        if (restored) return true;
+                        const bool ok = setter(key.c_str(), had ? prev.c_str() : nullptr);
+                        if (ok) restored = true;
+                        return ok;
+                    }
+                    ~EnvGuard() {
+                        if (!restored) (void)setter(key.c_str(), had ? prev.c_str() : nullptr);
+                    }
+                } mem_limit_guard("ZX_MEMORY_LIMIT_MB", +set_env_var);
+
+                struct BudgetDropSource {
+                    const uint8_t* data = nullptr;
+                    size_t size = 0;
+                    uint64_t trigger_offset = 0;
+                    bool dropped = false;
+                    bool (*setter)(const char*, const char*) = nullptr;
+                };
+                auto budget_drop_cb = [](void* ud, uint64_t offset, void* dst, size_t size) -> int {
+                    auto* s = static_cast<BudgetDropSource*>(ud);
+                    if (!s || offset > s->size || size > s->size - offset) return 1;
+                    if (size > 0) std::memcpy(dst, s->data + offset, size);
+                    if (!s->dropped && offset >= s->trigger_offset) {
+                        if (!s->setter("ZX_MEMORY_LIMIT_MB", "1")) return 1; // budget <= 1 MiB / 3 = 349,525 B
+                        s->dropped = true;
+                    }
+                    return 0;
+                };
+
+                // Sub-case A: 2 equal-size 393,217-byte literal stripes (w=4096, srows=48, gray16).
+                // Stripe 0 allocates under ZX_MEMORY_LIMIT_MB=2 (budget ~699 KiB), then drops to 1 MiB (~349 KiB).
+                // Stripe 1 reuses existing capacity without failing OOM.
+                {
+                    const uint32_t w = 4096u, srows = 48u, h = 96u;
+                    const size_t stripe_raw = size_t(w) * srows * 2u; // 393,216 B
+                    std::vector<uint8_t> exp(stripe_raw * 2u);
+                    for (size_t i = 0; i < exp.size(); ++i) exp[i] = static_cast<uint8_t>((i * 73u + 19u) & 0xFFu);
+                    std::vector<uint8_t> wire{'Z', 'X', 'I', '2', '7', 'S', '\r', '\n'};
+                    append_u32(wire, w);
+                    append_u32(wire, h);
+                    append_u32(wire, srows);
+                    append_u32(wire, 0u);
+                    wire.push_back(1u); // gray
+                    wire.push_back(16u);
+                    wire.push_back(0u);
+                    wire.push_back(2u);
+                    append_u32(wire, 0u);
+                    append_u64(wire, 1u + stripe_raw);
+                    append_u64(wire, 1u + stripe_raw);
+                    const uint64_t s0_off = wire.size();
+                    wire.push_back(0u);
+                    wire.insert(wire.end(), exp.begin(), exp.begin() + std::ptrdiff_t(stripe_raw));
+                    wire.push_back(0u);
+                    wire.insert(wire.end(), exp.begin() + std::ptrdiff_t(stripe_raw), exp.end());
+
+                    CHECK(set_env_var("ZX_MEMORY_LIMIT_MB", "2"), "failed to set ZX_MEMORY_LIMIT_MB=2");
+                    BudgetDropSource src{wire.data(), wire.size(), s0_off, false, +set_env_var};
+                    auto r = zxdec::Reader::open_callbacks(wire.size(), +budget_drop_cb, &src);
+                    std::vector<uint8_t> out(exp.size(), 0u);
+                    const zxdec_status st = zxdec_read_image(r.get(), nullptr, out.data(), out.size(), 0, 1);
+                    CHECK(src.dropped, "W252-MEM-02 reuse test did not trigger budget drop");
+                    CHECK(st == ZXDEC_OK, "W252-MEM-02 equal-size scratch reuse falsely returned OOM");
+                    CHECK(out == exp, "W252-MEM-02 equal-size scratch reuse pixel mismatch");
+                }
+
+                // Sub-case B: Stripe 0 is a tiny 22-byte RFC 8878 RLE Zstd frame (393,216 zero bytes),
+                // then budget drops to 1 MiB (~349 KiB); Stripe 1 is a 393,217-byte literal stripe
+                // requiring genuine scratch growth -> must reject with ZXDEC_ERR_OUT_OF_MEMORY.
+                {
+                    const uint32_t w = 4096u, srows = 48u, h = 96u;
+                    const size_t stripe_raw = size_t(w) * srows * 2u; // 393,216 B = 3 * 131,072 B
+                    std::vector<uint8_t> s0{2u, 0x28u, 0xB5u, 0x2Fu, 0xFDu, 0xA0u};
+                    append_u32(s0, static_cast<uint32_t>(stripe_raw));
+                    for (int b = 0; b < 3; ++b) {
+                        const uint32_t bh = (131072u << 3u) | (1u << 1u) | (b == 2 ? 1u : 0u); // RLE_Block
+                        s0.push_back(static_cast<uint8_t>(bh & 0xFFu));
+                        s0.push_back(static_cast<uint8_t>((bh >> 8u) & 0xFFu));
+                        s0.push_back(static_cast<uint8_t>((bh >> 16u) & 0xFFu));
+                        s0.push_back(0x00u);
+                    }
+                    std::vector<uint8_t> wire{'Z', 'X', 'I', '2', '7', 'S', '\r', '\n'};
+                    append_u32(wire, w);
+                    append_u32(wire, h);
+                    append_u32(wire, srows);
+                    append_u32(wire, 0u);
+                    wire.push_back(1u);
+                    wire.push_back(16u);
+                    wire.push_back(0u);
+                    wire.push_back(2u);
+                    append_u32(wire, 0u);
+                    append_u64(wire, s0.size());
+                    append_u64(wire, 1u + stripe_raw);
+                    const uint64_t s0_off = wire.size();
+                    wire.insert(wire.end(), s0.begin(), s0.end());
+                    wire.push_back(0u);
+                    wire.insert(wire.end(), stripe_raw, 0x11u);
+
+                    CHECK(set_env_var("ZX_MEMORY_LIMIT_MB", "2"), "failed to set ZX_MEMORY_LIMIT_MB=2");
+                    BudgetDropSource src{wire.data(), wire.size(), s0_off, false, +set_env_var};
+                    auto r = zxdec::Reader::open_callbacks(wire.size(), +budget_drop_cb, &src);
+                    std::vector<uint8_t> out(stripe_raw * 2u, 0u);
+                    const zxdec_status st = zxdec_read_image(r.get(), nullptr, out.data(), out.size(), 0, 1);
+                    CHECK(src.dropped, "W252-MEM-02 growth test did not trigger budget drop");
+                    CHECK(st == ZXDEC_ERR_OUT_OF_MEMORY,
+                          "W252-MEM-02 oversized scratch growth did not reject with OUT_OF_MEMORY");
+                }
+                CHECK(mem_limit_guard.restore(), "failed to restore ZX_MEMORY_LIMIT_MB");
+            }
+        }
+
+        std::cout << "test_libzxdec_all6 PASS (FIPS SHA-256 + all 6 formats + cross-entry info parity + B48root + ZXIL mode45 + whitelist rejections + all-6 status contract + lifetime/overflow guards + ZSTD_DCtx reuse + ZXI16 Fast parity)\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "FAIL: " << e.what() << "\n";

@@ -12,8 +12,42 @@ constexpr std::array<Byte, 8> legacy_layout{8,1,1,0,0,0,0,0};
 
 uint32_t count_for(uint32_t extent, uint32_t block) { return 1 + (extent - 1) / block; }
 
+constexpr uint64_t zxi16_mode2_worker_working_bytes(
+    uint32_t bw, uint32_t bh, uint32_t channels, uint32_t depth,
+    bool file_or_cb, uint64_t max_part_bytes, bool needs_temp) noexcept {
+    const auto sat_add = [](uint64_t a, uint64_t b) noexcept -> uint64_t {
+        return b > UINT64_MAX - a ? UINT64_MAX : a + b;
+    };
+    const uint64_t stripe_bytes = uint64_t(bw) * bh * (uint64_t(channels) * (depth / 8u));
+    const uint64_t input_peak = file_or_cb ? max_part_bytes : 0u;
+    const uint64_t temp_peak = needs_temp ? stripe_bytes : 0u;
+    // tag=2 holds residual storage (stripe_bytes) + ZSTD_DCtx (<= 1 MiB);
+    // tag=0 copies directly into output (0 extra);
+    // tag=1 releases residual storage before highdepth::decode (stripe_bytes + 2*bw*bh + 2*bw).
+    const uint64_t highdepth_extra = (channels == 1u) ? 0u
+        : (uint64_t(bw) * bh * 2u + uint64_t(bw) * 2u);
+    const uint64_t decode_peak = sat_add(sat_add(stripe_bytes, highdepth_extra), uint64_t(mib));
+    return sat_add(sat_add(input_peak, temp_peak), decode_peak);
+}
+
+constexpr uint32_t worker_thread_limit(uint64_t working) noexcept {
+    return static_cast<uint32_t>(std::max<uint64_t>(1u, (uint64_t(768) * mib) / std::max<uint64_t>(1u, working)));
+}
+
+static_assert(worker_thread_limit(zxi16_mode2_worker_working_bytes(
+                  8192, 1024, 4, 16, true, uint64_t(64) * mib + 1u, true)) == 3u);
+static_assert(uint64_t(worker_thread_limit(zxi16_mode2_worker_working_bytes(
+                  8192, 1024, 4, 16, true, uint64_t(64) * mib + 1u, true))) *
+              zxi16_mode2_worker_working_bytes(
+                  8192, 1024, 4, 16, true, uint64_t(64) * mib + 1u, true) <= uint64_t(768) * mib);
+static_assert(worker_thread_limit(zxi16_mode2_worker_working_bytes(
+                  8392, 166, 3, 16, true, uint64_t(6500000), false)) >= 16u);
+static_assert(worker_thread_limit(zxi16_mode2_worker_working_bytes(
+                  16384, 4096, 4, 16, true, UINT64_MAX, true)) == 1u);
+
 void decode_pixels(View compressed, Mutable dest, uint32_t w, uint32_t h,
-                   const zxi_image_info& info, Byte mode, bool tiled) {
+                   const zxi_image_info& info, Byte mode, bool tiled,
+                   zx16::DecodeScratch* zxi16_scratch) {
     try {
         if (tiled) {
             zxw102::decode_tile(compressed, w, h, dest);
@@ -24,10 +58,10 @@ void decode_pixels(View compressed, Mutable dest, uint32_t w, uint32_t h,
             const size_t count = dest.size() / sizeof(uint16_t);
             if (reinterpret_cast<uintptr_t>(dest.data()) % alignof(uint16_t) == 0) {
                 zx16::decode_stripe(compressed, {reinterpret_cast<uint16_t*>(dest.data()), count},
-                                   w, h, channels, mode);
+                                   w, h, channels, mode, zxi16_scratch);
             } else {
                 std::vector<uint16_t> words(count);
-                zx16::decode_stripe(compressed, words, w, h, channels, mode);
+                zx16::decode_stripe(compressed, words, w, h, channels, mode, zxi16_scratch);
                 std::memcpy(dest.data(), words.data(), dest.size());
             }
         }
@@ -151,25 +185,38 @@ Raster::Raster(Slice data) : data_(std::move(data)) {
     require(offset == data_.size, ZXI_CORRUPT, "Unexpected data after raster payloads");
 }
 
-void Raster::decode(const Job& job, const zxi_rect& r, const Destination& dest) const {
+struct Raster::WorkerScratch {
+    std::unique_ptr<Byte[]> input_buf;
+    size_t input_cap = 0;
+    std::unique_ptr<Byte[]> temp_buf;
+    size_t temp_cap = 0;
+    zx16::DecodeScratch zxi16;
+};
+
+void Raster::decode(const Job& job, const zxi_rect& r, const Destination& dest, WorkerScratch& ws) const {
     const auto b = job.bounds;
     const auto pixel = pixel_bytes(info.channels, info.depth);
     const auto row = product(b.width, pixel);
     const auto part = parts_[job.index];
-    Bytes input;
-    const auto encoded = data_.get(part.offset, part.bytes, input);
+    const auto encoded = data_.get_into(part.offset, part.bytes, ws.input_buf, ws.input_cap);
     const auto left = std::max(b.x,r.x), top = std::max(b.y,r.y);
     const auto w = std::min(b.x+b.width,r.x+r.width)-left;
     const auto h = std::min(b.y+b.height,r.y+r.height)-top;
     auto* d = dest.bytes.data() + (top-r.y)*dest.stride + (left-r.x)*pixel;
     const auto size = product(row,b.height);
-    if (w == b.width && h == b.height && dest.stride == row) {
-        decode_pixels(encoded, {d,size}, b.width, b.height, info, mode_, tiled_);
+    const bool aligned = (info.depth != 16) || (reinterpret_cast<uintptr_t>(d) % alignof(uint16_t) == 0);
+    if (w == b.width && h == b.height && dest.stride == row && aligned) {
+        decode_pixels(encoded, {d,size}, b.width, b.height, info, mode_, tiled_, &ws.zxi16);
         return;
     }
-    auto temporary = std::make_unique_for_overwrite<Byte[]>(size);
-    decode_pixels(encoded, {temporary.get(),size}, b.width, b.height, info, mode_, tiled_);
-    const auto* s = temporary.get() + (top-b.y)*row + (left-b.x)*pixel;
+    if (ws.temp_cap < size) {
+        ws.temp_buf.reset();
+        ws.temp_cap = 0;
+        ws.temp_buf = std::make_unique_for_overwrite<Byte[]>(size);
+        ws.temp_cap = size;
+    }
+    decode_pixels(encoded, {ws.temp_buf.get(),size}, b.width, b.height, info, mode_, tiled_, &ws.zxi16);
+    const auto* s = ws.temp_buf.get() + (top-b.y)*row + (left-b.x)*pixel;
     const auto copy = product(w,pixel);
     for (uint32_t j = 0; j < h; ++j) std::memcpy(d+j*dest.stride, s+j*row, copy);
 }
@@ -184,16 +231,35 @@ void Raster::read(const zxi_rect& r, const Settings& options, const Destination&
     const auto nx = x1 - x0 + 1;
     const auto count = nx * (y1-y0+1);
     uint64_t encoded_bytes = 0;
-    if (stats) {
-        for (uint32_t y = y0; y <= y1; ++y)
-            for (uint32_t x = x0; x <= x1; ++x) encoded_bytes += parts_[y*cols+x].bytes;
+    size_t max_part_bytes = 0;
+    if (stats || (info.depth == 16 && mode_ == 2)) {
+        for (uint32_t y = y0; y <= y1; ++y) {
+            for (uint32_t x = x0; x <= x1; ++x) {
+                const size_t part_bytes = parts_[y * cols + x].bytes;
+                encoded_bytes += part_bytes;
+                max_part_bytes = std::max(max_part_bytes, part_bytes);
+            }
+        }
     }
-    const auto working = uint64_t(bw)*bh*pixel_bytes(info.channels,info.depth)*8;
-    const auto thread_limit = static_cast<uint32_t>(std::max<uint64_t>(1, (768*mib)/working));
-    parallel(count, std::min(options.threads,thread_limit), [&](uint32_t i, uint32_t) {
+    uint64_t working = uint64_t(bw) * bh * pixel_bytes(info.channels, info.depth) * 8u;
+    if (info.depth == 16 && mode_ == 2) {
+        const bool file_or_cb = data_.source->memory.empty();
+        const uint64_t full_row = uint64_t(info.width) * pixel_bytes(info.channels, info.depth);
+        const bool exact_full_stripes = (r.x == 0 && r.width == info.width && dest.stride == full_row &&
+                                         (r.y % bh) == 0 &&
+                                         (r.y + r.height == info.height || (r.y + r.height) % bh == 0));
+        const bool aligned_dest = (reinterpret_cast<uintptr_t>(dest.bytes.data()) % alignof(uint16_t) == 0) &&
+                                  (dest.stride % alignof(uint16_t) == 0);
+        const bool needs_temp = !(exact_full_stripes && aligned_dest);
+        working = zxi16_mode2_worker_working_bytes(
+            bw, bh, info.channels, info.depth, file_or_cb, uint64_t(max_part_bytes), needs_temp);
+    }
+    const auto thread_limit = worker_thread_limit(working);
+    parallel_with_state(count, std::min(options.threads,thread_limit), [] { return WorkerScratch{}; },
+                        [&](uint32_t i, WorkerScratch& ws) {
         const auto x = x0 + i % nx, y = y0 + i / nx;
         const auto px = x*bw, py = y*bh;
-        decode({y*cols+x,{px,py,std::min(bw,info.width-px),std::min(bh,info.height-py)}}, r, dest);
+        decode({y*cols+x,{px,py,std::min(bw,info.width-px),std::min(bh,info.height-py)}}, r, dest, ws);
     });
     if (stats) *stats = {metadata_bytes, encoded_bytes, count, static_cast<uint32_t>(parts_.size())};
 }

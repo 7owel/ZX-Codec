@@ -114,6 +114,54 @@ void parallel(uint32_t count, uint32_t threads, const Job& job, bool share_threa
     if (failure) std::rethrow_exception(failure);
 }
 
+template<class StateFactory, class Job>
+void parallel_with_state(uint32_t count, uint32_t threads, StateFactory&& make_state, const Job& job) {
+    if (!count) return;
+    const auto workers = std::min(count, threads);
+    if (workers == 1) {
+        auto state = make_state();
+        for (uint32_t i = 0; i < count; ++i) job(i, state);
+        return;
+    }
+    std::atomic<uint64_t> next{0};
+    std::atomic<bool> failed{false};
+    std::mutex failure_lock;
+    std::exception_ptr failure;
+    auto work = [&] {
+        try {
+            auto state = make_state();
+            while (!failed.load(std::memory_order_relaxed)) {
+                const auto i = next.fetch_add(1, std::memory_order_relaxed);
+                if (i >= count) break;
+                job(static_cast<uint32_t>(i), state);
+            }
+        } catch (...) {
+            std::lock_guard lock(failure_lock);
+            if (!failure) failure = std::current_exception();
+            failed.store(true, std::memory_order_relaxed);
+        }
+    };
+    {
+        struct JoinGuard {
+            std::vector<std::thread> threads;
+            ~JoinGuard() noexcept {
+                for (auto& t : threads) {
+                    if (t.joinable()) t.join();
+                }
+            }
+        } pool;
+        pool.threads.reserve(workers - 1);
+        try {
+            for (uint32_t i = 1; i < workers; ++i) pool.threads.emplace_back(work);
+        } catch (...) {
+            failed.store(true, std::memory_order_relaxed);
+            throw;
+        }
+        work();
+    }
+    if (failure) std::rethrow_exception(failure);
+}
+
 bool valid_utf8(std::string_view text);
 Path path_from_utf8(const char* utf8_path);
 View byte_view(const void* data, size_t size);
@@ -126,19 +174,29 @@ struct Source {
     Source(const void* data, size_t size);
     explicit Source(const Path& path);
     Source(uint64_t length, std::function<void(uint64_t, Mutable)> read);
+    Source(const Source&) = delete;
+    Source& operator=(const Source&) = delete;
+#if !defined(_WIN32)
+    ~Source();
+#endif
     void read(uint64_t at, Mutable destination) const;
     uint64_t size = 0;
     View memory;
     std::function<void(uint64_t, Mutable)> callback;
     std::shared_ptr<Bytes> backing;
-    mutable std::ifstream file;
-    mutable std::mutex file_lock;
+#if defined(_WIN32)
+    struct CloseFile { void operator()(void*) const noexcept; };
+    std::unique_ptr<void, CloseFile> file;
+#else
+    int fd = -1;
+#endif
 };
 
 struct Slice {
     std::shared_ptr<Source> source;
     uint64_t offset, size;
     View get(uint64_t at, size_t bytes, Bytes& scratch) const;
+    View get_into(uint64_t at, size_t bytes, std::unique_ptr<Byte[]>& scratch, size_t& capacity) const;
     Slice sub(uint64_t at, uint64_t bytes) const;
 };
 
@@ -171,7 +229,8 @@ public:
 private:
     struct Part { uint64_t offset; size_t bytes; };
     struct Job { uint32_t index; zxi_rect bounds; };
-    void decode(const Job&, const zxi_rect&, const Destination&) const;
+    struct WorkerScratch;
+    void decode(const Job&, const zxi_rect&, const Destination&, WorkerScratch&) const;
 
     Slice data_;
     bool tiled_ = false;

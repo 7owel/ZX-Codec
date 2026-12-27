@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "zxi8.hpp"
+#include "zxi16.hpp"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -212,3 +213,196 @@ void med_rows(uint8_t* band,unsigned stride,unsigned width,unsigned height){
     for(;y<height;++y)med_edge(band+size_t(y)*stride,stride,1,width);
 }
 }
+
+namespace zx16 {
+namespace {
+
+inline uint16_t unfold16_tail(Byte lo, Byte hi) noexcept {
+    const unsigned f = unsigned(lo) | (unsigned(hi) << 8);
+    return static_cast<uint16_t>((f >> 1) ^ (0u - (f & 1u)));
+}
+
+inline __m128i merge_load8(const Byte* lo, const Byte* hi) noexcept {
+    return _mm_unpacklo_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i*>(lo)),
+                             _mm_loadl_epi64(reinterpret_cast<const __m128i*>(hi)));
+}
+
+inline __m128i zz_dec_128(__m128i z) noexcept {
+    const auto one = _mm_set1_epi16(1);
+    const auto zero = _mm_setzero_si128();
+    return _mm_xor_si128(_mm_srli_epi16(z, 1), _mm_sub_epi16(zero, _mm_and_si128(z, one)));
+}
+
+inline __m256i zz_dec_256(__m256i z) noexcept {
+    const auto one = _mm256_set1_epi16(1);
+    const auto zero = _mm256_setzero_si256();
+    return _mm256_xor_si256(_mm256_srli_epi16(z, 1), _mm256_sub_epi16(zero, _mm256_and_si256(z, one)));
+}
+
+inline void interleave_rgb8(__m128i r, __m128i g, __m128i b,
+                            __m128i& out0, __m128i& out1, __m128i& out2) noexcept {
+    const auto r0 = _mm_setr_epi8(0, 1, -1, -1, -1, -1, 2, 3, -1, -1, -1, -1, 4, 5, -1, -1);
+    const auto g0 = _mm_setr_epi8(-1, -1, 0, 1, -1, -1, -1, -1, 2, 3, -1, -1, -1, -1, 4, 5);
+    const auto b0 = _mm_setr_epi8(-1, -1, -1, -1, 0, 1, -1, -1, -1, -1, 2, 3, -1, -1, -1, -1);
+    const auto r1 = _mm_setr_epi8(-1, -1, 6, 7, -1, -1, -1, -1, 8, 9, -1, -1, -1, -1, 10, 11);
+    const auto g1 = _mm_setr_epi8(-1, -1, -1, -1, 6, 7, -1, -1, -1, -1, 8, 9, -1, -1, -1, -1);
+    const auto b1 = _mm_setr_epi8(4, 5, -1, -1, -1, -1, 6, 7, -1, -1, -1, -1, 8, 9, -1, -1);
+    const auto r2 = _mm_setr_epi8(-1, -1, -1, -1, 12, 13, -1, -1, -1, -1, 14, 15, -1, -1, -1, -1);
+    const auto g2 = _mm_setr_epi8(10, 11, -1, -1, -1, -1, 12, 13, -1, -1, -1, -1, 14, 15, -1, -1);
+    const auto b2 = _mm_setr_epi8(-1, -1, 10, 11, -1, -1, -1, -1, 12, 13, -1, -1, -1, -1, 14, 15);
+    out0 = _mm_or_si128(_mm_or_si128(_mm_shuffle_epi8(r, r0), _mm_shuffle_epi8(g, g0)), _mm_shuffle_epi8(b, b0));
+    out1 = _mm_or_si128(_mm_or_si128(_mm_shuffle_epi8(r, r1), _mm_shuffle_epi8(g, g1)), _mm_shuffle_epi8(b, b1));
+    out2 = _mm_or_si128(_mm_or_si128(_mm_shuffle_epi8(r, r2), _mm_shuffle_epi8(g, g2)), _mm_shuffle_epi8(b, b2));
+}
+
+} // namespace
+
+void from_residuals_avx2(const Byte* residuals, uint16_t* samples,
+                         unsigned width, unsigned rows, unsigned channels) {
+    const size_t count = size_t(width) * rows;
+    if (channels == 1) {
+        const Byte* low = residuals;
+        const Byte* high = low + count;
+        for (unsigned y = 0; y < rows; ++y) {
+            uint16_t* cur = samples + size_t(y) * width;
+            const uint16_t* prev = y ? cur - width : nullptr;
+            const Byte* lo = low + size_t(y) * width;
+            const Byte* hi = high + size_t(y) * width;
+            unsigned x = 0;
+            for (; x + 16 <= width; x += 16) {
+                const auto l = _mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(lo + x)));
+                const auto h = _mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(hi + x)));
+                auto d = zz_dec_256(_mm256_or_si256(l, _mm256_slli_epi16(h, 8)));
+                if (prev) d = _mm256_add_epi16(d, _mm256_loadu_si256(reinterpret_cast<const __m256i*>(prev + x)));
+                _mm256_storeu_si256(reinterpret_cast<__m256i*>(cur + x), d);
+            }
+            for (; x < width; ++x)
+                cur[x] = static_cast<uint16_t>((prev ? prev[x] : 0u) + unfold16_tail(lo[x], hi[x]));
+        }
+        return;
+    }
+    if (channels == 3) {
+        const Byte* lo0 = residuals;             const Byte* hi0 = lo0 + count;
+        const Byte* lo1 = residuals + 2 * count; const Byte* hi1 = lo1 + count;
+        const Byte* lo2 = residuals + 4 * count; const Byte* hi2 = lo2 + count;
+        for (unsigned y = 0; y < rows; ++y) {
+            uint16_t* cur = samples + size_t(y) * width * 3;
+            const uint16_t* prev = y ? cur - size_t(width) * 3 : nullptr;
+            const size_t off = size_t(y) * width;
+            unsigned x = 0;
+            if (prev) {
+                for (; x + 8 <= width; x += 8) {
+                    const auto dg = zz_dec_128(merge_load8(lo0 + off + x, hi0 + off + x));
+                    const auto dr = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo1 + off + x, hi1 + off + x)));
+                    const auto db = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo2 + off + x, hi2 + off + x)));
+                    __m128i d0, d1, d2;
+                    interleave_rgb8(dr, dg, db, d0, d1, d2);
+                    const uint16_t* pp = prev + size_t(x) * 3;
+                    uint16_t* cp = cur + size_t(x) * 3;
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(cp),      _mm_add_epi16(d0, _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp))));
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 8),  _mm_add_epi16(d1, _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp + 8))));
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 16), _mm_add_epi16(d2, _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp + 16))));
+                }
+                for (; x < width; ++x) {
+                    const uint16_t dg = unfold16_tail(lo0[off + x], hi0[off + x]);
+                    const uint16_t dr = static_cast<uint16_t>(dg + unfold16_tail(lo1[off + x], hi1[off + x]));
+                    const uint16_t db = static_cast<uint16_t>(dg + unfold16_tail(lo2[off + x], hi2[off + x]));
+                    const size_t px = size_t(x) * 3;
+                    cur[px + 0] = static_cast<uint16_t>(prev[px + 0] + dr);
+                    cur[px + 1] = static_cast<uint16_t>(prev[px + 1] + dg);
+                    cur[px + 2] = static_cast<uint16_t>(prev[px + 2] + db);
+                }
+            } else {
+                for (; x + 8 <= width; x += 8) {
+                    const auto dg = zz_dec_128(merge_load8(lo0 + off + x, hi0 + off + x));
+                    const auto dr = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo1 + off + x, hi1 + off + x)));
+                    const auto db = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo2 + off + x, hi2 + off + x)));
+                    __m128i d0, d1, d2;
+                    interleave_rgb8(dr, dg, db, d0, d1, d2);
+                    uint16_t* cp = cur + size_t(x) * 3;
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(cp),      d0);
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 8),  d1);
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 16), d2);
+                }
+                for (; x < width; ++x) {
+                    const uint16_t dg = unfold16_tail(lo0[off + x], hi0[off + x]);
+                    const uint16_t dr = static_cast<uint16_t>(dg + unfold16_tail(lo1[off + x], hi1[off + x]));
+                    const uint16_t db = static_cast<uint16_t>(dg + unfold16_tail(lo2[off + x], hi2[off + x]));
+                    const size_t px = size_t(x) * 3;
+                    cur[px + 0] = dr;
+                    cur[px + 1] = dg;
+                    cur[px + 2] = db;
+                }
+            }
+        }
+        return;
+    }
+    const Byte* lo0 = residuals;             const Byte* hi0 = lo0 + count;
+    const Byte* lo1 = residuals + 2 * count; const Byte* hi1 = lo1 + count;
+    const Byte* lo2 = residuals + 4 * count; const Byte* hi2 = lo2 + count;
+    const Byte* lo3 = residuals + 6 * count; const Byte* hi3 = lo3 + count;
+    for (unsigned y = 0; y < rows; ++y) {
+        uint16_t* cur = samples + size_t(y) * width * 4;
+        const uint16_t* prev = y ? cur - size_t(width) * 4 : nullptr;
+        const size_t off = size_t(y) * width;
+        unsigned x = 0;
+        if (prev) {
+            for (; x + 8 <= width; x += 8) {
+                const auto dg = zz_dec_128(merge_load8(lo0 + off + x, hi0 + off + x));
+                const auto dr = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo1 + off + x, hi1 + off + x)));
+                const auto db = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo2 + off + x, hi2 + off + x)));
+                const auto da = zz_dec_128(merge_load8(lo3 + off + x, hi3 + off + x));
+                const auto rg0 = _mm_unpacklo_epi16(dr, dg);
+                const auto rg1 = _mm_unpackhi_epi16(dr, dg);
+                const auto ba0 = _mm_unpacklo_epi16(db, da);
+                const auto ba1 = _mm_unpackhi_epi16(db, da);
+                const uint16_t* pp = prev + size_t(x) * 4;
+                uint16_t* cp = cur + size_t(x) * 4;
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp),      _mm_add_epi16(_mm_unpacklo_epi32(rg0, ba0), _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp))));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 8),  _mm_add_epi16(_mm_unpackhi_epi32(rg0, ba0), _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp + 8))));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 16), _mm_add_epi16(_mm_unpacklo_epi32(rg1, ba1), _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp + 16))));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 24), _mm_add_epi16(_mm_unpackhi_epi32(rg1, ba1), _mm_loadu_si128(reinterpret_cast<const __m128i*>(pp + 24))));
+            }
+            for (; x < width; ++x) {
+                const uint16_t dg = unfold16_tail(lo0[off + x], hi0[off + x]);
+                const uint16_t dr = static_cast<uint16_t>(dg + unfold16_tail(lo1[off + x], hi1[off + x]));
+                const uint16_t db = static_cast<uint16_t>(dg + unfold16_tail(lo2[off + x], hi2[off + x]));
+                const uint16_t da = unfold16_tail(lo3[off + x], hi3[off + x]);
+                const size_t px = size_t(x) * 4;
+                cur[px + 0] = static_cast<uint16_t>(prev[px + 0] + dr);
+                cur[px + 1] = static_cast<uint16_t>(prev[px + 1] + dg);
+                cur[px + 2] = static_cast<uint16_t>(prev[px + 2] + db);
+                cur[px + 3] = static_cast<uint16_t>(prev[px + 3] + da);
+            }
+        } else {
+            for (; x + 8 <= width; x += 8) {
+                const auto dg = zz_dec_128(merge_load8(lo0 + off + x, hi0 + off + x));
+                const auto dr = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo1 + off + x, hi1 + off + x)));
+                const auto db = _mm_add_epi16(dg, zz_dec_128(merge_load8(lo2 + off + x, hi2 + off + x)));
+                const auto da = zz_dec_128(merge_load8(lo3 + off + x, hi3 + off + x));
+                const auto rg0 = _mm_unpacklo_epi16(dr, dg);
+                const auto rg1 = _mm_unpackhi_epi16(dr, dg);
+                const auto ba0 = _mm_unpacklo_epi16(db, da);
+                const auto ba1 = _mm_unpackhi_epi16(db, da);
+                uint16_t* cp = cur + size_t(x) * 4;
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp),      _mm_unpacklo_epi32(rg0, ba0));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 8),  _mm_unpackhi_epi32(rg0, ba0));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 16), _mm_unpacklo_epi32(rg1, ba1));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(cp + 24), _mm_unpackhi_epi32(rg1, ba1));
+            }
+            for (; x < width; ++x) {
+                const uint16_t dg = unfold16_tail(lo0[off + x], hi0[off + x]);
+                const uint16_t dr = static_cast<uint16_t>(dg + unfold16_tail(lo1[off + x], hi1[off + x]));
+                const uint16_t db = static_cast<uint16_t>(dg + unfold16_tail(lo2[off + x], hi2[off + x]));
+                const uint16_t da = unfold16_tail(lo3[off + x], hi3[off + x]);
+                const size_t px = size_t(x) * 4;
+                cur[px + 0] = dr;
+                cur[px + 1] = dg;
+                cur[px + 2] = db;
+                cur[px + 3] = da;
+            }
+        }
+    }
+}
+
+} // namespace zx16
