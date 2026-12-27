@@ -1,4 +1,4 @@
-0c01a579c2c28f6fc4e689e6bbf158a8f8d6bef9ccca181d4f7731ac1fd6ac98  ZX-Codec-Setup-2.1.1-win-x64.exe
+0eab8ceed2468c5957cc3e811cfcb3db07310d0a0bbc26c9dd665b88922f6b1d  ZX-Codec-Setup-2.1.1-win-x64.exe
 b0fd6f9e730accc9638883f0b5f486efbba7475b3e7ebe12c0012187628a0b7c  ZX-Codec-Exporter-2.1.1-win-x64.zip
 567699829bcad0d049adb858603f2f1688ff32a210908ba3370a201556c35373  ZX-Codec-Exporter-2.1.1-linux-x86_64.tar.gz
 af144ffba403761b6eeb72f666f88d55c2014c75db1ffcdf5812443dd588f07b  zx_codec-2.1.1-py3-none-win_amd64.whl
