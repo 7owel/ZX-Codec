@@ -38,9 +38,15 @@ template <class T, unsigned C, unsigned K, unsigned J> __m128i shuffled(__m128i 
 }
 
 template <class T, unsigned C, unsigned K> void emit(Byte* out, const __m128i (&v)[4]) {
-    auto word = _mm_or_si128(shuffled<T, C, K, 0>(v[0]), shuffled<T, C, K, 1>(v[1]));
-    word = _mm_or_si128(word, shuffled<T, C, K, 2>(v[2]));
-    if constexpr (C == 4) word = _mm_or_si128(word, shuffled<T, C, K, 3>(v[3]));
+    const auto s0 = shuffled<T, C, K, 0>(v[0]);
+    const auto s1 = shuffled<T, C, K, 1>(v[1]);
+    const auto s2 = shuffled<T, C, K, 2>(v[2]);
+    auto word = _mm_or_si128(s0, s1);
+    word = _mm_or_si128(word, s2);
+    if constexpr (C == 4) {
+        const auto s3 = shuffled<T, C, K, 3>(v[3]);
+        word = _mm_or_si128(word, s3);
+    }
     _mm_storeu_si128(reinterpret_cast<__m128i*>(out + 16 * K), word);
 }
 
