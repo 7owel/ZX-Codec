@@ -112,12 +112,19 @@ inline Shape band(const Header& h, size_t i) {
     return s;
 }
 
-inline Words unpacket(const Shape& s, View b) {
+inline void check_strip_mode(const Header& h, unsigned mode) {
+    if (zxdec_profile::raw_mode_excluded(mode))
+        throw zxdec_internal::StatusError(ZXDEC_ERR_UNSUPPORTED, zxdec_profile::raw_mode_error);
+    need(zxdec_profile::raw_mode_read_allowed(h.version, mode), "unknown strip codec for version");
+    need(mode < Absolute || h.shape.bayer, "strip codec requires Bayer");
+    need(mode != TileLanes || lane_shape(h.shape), "unsupported eight-tile layout");
+}
+
+inline Words unpacket(const Header& h, size_t index, View b) {
     need(!b.empty(), "empty strip");
     const unsigned mode = b[0];
-    if (!zxdec_profile::raw_mode_read_allowed(mode)) {
-        throw zxdec_internal::StatusError(ZXDEC_ERR_UNSUPPORTED, zxdec_profile::raw_mode_error);
-    }
+    check_strip_mode(h, mode);
+    const auto s = band(h, index);
     b = b.subspan(1);
     if (mode == TileLanes) return lane_read(s, b);
     if (mode == Lifted) return lift_read(s, b);

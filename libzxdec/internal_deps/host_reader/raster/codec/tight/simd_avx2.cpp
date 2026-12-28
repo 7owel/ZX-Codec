@@ -15,7 +15,7 @@ void avx2_row(int16_t* dst, const int16_t* a, const int16_t* b, int n, bool upda
 }
 }
 #define W271_AVX2_DOT
-#define W271_MODEL_NS avx2_impl
+#define W271_MODEL_NS zxdec_v211_avx2_impl
 #define W271_MODEL_FACTORY avx2_model
 #include "model_backend.inc"
 #endif

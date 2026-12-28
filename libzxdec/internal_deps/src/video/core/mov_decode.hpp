@@ -58,7 +58,8 @@ inline constexpr std::array<Tag,19> prim{"","","","","bt470m","bt470bg","smpte17
 inline constexpr std::array<Tag,19> trc{"","","","","gamma22","gamma28","smpte170m","smpte240m","linear","log","log_sqrt","iec61966-2-4","bt1361e","iec61966-2-1","bt2020-10","bt2020-12","smpte2084","smpte428","arib-std-b67"};
 inline constexpr std::array<Tag,19> mats{"gbr","","","","fcc","bt470bg","smpte170m","smpte240m","ycgco","bt2020nc","bt2020c"};
 inline std::string color_name(unsigned id,const auto& table){
-    if(id==1)return "bt709";return id<table.size() && !table[id].empty()?std::string(table[id]):"unknown";
+    if(id==1)return "bt709";
+    return id<table.size() && !table[id].empty()?std::string(table[id]):"unknown";
 }
 struct Tables {
     View file,st,stsc,sz,co,entry,color;
@@ -82,15 +83,15 @@ struct Tables {
             auto el=child(edit,"elst");
             require(el[0]<=1,"unsupported MOV edit version");
             const bool v1=el[0]==1;
-            const unsigned width=v1?8:4;
+            const unsigned edit_entry_width=v1?8:4;
             const auto rows=read(el,4);
             size_t pos=8;
-            require(rows && rows<=2 && el.size()==8+rows*(2*width+4),"invalid MOV edit table");
+            require(rows && rows<=2 && el.size()==8+rows*(2*edit_entry_width+4),"invalid MOV edit table");
             uint64_t first_duration=0;int64_t first_time=-1;
-            for(size_t i=0;i<rows;++i,pos+=2*width+4){
-                uint64_t duration=read(el,pos,width),u=read(el,pos+width,width);
+            for(size_t i=0;i<rows;++i,pos+=2*edit_entry_width+4){
+                uint64_t duration=read(el,pos,edit_entry_width),u=read(el,pos+edit_entry_width,edit_entry_width);
                 auto time=v1?std::bit_cast<int64_t>(u):int64_t(int32_t(u));
-                require(read(el,pos+2*width)==65536,"unsupported MOV edit rate");
+                require(read(el,pos+2*edit_entry_width)==65536,"unsupported MOV edit rate");
                 if(i==0){first_duration=duration;first_time=time;}
                 if(time==-1){
                     require(i==0 && rows==2,"empty edit must precede a media edit");

@@ -12,13 +12,13 @@ using namespace zxi;
 zx_host::ThreadSlot<std::array<char,256>> errors;
 
 void set_error(const char* message) noexcept {
-    auto& last_error = errors.get();
-    std::snprintf(last_error.data(),last_error.size(),"%s",message);
+    if (auto* text = errors.try_get())
+        std::snprintf(text->data(), text->size(), "%s", message);
 }
 
 template<class Job>
 zxi_status guard(const Job& job) noexcept {
-    errors.get()[0] = 0;
+    if (auto* text = errors.peek()) (*text)[0] = 0;
     try {
         job();
         return ZXI_OK;
@@ -61,7 +61,7 @@ zxi_image read_image(const Raster& raster, const zxi_rect* roi, const Settings& 
 }
 
 namespace zxi {
-void clear_last_error() noexcept { errors.get()[0] = 0; }
+void clear_last_error() noexcept { if (auto* text = errors.peek()) (*text)[0] = 0; }
 void set_last_error(const char* message) noexcept { set_error(message); }
 }
 
@@ -84,7 +84,10 @@ const char* zxi_status_string(zxi_status status) {
     }
 }
 
-const char* zxi_last_error(void) { return errors.get().data(); }
+const char* zxi_last_error(void) {
+    const auto* text = errors.peek();
+    return text ? text->data() : "ZXI error storage unavailable";
+}
 
 void zxi_buffer_release(zxi_buffer* buffer) {
     if (!buffer) return;

@@ -1,5 +1,9 @@
 # Public `libzxdec` Multi-Core SIMD Decoder Fuzzing Summary
 
+> Historical campaign. The 5,419 minimized inputs are not distributed with this tree. The 892 inputs in the public C99 kit belong to a separate decoder. These totals record the `de0f4f11` baseline campaign and do not represent a separate `v2.2.0` rerun.
+>
+> 此处为历史实测，5,419 份精简输入未随仓库分发。公开复现包中的 892 份输入用于另一套 C99 解码器。本页数据对应 `de0f4f11` 历史基线，不代表 `v2.2.0` 增量代码的单独重跑结果。
+
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.** (`帧象（无锡）科技有限公司`)
 
 This page documents the reproducible Clang 18 `ASan + UBSan + LSan` `libFuzzer` campaign executed directly against the open-source **Apache-2.0 C++20 multi-core SIMD decoder (`libzxdec/`)** across all six public ZX bitstream formats (`ZXI`, `ZXIL`, `ZXF2`, `ZXV1`, `ZXRAW`, and `ZXV3D`).

@@ -27,7 +27,8 @@ struct Dng {
         bounds(p,n,fileSize);uint32_t v=0;
         std::array<Byte,4> data{};
         if(source)source(p,std::span(data).first(n));else std::copy_n(file.data()+p,n,data.data());
-        for(unsigned j=0;j<n;j++)v|=uint32_t(data[j])<<(8*(little?j:n-1-j));return v;
+        for(unsigned j=0;j<n;j++)v|=uint32_t(data[j])<<(8*(little?j:n-1-j));
+        return v;
     }
     uint32_t val(const Tag &t,size_t index=0)const {
         need(index<t.count,"TIFF array index out of range");unsigned n=unit(t.kind);

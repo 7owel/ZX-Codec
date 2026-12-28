@@ -94,7 +94,8 @@ inline Bytes literals(Cursor& c,Table& tree){
     n=unsigned((head>>4)&((1u<<width)-1));
     uint32_t len=uint32_t(head>>(width+4));
     need(n<=131072,"oversized literal block");Cursor data{c.take(len)};
-    if(kind==2)tree=huffman(data);need(!tree.entries.empty(),"missing Huffman tree");
+    if(kind==2)tree=huffman(data);
+    need(!tree.entries.empty(),"missing Huffman tree");
     Bytes out(n);
     if(!form)huff_stream(data.v.subspan(data.pos),out,tree);
     else{
@@ -140,7 +141,8 @@ struct State {
                 if(dist>3){dist-=3;rep={dist,rep[0],rep[1]};}
                 else{
                     unsigned j=dist-(count!=0);dist=j==3?rep[0]-1:rep[j];
-                    if(j>1)rep[2]=rep[1];if(j){rep[1]=rep[0];rep[0]=dist;}
+                    if(j>1)rep[2]=rep[1];
+                    if(j){rep[1]=rep[0];rep[0]=dist;}
                 }
                 bounds(out.size(),uint64_t(count)+match,capacity);
                 auto run=raw.take(count);out.insert(out.end(),run.begin(),run.end());
@@ -160,7 +162,8 @@ inline Bytes read_legacy_frame(View input,size_t expected) {
     bool single=(descriptor&32)!=0;if(!single)c.b();
     unsigned code=descriptor>>6,n=code?(1u<<code):unsigned(single);
     uint64_t declared=0;for(unsigned i=0;i<n;++i)declared|=uint64_t(c.b())<<(8*i);
-    if(code==1)declared+=256;need(!n||declared==expected,"legacy section size mismatch");
+    if(code==1)declared+=256;
+    need(!n||declared==expected,"legacy section size mismatch");
     Bytes out;out.reserve(expected);legacy::State state;
     for(bool last=false;!last;){
         unsigned hdr=c.h();hdr|=unsigned(c.b())<<16;last=hdr&1;unsigned type=(hdr>>1)&3,len=hdr>>3;

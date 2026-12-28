@@ -3,6 +3,7 @@
 English normative text · Apache-2.0
 
 This product includes DNG technology under license by Adobe.
+For the scope of optional DNG companion interoperability and the exclusion of other file formats, see [NOTICE](../../NOTICE).
 
 This document specifies the public `ZXRW` (v1, v2, and v3) lossless camera sensor RAW format decoded by the Apache-2.0 standalone library `libzxdec`, including container framing, ADC code maps, whitelisted strip decoding modes, optional DNG companion metadata, linearization, black/white normalization, and RGB8 preview rendering. File extensions are advisory, and compliant readers identify the format by header signature.
 
@@ -19,13 +20,15 @@ phase(x, y, c) = (y & 1) * 2 + (x & 1)   if bayer == 1
 
 All dimensions MUST satisfy `w > 0`, `h > 0`, `1 <= ch <= 4`, and `w * h * ch <= 2^30`. When `bayer == 1`, `ch` MUST equal `1`, and `cfa[0..3]` (top-left, top-right, bottom-left, bottom-right) MUST be a valid 2x2 RGB Bayer permutation containing one `0` (Red), two `1` (Green) on opposite diagonals (`(cfa[0] == 1) == (cfa[3] == 1)`), and one `2` (Blue).
 
-### 1.1 Public Decoder Whitelist and Explicit `ZXDEC_ERR_UNSUPPORTED` Cases
+### 1.1 Public strip modes and sensor rectangles
 
-`libzxdec` implements the public `ZXRW` decoding profile and MUST reject the following non-public or excluded features with `ZXDEC_ERR_UNSUPPORTED`:
+In `libzxdec` 2.2.0, a null region or `(0, 0, w, h)` selects the full sensor. A partial rectangle `(x, y, width, height)` MUST be nonempty and inside the original sensor bounds. Both reads return original sensor codes, before orientation, linearization or demosaicing. Bayer phase uses absolute sensor coordinates.
 
-- **Excluded legacy strip modes `0` (Rice), `9` (Group), and `12` (PatchedGroup)**: preflighted across all strips before decoding starts. Any strip whose mode byte is `0`, `9`, or `12` causes `ZXDEC_ERR_UNSUPPORTED`.
-- **Partial sub-rectangle crop**: `zxdec_raw_read_u16()` accepts `region == NULL` or a rectangle matching the exact full sensor extent `(0, 0, w, h)`. Any partial sub-rectangle crop MUST return `ZXDEC_ERR_UNSUPPORTED`.
-- **Legacy v1 `flags == 2` pre-release metadata**: metadata extraction and calibrated preview are unavailable (`has_preview = 0`).
+The archive index is validated at open. A full read MUST check every strip mode against the version and sensor layout before writing any output. A partial read checks and decodes only intersecting strips. An excluded mode (`0`, `9`, or `12`) in any checked strip returns `ZXDEC_ERR_UNSUPPORTED`. A successful crop does not validate other strip payloads.
+
+- `zxdec_raw_read_u16()` packs rows tightly. Its capacity MUST be at least `width * height * ch` **uint16_t elements**.
+- `zxdec_read_image()` takes capacity and row stride in **bytes**. Zero selects `tight = width * ch * 2`. An explicit stride MUST be at least `tight`. The minimum capacity is `(height - 1) * effective_stride + tight`. Row padding is left untouched.
+- `zxdec_raw_linearize_u16()` applies the optional LUT separately. A callback failure reading the companion metadata or LUT returns `ZXDEC_ERR_IO` at open. Legacy v1 `flags == 2` has no metadata extraction or calibrated preview (`has_preview = 0`).
 
 ### 1.2 Container Integrity
 
@@ -118,7 +121,7 @@ Several strip headers and metadata sections use `expand(stream, expected_size)`:
 
 ## 5. Strip Framing, Entropy Coding, and Whitelisted Modes
 
-Byte 0 of each strip is `u8 mode`, followed by mode-specific payload. In v1 streams, `mode` MUST be `<= 8`.
+Byte 0 of each strip is `u8 mode`, followed by mode-specific payload. Public modes are `1..8` in v1 and `1..8, 10, 11, 13` in v2/v3, subject to the layout requirements below. Apart from the excluded modes in §1.1, an unknown mode or one incompatible with the version or layout returns `ZXDEC_ERR_CORRUPT`.
 
 | `mode` | Name | Status in `libzxdec` | Summary |
 |---:|---|---|---|

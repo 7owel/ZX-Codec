@@ -193,6 +193,23 @@ public:
         check(zxdec_volume_read_full(handle_.get(), dst.data(), dst.size_bytes(), threads));
     }
 
+    void volume_read_rois(std::span<const zxdec_volume_roi> rois, std::span<int16_t> dst,
+                          uint32_t threads = 0) const {
+        check(zxdec_volume_read_rois_typed(handle_.get(), rois.data(), rois.size(), ZXDEC_SAMPLE_I16,
+                                           dst.data(), dst.size_bytes(), threads));
+    }
+
+    void volume_read_slice(zxdec_volume_axis axis, uint32_t slice_index,
+                           std::span<int16_t> dst, uint32_t threads = 0) const {
+        check(zxdec_volume_read_slice_typed(handle_.get(), axis, slice_index, ZXDEC_SAMPLE_I16,
+                                            dst.data(), dst.size_bytes(), threads));
+    }
+
+    void volume_read_full(std::span<int16_t> dst, uint32_t threads = 0) const {
+        check(zxdec_volume_read_full_typed(handle_.get(), ZXDEC_SAMPLE_I16,
+                                           dst.data(), dst.size_bytes(), threads));
+    }
+
 private:
     struct Deleter {
         void operator()(zxdec_reader* p) const noexcept { zxdec_close(p); }

@@ -3,6 +3,7 @@
 """Independent Python bit-level specification verifier & reference decoder for:
   - SPEC-ZXF-HDR.md  (ZXF2 multi-channel HDR — independent pixel decode via standard Zstd + SHA-256)
   - SPEC-ZXRAW.md    (ZXRW v1/v2/v3 camera RAW — pure-Python independent pixel decode + SHA-256)
+  - SPEC-ZXI-ZXIL.md (ZXIL v2.2 two-page constant and copy vectors, display metadata and CRC-32)
   - SPEC-ZXV3D-Z3.md (ZXD3 / ZXV3D .z3 volumetric 16-bit CT — pure-Python independent voxel decode + SHA-256)
 
 Uses Python standard library only (reusing standard RFC 8878 Zstandard decompression via
@@ -1078,17 +1079,23 @@ def decode_z3_plane(
 
 
 def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes: int | None = None) -> dict:
-    raw = path.read_bytes()
+    return verify_z3_bytes(path.read_bytes(), path.name, expected_sha256, expected_raw_bytes)
+
+
+def verify_z3_bytes(raw: bytes, name: str, expected_sha256: str | None, expected_raw_bytes: int | None) -> dict:
     require(len(raw) >= 32, "ZXV3D file shorter than 32 bytes")
     prefix_offset = 5 if (len(raw) >= 37 and raw[0:5] == b"ZXV3D") else 0
     buf = raw[prefix_offset:]
     plen = len(buf)
 
-    magic, ver, depth, height, width, kind, brick_count, header_crc = struct.unpack_from("<8I", buf, 0)
+    magic, ver, depth, height, width, tag, brick_count, header_crc = struct.unpack_from("<8I", buf, 0)
     require(magic == 0x3344585A, f"Expected ZXD3 magic 0x3344585A, got 0x{magic:08x}")
     require(ver == 0x00030302, f"Expected version 0x00030302, got 0x{ver:08x}")
     require(1 <= depth <= 65536 and 1 <= height <= 65536 and 1 <= width <= 65536, "Bad ZXV3D dims")
-    require(1 <= kind <= 4, f"Non-public ZXV3D kind {kind}")
+    require(tag in (1, 2, 3, 4, 0x101), f"Non-public ZXV3D tag {tag:#x}")
+    signed = tag == 0x101
+    kind = 1 if signed else tag
+    word = "h" if signed else "H"
 
     edge = 64 if kind == 2 else 48
     nx = ceil_div(width, edge)
@@ -1096,6 +1103,8 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
     per = nx * ny
     nz_groups = ceil_div(depth, 8)
     calc_count = per * nz_groups
+    require(calc_count <= 16_777_216 and brick_count <= 16_777_216, "ZXV3D directory too large")
+    require(depth * height * width * 2 <= 64 << 30, "ZXV3D volume too large")
     require(brick_count == calc_count, f"brick_count {brick_count} != computed {calc_count}")
 
     l2_start = 32 + 16 * brick_count
@@ -1111,6 +1120,7 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
     expected_off = data_start
     for i in range(brick_count):
         boff, blen, _pad = struct.unpack_from("<QII", buf, 32 + 16 * i)
+        require(not signed or _pad == 0, f"Nonzero signed L1 reserved field {i}")
         require(boff == expected_off and 6 <= blen < 0x1000000 and boff + blen <= plen, f"Bad L1 entry {i}")
         l1.append((boff, blen))
         expected_off += blen
@@ -1145,12 +1155,13 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
         calc_bcrc = crc32_ieee(struct.pack("<I", bid) + body[0 : 2 + meta_len] + l2_bytes)
         require(calc_bcrc == stored_bcrc, f"Brick {bid} CRC mismatch")
 
-        lo, k_minus_1, flags = struct.unpack_from("<HHB", meta_view, 0)
+        lo, k_minus_1, flags = struct.unpack_from(f"<{word}HB", meta_view, 0)
         k = k_minus_1 + 1
         shift = flags & 15
         root_flag = (flags & 16) != 0
-        require(flags < 32 and (not root_flag or (can_ref and d > 1)), f"Bad brick {bid} flags {flags}")
-        require(((k - 1) << shift) <= 65535 - lo, f"Bad brick {bid} domain")
+        literal = signed and flags == 32
+        require(literal or (flags < 32 and (not root_flag or (can_ref and d > 1))), f"Bad brick {bid} flags {flags}")
+        require(lo + ((k - 1) << shift) <= (32767 if signed else 65535), f"Bad brick {bid} domain")
         if root_flag:
             bricks_with_root += 1
 
@@ -1172,13 +1183,20 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
             slice_views.append(sv)
             total_slices += 1
 
-        if k == 1:
-            plane_const = struct.pack(f"<{bw}H", *([lo] * bw))
+        if literal or k == 1:
+            if literal:
+                require(lo == 0 and k == 1 and meta_len == 5, f"Bad literal header {bid}")
+                require(all(len(sv) == 2 * bw * bh for sv in slice_views), f"Bad literal size {bid}")
+            elif signed:
+                require(flags == 0 and meta_len == 5 and all(sv == b"\x00" for sv in slice_views),
+                        f"Bad signed constant {bid}")
+            plane_const = struct.pack(f"<{word}", lo) * bw
             for s in range(d):
                 z_base = (z0 + s) * height * width
                 for iy in range(bh):
                     dst_off = (z_base + (y0 + iy) * width + x0) * 2
-                    vol[dst_off : dst_off + bw * 2] = plane_const
+                    start = iy * bw * 2
+                    vol[dst_off : dst_off + bw * 2] = slice_views[s][start:start+bw*2] if literal else plane_const
             continue
 
         model_bytes = meta_view[5:]
@@ -1206,7 +1224,7 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
             for iy in range(bh):
                 row_vals = plane[iy * bw : (iy + 1) * bw]
                 dst_off = (z_base + (y0 + iy) * width + x0) * 2
-                vol[dst_off : dst_off + bw * 2] = struct.pack(f"<{bw}H", *row_vals)
+                vol[dst_off : dst_off + bw * 2] = struct.pack(f"<{bw}{word}", *row_vals)
 
     digest = hashlib.sha256(vol).hexdigest()
     if expected_raw_bytes is not None:
@@ -1216,10 +1234,11 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
 
     kind_names = {1: "B48", 2: "B64", 3: "B48solo", 4: "B48root"}
     return {
-        "file": path.name,
+        "file": name,
         "bytes": len(raw),
         "prefix_offset": prefix_offset,
-        "geometry": f"{depth}x{height}x{width} uint16",
+        "geometry": f"{depth}x{height}x{width} {'int16' if signed else 'uint16'}",
+        "tag": hex(tag),
         "kind": f"{kind} ({kind_names[kind]})",
         "bricks": brick_count,
         "slices_crc_verified": total_slices,
@@ -1228,6 +1247,147 @@ def verify_z3(path: Path, expected_sha256: str | None = None, expected_raw_bytes
         "decoded_sha256": digest,
         "parity_verified": expected_sha256 is not None,
     }
+
+
+def verify_signed_z3() -> None:
+    # Fixed 2x2x4 .z3 vectors matching the typed C API cases. No writer or
+    # native library is needed to check the wire bytes and signed samples.
+    cases = (
+        ("literal", (-32768, 32767, -1, 0, 1, 1024, -1024, 7),
+         "5a584433020303000200000002000000040000000101000001000000969aa549"
+         "3e000000000000002b000000000000001b00003117d0f32b00001672f5720500"
+         "00000000209b30abb40080ff7fffff00000100000400fc07000080ff7fffff00"
+         "000100000400fc0700"),
+        ("constant", (-32768,) * 8,
+         "5a58443302030300020000000200000004000000010100000100000047f1bc76"
+         "3e000000000000000d000000000000000c00000dd88ff40d00004eccf4e30500"
+         "0080000000031f976e0000"),
+        ("modeled", (-1, 0, 1, 2, 0, 1, 2, -2),
+         "5a584433020303000200000002000000040000000101000001000000af660d30"
+         "3e000000000000008300000000000000650000e04a384983000002b7b0c44100"
+         "feff040000040000000004000000000400000000040000000004000000000400"
+         "0000000400000000040000000004000000000400000000040000000004000000"
+         "00ec2f27e6000001000000010000000100000001000000000000000000000000"
+         "0000000000010000000100000001000000010000000000000000000000000000"
+         "00"),
+    )
+    for label, samples, wire in cases:
+        expected = struct.pack("<8h", *samples) * 2
+        digest = hashlib.sha256(expected).hexdigest()
+        for prefix in (b"", b"ZXV3D"):
+            result = verify_z3_bytes(prefix + bytes.fromhex(wire), label + ".z3", digest, len(expected))
+            require(result["tag"] == "0x101" and result["slices_crc_verified"] == 2, label)
+        print(f"  PASS signed B48 0x101 {label} (both prefixes) SHA-256={digest}")
+
+
+def expect_rejection(check, reason: str) -> None:
+    try:
+        check()
+    except AssertionError as error:
+        require(str(error) == reason, f"Expected {reason}, got {error}")
+    else:
+        raise AssertionError(f"Expected rejection: {reason}")
+
+
+def verify_z3_limits() -> None:
+    # Header-only probes. A directory EOF error would mean a missing or late guard.
+    cases = (
+        (9, 65536, 65536, "ZXV3D volume too large"),
+        (65536, 49, 49153, "ZXV3D directory too large"),
+        (8, 65536, 65536, "Directories extend past EOF"),  # exactly 64 GiB
+    )
+    for depth, height, width, reason in cases:
+        count = ceil_div(depth, 8) * ceil_div(height, 48) * ceil_div(width, 48)
+        for prefix, tag in ((b"", 1), (b"ZXV3D", 0x101)):
+            header = prefix + struct.pack("<4s7I", b"ZXD3", 0x30302, depth, height, width, tag, count, 0)
+            expect_rejection(lambda: verify_z3_bytes(header, "limits.z3", None, None), reason)
+    print("  PASS Z3 geometry limits (64 GiB, 16,777,216 bricks) before directory access")
+
+
+# Fixed wire images: flags, expected directory offset, one decoded pixel and file bytes.
+# Layer 0 is constant (mode 1). Layer 1 copies it by global tile index (mode 45).
+ZXIL_V22_CASES = (
+    (1, 196, bytes.fromhex("345678"), bytes.fromhex(
+        "5a58494c0200020040000000010000004000000030000000020000000000000000010000040000000000000000000000"
+        "0200000000000000eb00000000000000000000000000000040000000300000000300000001000000ffff000000000000"
+        "010000000100000000000000020000000000000000000000000000000000000000000000000000004000000030000000"
+        "0300000001000000ffff0000000000000100000001000000020000000200000001000000000000000000000000000000"
+        "4c304c31e4000000000000000300000001000000e700000000000000040000002d00000034567800000000")),
+    (5, 200, bytes.fromhex("3412"), bytes.fromhex(
+        "5a58494c0200020040000000050000004000000030000000020000000000000000010000040000000000000000000000"
+        "0200000000000000f600000000000000000000000000000040000000300000000100000002000000ffff000000000000"
+        "010000000100000000000000020000000000000000000000000000000000000000000000000000004000000030000000"
+        "0100000002000000ffff0000000000000100000001000000020000000200000001000000000000000000000000000000"
+        "4c304c3103556356e8000000000000000600000001000000ee00000000000000080000002d0000003412c787828d0000"
+        "000027746668")),
+    (13, 224, bytes.fromhex("450a"), bytes.fromhex(
+        "5a58494c02000200400000000d0000004000000030000000020000000000000000010000040000000000000000000000"
+        "02000000000000000e01000000000000000000000000000040000000300000000100000002000000ffff000000000000"
+        "010000000100000000000000020000000000000000000000000000000000000000000000000000004000000030000000"
+        "0100000002000000ffff0000000000000100000001000000020000000200000001000000000000000000000000000000"
+        "4c304c31030c0000010d0001000000000000a04000000000000090403e32f10000010000000000000600000001000000"
+        "0601000000000000080000002d000000450a2657caa80000000027746668")),
+)
+
+
+def decode_zxil_pair(data: bytes) -> tuple[int, int, bytes]:
+    """Read the two single-tile layers used by these vectors, without libzxdec."""
+    header = struct.unpack_from("<4s11IQQ", data)
+    magic, version, head, flags, w, h, layers, preview, tile, names, icc, base, count, size = header
+    require((magic, version, head) == (b"ZXIL", 0x20002, 64) and flags in (1, 5, 13), "ZXIL header")
+    require((w, h, layers, preview, tile, base, count, size) == (64, 48, 2, 0, 256, 0, 2, len(data)),
+            "ZXIL geometry")
+    at = head + 64 * (layers + preview) + names + icc
+    if flags & 8:
+        display = struct.unpack_from("<8Bdd", data, at)
+        require(display == (3, 12, 0, 0, 1, 13, 0, 1, 2048, 1024), "ZXIL display record")
+        at += 24
+    trailer = 4 if flags & 4 else 0
+    if trailer:
+        require(crc32_ieee(data[:at]) == struct.unpack_from("<I", data, at)[0], "ZXIL metadata CRC")
+        at += trailer
+    layout = (3, 1) if flags == 1 else (1, 2)
+    for i in range(layers):
+        page = struct.unpack_from("<ii10IQQ", data, head + 64 * i)
+        require(page == (0, 0, w, h, *layout, 65535, 0, 1, 1, 2*i, 2, i, 0), "ZXIL page layout")
+    require(data[head + layers*64:head + layers*64 + names] == b"L0L1", "ZXIL name pool")
+
+    next_offset = at + count * 16
+    packets = []
+    for index, expected_mode in enumerate((1, 45)):
+        offset, length, mode = struct.unpack_from("<QII", data, at + index * 16)
+        require(offset == next_offset and length > trailer and offset + length <= size, "ZXIL tile range")
+        require(mode == expected_mode, "ZXIL tile mode")
+        next_offset += length
+        body = data[offset:next_offset - trailer]
+        if trailer:
+            prefix = struct.pack("<QII", index, mode, len(body))
+            stored = struct.unpack_from("<I", data, next_offset - trailer)[0]
+            require(crc32_ieee(prefix + body) == stored, f"ZXIL tile {index} CRC")
+        packets.append(body)
+    require(next_offset == size and len(packets[0]) == layout[0] * layout[1], "ZXIL constant size")
+    require(len(packets[1]) == 4, "ZXIL copy length")
+    source, = struct.unpack("<I", packets[1])
+    require(source == 0, "ZXIL one-hop reference")
+    return flags, at, packets[source] * (w * h)
+
+
+def verify_zxil_v22() -> None:
+    for flags, directory, pixel, wire in ZXIL_V22_CASES:
+        require(decode_zxil_pair(wire) == (flags, directory, pixel * (64 * 48)), "ZXIL pixel parity")
+        if flags & 4:
+            # Flip only a checksum byte. Bad references must not fail for another reason.
+            for offset, reason in ((directory - 1, "ZXIL metadata CRC"),
+                                   (len(wire) - 9, "ZXIL tile 0 CRC"),
+                                   (len(wire) - 1, "ZXIL tile 1 CRC")):
+                bad = bytearray(wire)
+                bad[offset] ^= 1
+                expect_rejection(lambda: decode_zxil_pair(bytes(bad)), reason)
+        else:
+            expect_rejection(lambda: decode_zxil_pair(wire[:-4] + struct.pack("<I", 1)),
+                             "ZXIL one-hop reference")
+        print(f"  PASS ZXIL v2.2 flags={flags} directory={directory} "
+              f"{'RGB8' if flags == 1 else 'Gray16'} copy and rejection checks")
 
 
 def load_manifest(fixtures_dir: Path) -> dict[str, tuple[str, int]]:
@@ -1244,7 +1404,7 @@ def load_manifest(fixtures_dir: Path) -> dict[str, tuple[str, int]]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Verify SPEC-ZXF-HDR, SPEC-ZXRAW, and SPEC-ZXV3D-Z3 with full pixel decoding.")
+    ap = argparse.ArgumentParser(description="Verify ZXF2, ZXRAW, ZXV3D and ZXIL v2.2 vectors independently.")
     ap.add_argument("--fixtures", type=Path, required=True, help="Path to libzxdec/tests/fixtures directory")
     ap.add_argument("--extra-zxf", type=Path, default=None, help="Optional extra .zxf file to verify structure")
     args = ap.parse_args()
@@ -1252,7 +1412,7 @@ def main() -> int:
     fdir = args.fixtures.resolve()
     manifest = load_manifest(fdir)
 
-    print("=== [1/3] SPEC-ZXF-HDR.md Verification (Independent Python Pixel Decode + Standard Zstd + SHA-256) ===")
+    print("=== [1/4] SPEC-ZXF-HDR.md Verification (Independent Python Pixel Decode + Standard Zstd + SHA-256) ===")
     zxf_sha, zxf_bytes = manifest["sample.zxf"]
     zxf_res = verify_zxf(fdir / "sample.zxf", expected_sha256=zxf_sha, expected_raw_bytes=zxf_bytes, decode_pixels=True)
     require(zxf_res.get("parity_verified") is True, "ZXF SHA-256 parity not verified")
@@ -1261,18 +1421,23 @@ def main() -> int:
         extra_res = verify_zxf(args.extra_zxf.resolve(), decode_pixels=False)
         print(f"  PASS (extra) {extra_res}")
 
-    print("=== [2/3] SPEC-ZXRAW.md Verification (Full Independent Pure-Python Pixel Decode + SHA-256) ===")
+    print("=== [2/4] SPEC-ZXRAW.md Verification (Full Independent Pure-Python Pixel Decode + SHA-256) ===")
     raw_sha, raw_bytes = manifest["sample.zxraw"]
     raw_res = verify_zxraw(fdir / "sample.zxraw", expected_sha256=raw_sha, expected_raw_bytes=raw_bytes, decode_pixels=True)
     require(raw_res.get("parity_verified") is True, "ZXRAW SHA-256 parity not verified")
     print(f"  PASS {raw_res}")
 
-    print("=== [3/3] SPEC-ZXV3D-Z3.md Verification (Header + 3-Tier CRC-32 + Full Independent Decode + SHA-256) ===")
+    print("=== [3/4] SPEC-ZXV3D-Z3.md Verification (Header + 3-Tier CRC-32 + Full Independent Decode + SHA-256) ===")
     for name in ("sample.zxv3d", "sample_b48root.zxv3d"):
         exp_sha, exp_bytes = manifest[name]
         z3_res = verify_z3(fdir / name, expected_sha256=exp_sha, expected_raw_bytes=exp_bytes)
         require(z3_res.get("parity_verified") is True, f"ZXV3D {name} SHA-256 parity not verified")
         print(f"  PASS {z3_res}")
+    verify_signed_z3()
+    verify_z3_limits()
+
+    print("=== [4/4] SPEC-ZXI-ZXIL.md (Two-layer copies, metadata and tile CRCs) ===")
+    verify_zxil_v22()
 
     print("ALL SPEC BIT-LEVEL & FULL PIXEL SHA-256 CHECKS PASSED.")
     return 0

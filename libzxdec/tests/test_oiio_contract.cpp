@@ -147,7 +147,7 @@ int main(int argc, char** argv) {
             }
         }
 
-        // 4. ZXRAW sensor u16 full-frame (partial crop must be rejected in libzxdec)
+        // 4. ZXRAW sensor u16 full frame and partial tile
         {
             oiio_contract::ZxImageInput in;
             oiio_contract::ImageSpec spec;
@@ -156,8 +156,10 @@ int main(int argc, char** argv) {
             std::vector<uint16_t> img(size_t(spec.width) * spec.height);
             CHECK(in.read_image(img.data(), img.size() * 2, 2), in.last_error());
             std::vector<uint16_t> tile(32u * 32u);
-            CHECK(!in.read_tile(16, 16, 32, 32, tile.data(), tile.size() * 2, 2),
-                  "ZXRAW partial tile crop must be rejected in libzxdec");
+            CHECK(in.read_tile(16, 16, 32, 32, tile.data(), tile.size() * 2, 2), in.last_error());
+            for (size_t y = 0; y < 32; ++y)
+                CHECK(!std::memcmp(tile.data() + y * 32, img.data() + (y + 16) * spec.width + 16, 64),
+                      "ZXRAW tile mismatch");
         }
 
         std::cout << "test_oiio_contract PASS (ZXI + ZXIL + ZXF + ZXRAW)\n";

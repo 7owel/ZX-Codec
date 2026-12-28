@@ -70,7 +70,7 @@ jobs:
         run: cmake -S libzxdec -B build-libzxdec -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
       - name: Build standalone libzxdec (ARM64)
         run: cmake --build build-libzxdec --parallel 4
-      - name: Run libzxdec 8/8 CTest on macOS ARM64 (incl. SHA-256 fixtures & scalar parity)
+      - name: Run libzxdec CTest on macOS ARM64 (incl. SHA-256 fixtures & scalar parity)
         run: ctest --test-dir build-libzxdec --output-on-failure --no-tests=error
       - name: Verify zxdec-bench --json on macOS ARM64
         shell: bash
@@ -92,6 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           cmake --install build-libzxdec --prefix /tmp/zxdec-inst
+          cmake -DPREFIX=/tmp/zxdec-inst -DBUNDLE_ZSTD=ON -DBUNDLE_LZ4=ON -DBUNDLE_SIMDE=ON -P libzxdec/cmake/check_install.cmake
           test -f /tmp/zxdec-inst/lib/libzxdec.a
           test -f /tmp/zxdec-inst/lib/libzxdec.dylib
           test -f /tmp/zxdec-inst/lib/cmake/libzxdec/libzxdecTargets.cmake
@@ -127,7 +128,7 @@ jobs:
           def strip_macho_prefix(name: str) -> str:
               return name[1:] if name.startswith("_") else name
 
-          # 1. Cross-check expected 44-symbol ABI set between exports/libzxdec.def and include/zxdec/zxdec.h
+          # 1. Cross-check expected 47-symbol ABI set between exports/libzxdec.def and include/zxdec/zxdec.h
           def_syms = {
               ln.strip()
               for ln in def_path.read_text(encoding="utf-8").splitlines()
@@ -135,7 +136,7 @@ jobs:
           }
           hdr_text = hdr_path.read_text(encoding="utf-8")
           hdr_syms = set(re.findall(r"\bZXDEC_API\b[^;()]*?\b(zxdec_[A-Za-z0-9_]+)\s*\(", hdr_text))
-          assert len(def_syms) == 44, f"Expected 44 symbols in .def, got {len(def_syms)}"
+          assert len(def_syms) == 47, f"Expected 47 symbols in .def, got {len(def_syms)}"
           assert def_syms == hdr_syms, f".def vs zxdec.h mismatch: only_def={sorted(def_syms - hdr_syms)} only_hdr={sorted(hdr_syms - def_syms)}"
 
           # 2. Static archive libzxdec.a: zero leaked third-party symbols across ALL defined external types + >=100 zxdec_priv_
@@ -147,14 +148,14 @@ jobs:
           print(f"macOS static libzxdec.a: 0 third-party leaks, {len(priv_syms)} prefixed internal symbols")
           assert len(priv_syms) >= 100, f"Unexpectedly low zxdec_priv_ count: {len(priv_syms)}"
 
-          # 3. Shared dylib libzxdec.dylib: exact 44-symbol set match across ALL defined external types
+          # 3. Shared dylib libzxdec.dylib: exact 47-symbol set match across ALL defined external types
           dylib_entries = parse_defined_external(nm_dylib_path)
           bad_prefix = sorted({f"{t}:{n}" for t, n in dylib_entries if not n.startswith("_")})
           assert not bad_prefix, f"FAIL: non-Mach-O-prefixed dylib exports: {bad_prefix}"
           actual_dylib = {n[1:] for _, n in dylib_entries}
           missing = sorted(def_syms - actual_dylib)
           extra = sorted(actual_dylib - def_syms)
-          print(f"Shared libzxdec.dylib defined external symbols: {len(actual_dylib)} (expected exact 44)")
+          print(f"Shared libzxdec.dylib defined external symbols: {len(actual_dylib)} (expected exact 47)")
           assert not missing and not extra, f"FAIL: dylib export set mismatch: missing={missing} extra={extra}"
           PY
       - name: Verify external C11/C++20 find_package, pkg-config, and Homebrew libzstd+liblz4 co-linking

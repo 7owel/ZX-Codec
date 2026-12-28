@@ -444,7 +444,7 @@ void verify_zxil_mode45_and_whitelist_guards(const std::filesystem::path& fixtur
         }
 
         // D3. ZXF2 zero-order floating-point coding (kind=4 pred=0, kind=7 pred=0) MUST fail with UNSUPPORTED
-        for (const auto& [k_val, f_val] : std::array<std::pair<uint8_t, uint8_t>, 2>{{{4u, 0u}, {7u, 0u}}}) {
+        for (const auto& [k_val, f_val] : std::array<std::pair<uint8_t, uint8_t>, 2>{{{uint8_t{4}, uint8_t{0}}, {uint8_t{7}, uint8_t{0}}}}) {
             auto bad_pred = zxf_bytes;
             bad_pred[size_t(stripe0_off) + 4u] = k_val;
             bad_pred[size_t(stripe0_off) + 5u] = f_val;
@@ -900,7 +900,7 @@ int main(int argc, char** argv) {
             CHECK(tc.start_frame == 100 && tc.rate_num == 24, "ZXV1 timecode mismatch");
         }
 
-        // 5. ZXRAW (full-frame NULL & exact full-rect supported; any partial sub-rectangle rejected)
+        // 5. ZXRAW (full frame and raw sensor crops)
         {
             std::vector<uint8_t> full;
             verify_file_modes_and_hashes(dir / "sample.zxraw", ZXDEC_FORMAT_ZXRAW, manifest.at("sample.zxraw"), full);
@@ -916,7 +916,7 @@ int main(int argc, char** argv) {
             CHECK(std::memcmp(full_via_rect.data(), full.data(), full.size()) == 0,
                   "ZXRAW full-frame rect decode mismatch");
 
-            // Any partial sub-rectangle crop MUST return ZXDEC_ERR_UNSUPPORTED
+            // Every sub-rectangle must match full sensor samples.
             const std::array<zxdec_rect, 4> partial_rects{{
                 {16u, 16u, 48u, 32u},
                 {0u, 0u, ri.width - 1u, ri.height},
@@ -926,8 +926,11 @@ int main(int argc, char** argv) {
             std::vector<uint16_t> crop(size_t(ri.width) * ri.height);
             for (const auto& pr : partial_rects) {
                 const auto st_crop = zxdec_raw_read_u16(r.get(), &pr, crop.data(), size_t(pr.width) * pr.height, 2);
-                CHECK(st_crop == ZXDEC_ERR_UNSUPPORTED,
-                      "ZXRAW partial sub-rectangle crop must return ZXDEC_ERR_UNSUPPORTED");
+                CHECK(st_crop == ZXDEC_OK, "ZXRAW crop failed");
+                for (uint32_t y = 0; y < pr.height; ++y)
+                    CHECK(!std::memcmp(crop.data() + size_t(y) * pr.width,
+                                       full.data() + (size_t(y + pr.y) * ri.width + pr.x) * 2,
+                                       pr.width * 2), "ZXRAW crop mismatch");
             }
         }
 

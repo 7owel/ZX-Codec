@@ -113,7 +113,9 @@ inline Words local_read(const Shape&s,View input,bool split=false,bool adaptive=
     need(s.bayer,"local green prediction requires Bayer");Words a(sample_count(s.w,s.h,s.ch));Local l(s,a,split);Cursor c{input};auto n=c.i();
     auto count=l.cells*4;auto data=expand(c.take(n),count*FEATURES*2+(adaptive?2+count*2:0));Cursor t{data};
     if(adaptive){l.noise=t.h();need(l.noise<=63,"invalid noise floor");l.gains.resize(count);for(auto &g:l.gains){g=t.h();need(g<=1024,"invalid green gain");}}std::vector<Coeff> co(l.cells*4);
-    for(auto &v:co)for(auto &z:v)z=int16_t(t.h());RansReader r(c.v.subspan(c.pos));local_pixels(l,co,r);r.end();return a;
+    for(auto &v:co)for(auto &z:v)z=int16_t(t.h());
+    RansReader r(c.v.subspan(c.pos));local_pixels(l,co,r);r.end();
+    return a;
 }
 }
 

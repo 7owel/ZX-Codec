@@ -13,6 +13,7 @@
 #include <bit>
 #include <climits>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <mutex>
@@ -197,12 +198,13 @@ uint64_t mixed_stripe_limit(const Spec& spec, int rows) noexcept {
     return limit;
 }
 
-template <class Fn>
+template <class State, class Fn>
 void parallel_jobs(size_t tasks, uint32_t workers, const Fn& fn) {
     require(workers >= 1u && workers <= 256u, "ZXF worker count must be 1..256");
     const size_t n = std::min<size_t>(workers, tasks);
     if (n <= 1) {
-        for (size_t i = 0; i < tasks; ++i) fn(i);
+        State state;
+        for (size_t i = 0; i < tasks; ++i) fn(i, state);
         return;
     }
     std::atomic<size_t> next{0};
@@ -211,10 +213,11 @@ void parallel_jobs(size_t tasks, uint32_t workers, const Fn& fn) {
     std::exception_ptr err;
     auto work = [&] {
         try {
+            State state;
             while (!failed.load(std::memory_order_relaxed)) {
                 const size_t i = next.fetch_add(1, std::memory_order_relaxed);
                 if (i >= tasks) break;
-                fn(i);
+                fn(i, state);
             }
         } catch (...) {
             failed.store(true, std::memory_order_relaxed);
@@ -627,15 +630,53 @@ struct HdrReader::Impl {
         require(expected == total_size, "ZXF2 file length mismatch");
     }
 
-    void decode_v2_stripe(int band, std::span<uint8_t* const> output,
-                          int x, int top, int w, int h) const {
-        const int rows = std::min(kStripeRows, spec.h - band * kStripeRows);
+    // A single worker owns these buffers until its batch returns. Retain only
+    // one stripe's packets, one root and one dependent (never a full ROI).
+    struct Target {
+        uint8_t* dst;
+        uint32_t x, top, width, height;
+        size_t next;
+    };
+    struct Selection {
+        size_t head = SIZE_MAX, child = SIZE_MAX, sibling = SIZE_MAX;
+    };
+    struct Workspace {
+        Entropy entropy;
+        Bytes scratch, root_plane, crop_plane;
+        std::vector<Entry> packets;
+        std::vector<Selection> channels;
+        std::vector<Target> targets;
+    };
+
+    void decode_v2_stripe(int band, std::span<const PlaneJob* const> jobs, Workspace& ws) const {
+        const uint32_t base = uint32_t(band) * kStripeRows;
+        const int rows = std::min(kStripeRows, spec.h - int(base));
         const size_t samples = size_t(spec.w) * rows;
-        const bool direct = (x == 0 && top == 0 && w == spec.w && h == rows);
+        auto& channels = ws.channels;
+        channels.assign(spec.names.size(), Selection{});
+        ws.targets.clear();
+        for (const auto* j : jobs) {
+            const auto lo = std::max(base, j->y);
+            const auto hi = std::min(base + uint32_t(rows), j->y + j->h);
+            for (size_t i = 0; i < j->channels.size(); ++i) {
+                const auto c = j->channels[i];
+                auto& list = channels[c];
+                const auto anchor = spec.anchor(c);
+                if (list.head == SIZE_MAX && anchor != kNoAnchor) {
+                    list.sibling = channels[anchor].child;
+                    channels[anchor].child = c;
+                }
+                auto* dst = j->planes[i] + size_t(lo - j->y) * j->w * spec.unit(c);
+                ws.targets.push_back({dst, j->x, lo - base, j->w, hi - lo, list.head});
+                list.head = ws.targets.size() - 1;
+            }
+        }
+
         const auto entry = stripes[band];
         uint64_t pos = entry.pos, end = pos + entry.size;
-        std::vector<Entry> packets(output.size());
-        for (size_t c = 0; c < output.size(); ++c) {
+        auto& packets = ws.packets;
+        packets.resize(channels.size());
+        for (size_t c = 0; c < packets.size(); ++c) {
             std::array<uint8_t, 4> hdr_bytes{};
             require(hdr_bytes.size() <= end - pos, "Truncated ZXF2 channel packet");
             fetch(pos, hdr_bytes);
@@ -648,59 +689,54 @@ struct HdrReader::Impl {
         }
         require(pos == end, "Unexpected bytes in ZXF2 stripe");
 
-        std::vector<std::vector<size_t>> dependents(spec.anchors.size());
-        for (size_t c = 0; c < dependents.size(); ++c) {
-            const auto a = spec.anchor(c);
-            if (output[c] && a != kNoAnchor) dependents[a].push_back(c);
-        }
-
-        Bytes scratch, root_plane, crop_plane;
-        Entropy entropy;
-        auto decode_one = [&](size_t c, uint8_t* plane, const uint8_t* root) {
+        auto decode_one = [&](size_t c, Bytes& storage, const uint8_t* root) {
+            // A tight full-stripe destination can double as the shared plane.
+            uint8_t* plane = nullptr;
+            const size_t head = channels[c].head;
+            for (auto i = head; i != SIZE_MAX; i = ws.targets[i].next) {
+                const auto& t = ws.targets[i];
+                if (t.width == uint32_t(spec.w) && t.height == uint32_t(rows)) {
+                    plane = t.dst;
+                    break;
+                }
+            }
+            if (!plane) {
+                storage.resize(samples * spec.unit(c));
+                plane = storage.data();
+            }
+            auto& entropy = ws.entropy;
             const auto [at, length] = packets[c];
-            View packed = slice_or_read(at, length, scratch);
+            View packed = slice_or_read(at, length, ws.scratch);
             Cursor pkt{packed};
             const auto anchor = spec.anchor(c);
             const auto unit = spec.unit(c);
             if (unit == 2) unpack_channel<uint16_t>(entropy, pkt, plane, spec.w, rows, spec.type(c), anchor, root);
             else unpack_channel<uint32_t>(entropy, pkt, plane, spec.w, rows, spec.type(c), anchor, root);
             pkt.end();
-            if (!direct && output[c]) {
-                for (int row = 0; row < h; ++row) {
-                    std::memcpy(output[c] + size_t(row) * w * unit,
-                                plane + (size_t(top + row) * spec.w + x) * unit,
-                                size_t(w) * unit);
-                }
+            for (auto i = head; i != SIZE_MAX; i = ws.targets[i].next) {
+                const auto& t = ws.targets[i];
+                if (t.dst == plane) continue;
+                for (uint32_t row = 0; row < t.height; ++row)
+                    std::memcpy(t.dst + size_t(row) * t.width * unit,
+                                plane + (size_t(t.top + row) * spec.w + t.x) * unit,
+                                size_t(t.width) * unit);
             }
+            return plane;
         };
 
-        for (size_t c = 0; c < output.size(); ++c) {
+        for (size_t c = 0; c < channels.size(); ++c) {
             if (spec.anchor(c) != kNoAnchor) continue;
-            const auto children = dependents.empty() ? std::span<const size_t>{}
-                                                     : std::span<const size_t>(dependents[c]);
-            if (!output[c] && children.empty()) continue;
-            auto* root = output[c];
-            if (!direct || !root) {
-                auto& storage = children.empty() ? crop_plane : root_plane;
-                storage.resize(samples * spec.unit(c));
-                root = storage.data();
-            }
-            decode_one(c, root, nullptr);
-            for (const auto child : children) {
-                auto* target = output[child];
-                if (!direct) {
-                    crop_plane.resize(samples * spec.unit(child));
-                    target = crop_plane.data();
-                }
-                decode_one(child, target, root);
-            }
+            const auto child = channels[c].child;
+            if (channels[c].head == SIZE_MAX && child == SIZE_MAX) continue;
+            const auto* root = decode_one(c, ws.root_plane, nullptr);
+            for (auto i = child; i != SIZE_MAX; i = channels[i].sibling)
+                decode_one(i, ws.crop_plane, root);
         }
     }
 
-    void read_plane_pointers(std::span<const uint32_t> indices,
-                             uint32_t x, uint32_t y, uint32_t w, uint32_t h,
-                             uint8_t* const* planes, const size_t* plane_bytes,
-                             uint32_t workers) const {
+    void validate_job(const PlaneJob& j) const {
+        const auto& indices = j.channels;
+        const auto x = j.x, y = j.y, w = j.w, h = j.h;
         zxdec_internal::require(w > 0 && h > 0 && x < uint32_t(spec.w) && y < uint32_t(spec.h) &&
                                 w <= uint32_t(spec.w) - x && h <= uint32_t(spec.h) - y,
                                 ZXDEC_ERR_INVALID_ARGUMENT, "ROI outside ZXF data window");
@@ -716,25 +752,20 @@ struct HdrReader::Impl {
                                     "Duplicate ZXF channel index");
             seen[c] = true;
             const size_t need_bytes = zxdec_internal::mul_checked(pixels, spec.unit(c), "ZXF output size overflow");
-            zxdec_internal::require(planes[i] != nullptr, ZXDEC_ERR_INVALID_ARGUMENT,
+            zxdec_internal::require(j.planes[i] != nullptr, ZXDEC_ERR_INVALID_ARGUMENT,
                                     "Missing ZXF plane buffer");
-            zxdec_internal::require(plane_bytes[i] >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
+            zxdec_internal::require(j.plane_bytes[i] >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
                                     "ZXF output plane buffer too small");
         }
-        const int first = int(y) / kStripeRows;
-        const int last = int(y + h - 1) / kStripeRows;
-        parallel_jobs(size_t(last - first + 1), workers, [&](size_t job) {
-            const int band = first + int(job);
-            const int base = band * kStripeRows;
-            const int rows = std::min(kStripeRows, spec.h - base);
-            const int lo = std::max(int(y), base);
-            const int hi = std::min(int(y + h), base + rows);
-            std::vector<uint8_t*> output(spec.names.size(), nullptr);
-            for (size_t i = 0; i < indices.size(); ++i) {
-                const uint32_t c = indices[i];
-                output[c] = planes[i] + size_t(lo - int(y)) * w * spec.unit(c);
-            }
-            decode_v2_stripe(band, output, int(x), lo - base, int(w), hi - lo);
+    }
+
+    void read_single(const PlaneJob& j, uint32_t workers) const {
+        validate_job(j);
+        const int first = int(j.y) / kStripeRows;
+        const int last = int(j.y + j.h - 1) / kStripeRows;
+        const PlaneJob* one = &j;
+        parallel_jobs<Workspace>(size_t(last - first + 1), workers, [&](size_t job, Workspace& ws) {
+            decode_v2_stripe(first + int(job), {&one, 1}, ws);
         });
     }
 };
@@ -796,7 +827,7 @@ void HdrReader::read_channels(std::span<const uint32_t> indices,
         sizes[i] = bytes;
         offset += bytes;
     }
-    impl_->read_plane_pointers(indices, x, y, w, h, ptrs.data(), sizes.data(), workers);
+    impl_->read_single({this, indices, x, y, w, h, ptrs.data(), sizes.data()}, workers);
 }
 
 void HdrReader::read_planes_batch(std::span<const PlaneJob> jobs, uint32_t workers) {
@@ -806,13 +837,66 @@ void HdrReader::read_planes_batch(std::span<const PlaneJob> jobs, uint32_t worke
     if (jobs.size() == 1) {
         const auto& j = jobs[0];
         zxdec_internal::require(j.reader != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "Missing ZXF reader in batch job");
-        j.reader->impl_->read_plane_pointers(j.channels, j.x, j.y, j.w, j.h, j.planes, j.plane_bytes, workers);
+        j.reader->impl_->read_single(j, workers);
         return;
     }
-    parallel_jobs(jobs.size(), workers, [&](size_t idx) {
-        const auto& j = jobs[idx];
+
+    // Group by identity, then partition the union of touched stripes into
+    // contiguous runs. Do not expand tall requests into one job per stripe.
+    std::map<const HdrReader*, std::vector<const PlaneJob*>> groups;
+    for (const auto& j : jobs) {
         zxdec_internal::require(j.reader != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "Missing ZXF reader in batch job");
-        j.reader->impl_->read_plane_pointers(j.channels, j.x, j.y, j.w, j.h, j.planes, j.plane_bytes, 1u);
+        j.reader->impl_->validate_job(j);
+        groups[j.reader].push_back(&j);
+    }
+    struct Run {
+        std::span<const PlaneJob* const> items;
+        uint32_t first;
+        size_t begin;
+    };
+    std::vector<Run> runs;
+    size_t tasks = 0;
+    for (auto& [reader, items] : groups) {
+        std::sort(items.begin(), items.end(), [](const auto* a, const auto* b) { return a->y < b->y; });
+        for (size_t i = 0; i < items.size();) {
+            const auto first = items[i]->y / kStripeRows;
+            auto last = first;
+            const auto start = i;
+            do {
+                const auto& j = *items[i++];
+                last = std::max(last, (j.y + j.h - 1) / kStripeRows);
+            } while (i < items.size() && items[i]->y / kStripeRows <= last);
+            runs.push_back({{items.data() + start, i - start}, first, tasks});
+            const size_t count = last - first + 1;
+            require(count <= SIZE_MAX - tasks, "ZXF batch stripe count overflow");
+            tasks += count;
+        }
+    }
+
+    // Task indices increase monotonically within each worker. Sweep just the
+    // overlapping jobs, including when this worker skips intervening stripes.
+    struct Worker {
+        Impl::Workspace ws;
+        const Run* run = nullptr;
+        size_t next = 0;
+        std::vector<const PlaneJob*> active;
+    };
+    parallel_jobs<Worker>(tasks, workers, [&](size_t idx, Worker& worker) {
+        const auto& run = *std::prev(std::upper_bound(runs.begin(), runs.end(), idx,
+            [](size_t index, const Run& r) { return index < r.begin; }));
+        const auto band = run.first + uint32_t(idx - run.begin);
+        const auto base = band * kStripeRows;
+        if (worker.run != &run) {
+            worker.run = &run;
+            worker.next = 0;
+            worker.active.clear();
+        }
+        std::erase_if(worker.active, [base](const auto* j) { return j->y + j->h <= base; });
+        while (worker.next < run.items.size() && run.items[worker.next]->y < base + kStripeRows) {
+            const auto* j = run.items[worker.next++];
+            if (j->y + j->h > base) worker.active.push_back(j);
+        }
+        run.items.front()->reader->impl_->decode_v2_stripe(int(band), worker.active, worker.ws);
     });
 }
 

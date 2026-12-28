@@ -187,7 +187,7 @@ void decode(const Neighborhood& positions, int height, int16_t* output,
     std::vector<std::array<uint8_t, kTotal>> index(kModels);
 #endif
     {
-    w271::tight::profile::Scope timer(w271::tight::profile::decode_tables);
+    [[maybe_unused]] w271::tight::profile::Scope timer(w271::tight::profile::decode_tables);
     for (int i = 0; i < kModels; ++i) {
         const unsigned used = read(cursor, end, 1);
         unsigned start = 0;
@@ -226,7 +226,7 @@ void decode(const Neighborhood& positions, int height, int16_t* output,
     if (state < kLower)
         throw 6;
     ErrorContext errors(positions.width);
-    w271::tight::profile::Scope timer(w271::tight::profile::samples);
+    [[maybe_unused]] w271::tight::profile::Scope timer(w271::tight::profile::samples);
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < positions.width; ++x) {
             int model, regime;

@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a reproducible issue with a decoder, tool, integration or document.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security concern, please follow [SECURITY.md](https://github.com/7owel/ZX-Codec/blob/main/SECURITY.md). Public reports must omit private media, paths and credentials.
+  - type: input
+    id: component
+    attributes:
+      label: Component and version
+      placeholder: "libzxdec, exact version or commit, source build or package name"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the OS, architecture, compiler or host version and relevant build options.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a bundled sample or a small redistributable example. Include the format, sample type, read method and thread count where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the status code, a redacted diagnostic or a comparison of output hashes where available.
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Last working version or comparison
+      description: If known, include another build, platform or input that behaves differently.

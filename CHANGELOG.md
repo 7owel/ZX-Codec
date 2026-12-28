@@ -1,9 +1,17 @@
 # ZX-Codec Change History · 版本记录
 
-## Unreleased (Security Hardening)
+## v2.2.0
 
-- **Security (`CVE-2026-124851`, `libzxdec` vendored Zstandard `1.5.7 -> 1.6.0`)**: Upgrades vendored decompressor-only Zstandard in `libzxdec/third_party/zstd/` from `v1.5.7` to official `v1.6.0` (incorporating upstream `ZSTD_zeroLiteralsBufferPadding` to prevent residual `litExtraBuffer` disclosure on reused `ZSTD_DCtx` streaming calls), extends `zxdec_zstd_prefix.h` to isolate the two new `v1.6.0` symbols (`ZSTD_createDDict_advanced_internal`, `ZSTD_isDeterministicBuild`) keeping Linux `nm = 0` and Windows `dumpbin = 0` static symbol leaks, and adds dedicated `ZSTD_DCtx` streaming reuse regression tests (`libzxdec_zstd_dctx_reuse` and `ZXF2`/`ZXV1` recovery cases in `test_libzxdec_all6`).
-- **中文安全加固**：将 `libzxdec` 内置纯解码 `Zstandard` 从 `1.5.7` 升级至官方 `1.6.0`，修复复用 `ZSTD_DCtx` 流式解压场景下的 `CVE-2026-124851`（引入上游 `ZSTD_zeroLiteralsBufferPadding` 清零逻辑），同步补齐 `v1.6.0` 新增 2 项符号私有前缀保持 Linux `nm = 0` 与 Windows `dumpbin = 0` 零静态符号泄漏，并新增 `ZSTD_DCtx` 复用流式解压专项回归测试（`libzxdec_zstd_dctx_reuse` 与 `test_libzxdec_all6` `ZXF2`/`ZXV1` 恢复用例）。
+- **GitHub Release**: [v2.2.0 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.2.0) · [v2.2.0 PyPI](https://pypi.org/project/zx-codec/2.2.0/)
+- **Volume reads.** The Apache-2.0 decoder reads signed 16-bit B48 volumes (wire tag `0x101`) using the same 16-thread brick workers as unsigned volumes. ABI 1 keeps all 44 original C functions and adds `zxdec_volume_read_rois_typed`, `zxdec_volume_read_slice_typed` and `zxdec_volume_read_full_typed`. Use the reported sample type. The original unsigned calls reject signed volumes without writing to the destination. This change covers decoding only.
+- **Selective access.** Stream native ZXV1 through large-file callbacks, reuse ZXF anchors across batch reads, skip unrelated ZXRAW strips and decode overlapping volume regions once per brick. ZXI and ZXIL choose workers by the input blocks that cover each request, resolving the earlier 47MP 16-bit ZXI single-thread slowdown.
+- **Builds and terms.** The C11 test covers all 47 calls. The release export checks compare names, and builds can use external Zstd, LZ4 and SIMDe. See [COMMERCIAL.md](COMMERCIAL.md) for the four licensing cases and `EULA-2026.12-v7` freeware terms. Existing releases retain their original agreements.
+- **体数据读取。** Apache-2.0 解码器为有符号 16 位 B48 体数据（`0x101`）复用原有 16 线程并行解码。ABI 1 保留原 44 个 C 接口，新增批量区域、切片和全卷三个带类型的读取接口。旧无符号接口遇到有符号数据会拒绝读取并保持输出不变。本次只增加读取能力。
+- **按需读取。** 原生 ZXV1 支持大文件回调，ZXF 批量读取可复用锚点，ZXRAW 跳过无关条带，重叠体区域按砖块去重。ZXI 和 ZXIL 按实际覆盖的输入块调度线程，同时消除早期 47MP 16 位 ZXI 单线程偏慢问题。
+- **构建与许可。** C11 测试覆盖 47 个接口，发布配置逐名核对导出，构建支持外置 Zstd、LZ4 和 SIMDe。四类许可及 `EULA-2026.12-v7` 免费软件条款见 [COMMERCIAL.md](COMMERCIAL.md)。旧版协议保持不变。
+
+- **Security (`CVE-2026-124851`, `libzxdec` vendored Zstandard `1.5.7 -> 1.6.0`)**: Upgrades vendored decompressor-only Zstandard in `libzxdec/third_party/zstd/` from `v1.5.7` to official `v1.6.0` (incorporating upstream `ZSTD_zeroLiteralsBufferPadding` to prevent residual `litExtraBuffer` disclosure on reused `ZSTD_DCtx` streaming calls), extends `zxdec_zstd_prefix.h` to isolate the two new `v1.6.0` symbols (`ZSTD_createDDict_advanced_internal`, `ZSTD_isDeterministicBuild`) keeping unprefixed Zstandard symbols out of the Linux and Windows static libraries, and adds dedicated `ZSTD_DCtx` streaming reuse regression tests (`libzxdec_zstd_dctx_reuse` and `ZXF2`/`ZXV1` recovery cases in `test_libzxdec_all6`).
+- **中文安全加固**：将 `libzxdec` 内置纯解码 `Zstandard` 从 `1.5.7` 升级至官方 `1.6.0`，修复复用 `ZSTD_DCtx` 流式解压场景下的 `CVE-2026-124851`（引入上游 `ZSTD_zeroLiteralsBufferPadding` 清零逻辑），同步补齐 `v1.6.0` 新增 2 项符号私有前缀避免 Linux 和 Windows 静态库暴露未加前缀的 Zstandard 符号，并新增 `ZSTD_DCtx` 复用流式解压专项回归测试（`libzxdec_zstd_dctx_reuse` 与 `test_libzxdec_all6` `ZXF2`/`ZXV1` 恢复用例）。
 
 ## v2.1.1
 

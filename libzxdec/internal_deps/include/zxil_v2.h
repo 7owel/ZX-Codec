@@ -18,6 +18,10 @@ extern "C" {
 #endif
 
 #define ZXIL_PREVIEW UINT32_MAX
+enum zxil_result {
+    ZXIL_SUCCESS = 0, ZXIL_INVALID_DATA = 1, ZXIL_UNSUPPORTED_MODE = 2,
+    ZXIL_READ_ERROR = 3, ZXIL_OUT_OF_MEMORY = 4
+};
 enum zxil_sample { ZXIL_U8 = 1, ZXIL_U16 = 2, ZXIL_F16 = 3 };
 enum zxil_blend { ZXIL_NORMAL = 0, ZXIL_MULTIPLY = 1, ZXIL_SCREEN = 2, ZXIL_OVERLAY = 3 };
 

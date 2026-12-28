@@ -21,13 +21,26 @@ struct ThreadProfile {
     size_t kernel_bytes{};
 };
 inline zx_host::ThreadSlot<ThreadProfile> profiles;
-inline ThreadProfile& state() noexcept { return profiles.get(); }
+inline Profile* current() noexcept {
+    auto* state = profiles.peek();
+    return state ? state->current : nullptr;
+}
 inline uint64_t now() { return std::chrono::duration_cast<std::chrono::nanoseconds>(
     std::chrono::steady_clock::now().time_since_epoch()).count(); }
+struct WorkerScope {
+    ThreadProfile* state;
+    Profile* previous;
+    WorkerScope(bool enabled, Profile& target) noexcept
+        : state(enabled ? profiles.try_get() : nullptr), previous(state ? state->current : nullptr) {
+        if (state) state->current = &target;
+    }
+    ~WorkerScope() { if (state) state->current = previous; }
+};
 struct Timer {
-    uint64_t t=state().current ? now() : 0;
+    Profile* profile = current();
+    uint64_t t = profile ? now() : 0;
     void next(Stage stage){
-        if(t){auto end=now();state().current->n[stage]+=end-t;t=end;}
+        if(t){auto end=now();profile->n[stage]+=end-t;t=end;}
     }
 };
 }

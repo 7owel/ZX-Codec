@@ -44,6 +44,9 @@ ZXDEC_1.0 {
         zxdec_volume_read_rois;
         zxdec_volume_read_slice;
         zxdec_volume_read_full;
+        zxdec_volume_read_rois_typed;
+        zxdec_volume_read_slice_typed;
+        zxdec_volume_read_full_typed;
     local:
         *;
 };

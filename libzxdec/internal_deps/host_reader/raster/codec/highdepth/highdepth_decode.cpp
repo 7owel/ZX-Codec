@@ -16,8 +16,8 @@ constexpr uint32_t scale_bits = 12;
 constexpr uint32_t scale = 1u << scale_bits;
 constexpr uint32_t state_floor = 1u << 23;
 constexpr size_t state_count = 4;
-constexpr size_t state_bytes = state_count * sizeof(uint32_t);
-constexpr size_t alphabet = 256;
+[[maybe_unused]] constexpr size_t state_bytes = state_count * sizeof(uint32_t);
+[[maybe_unused]] constexpr size_t alphabet = 256;
 
 struct Geometry {
     size_t pixels;

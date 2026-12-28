@@ -8,9 +8,11 @@ This document defines the `ZXI27S` striped lossless raster and `ZXIL` layered do
 
 Byte offsets start at zero. All multi-byte fields are little-endian. Signed fields use two's complement. In formulas `>>` is arithmetic on signed values, `[condition]` is 0 or 1, `ceilDiv(a,b)=(a+b−1)//b`, and `bw(0)=0`, `bw(n)=1+floor(log2(n))` for n>0. Let `M=2^D−1`, `modD(a)=a & M`. Use `unfold(z)=(z>>1) XOR −(z&1)`. Folding a D-bit modular difference means interpreting it as signed D-bit first, then using `2*d` for d≥0 or `−2*d−1` otherwise.
 
-Samples are interleaved R,G,B[,A] in row-major order, with each 16-bit word stored low byte first. The fourth sample is never discarded, even under zero alpha. Rows restart prediction at a stripe/tile boundary where specified. Explicit ranges must fit within their enclosing records and consume them exactly. Arithmetic on offsets and allocation sizes MUST be checked before taking a range. These formats have no container CRC. Where Zstandard is specified, payload is a single dictionary-free frame per RFC 8878.
+Samples are Gray or interleaved R,G,B[,A] in row-major order, with each 16-bit word stored low byte first. The fourth sample is never discarded, even under zero alpha. Rows restart prediction at a stripe/tile boundary where specified. Explicit ranges must fit within their enclosing records and consume them exactly. Arithmetic on offsets and allocation sizes MUST be checked before taking a range. ZXIL v2.2 optionally protects metadata and individual tile packets with CRC-32 (§6.1). Where Zstandard is specified, payload is a single dictionary-free frame per RFC 8878.
 
 ## 2. ZXI27S striped raster
+
+**Wire precision and library support.** The wire format reserves `D=10` for family 0. The [C99 reference](../../reference/zxi_c99/) decodes the native [rgb10.zxi](../../reference/zxi_c99/vectors/valid/rgb10.zxi) example. In `libzxdec` 2.2.0 that header returns `ZXDEC_ERR_UNSUPPORTED`. The library accepts 8/16-bit RGB and RGBA and 16-bit Gray for `ZXI27S`, and 8-bit RGB for standalone `ZXTI`. For 10/12-bit samples use `D=16` storage. A Gray display window may declare 10 or 12 right-aligned significant bits with `valid_bits`. RGB and RGBA retain their stored values without a display window.
 
 | Offset | Type | Field |
 |---:|---|---|
@@ -18,24 +20,27 @@ Samples are interleaved R,G,B[,A] in row-major order, with each 16-bit word stor
 | 8, 12 | u32 each | Width, height, each 1–300,000 |
 | 16 | u32 | Nominal rows per stripe S, 1 to height |
 | 20 | u32 | ICC byte count I |
-| 24 | u8 | Channels C, 3 or 4 |
-| 25 | u8 | Sample precision D, 8, 10, or 16 |
-| 26 | u8 | 0 none, 1 associated, 2 straight. RGB requires 0 |
+| 24 | u8 | Channels C, 1 (Gray, D=16), 3 (RGB) or 4 (RGBA) |
+| 25 | u8 | Wire precision D, 8, 10 (C99 subset) or 16 |
+| 26 | u8 | 0 none, 1 associated, 2 straight. Gray and RGB require 0 |
 | 27 | u8 | Stripe family, below |
-| 28 | u32 | Required bits, zero |
+| 28 | u32 | Required bits, 0 or 1. Bit 0 adds a 24-byte display record (E=24, otherwise E=0) |
 | 32 | I bytes | Opaque ICC profile |
-| 32+I | N × u64 | Stripe byte lengths, N=ceilDiv(height,S) |
+| 32+I | E bytes | Optional display record |
+| 32+I+E | N × u64 | Stripe byte lengths, N=ceilDiv(height,S) |
 
-Stripe 0 starts at `32+I+8*N`. Each nonzero length places the next stripe immediately after it. Final stripe rows are `min(S,height−index*S)`. Last byte is EOF. Each decoded stripe is at most 2^30 bytes. D=10 in family 0 stores u16 little-endian samples with unused high bits cleared to zero.
+Stripe 0 starts at `32+I+E+8*N`. Each nonzero length places the next stripe immediately after it. Final stripe rows are `min(S,height−index*S)`. Last byte is EOF. Each decoded stripe is at most 2^30 bytes. D=10 in family 0 stores u16 little-endian samples with unused high bits cleared to zero.
 
 | D | Family | Stripe interpretation |
 |---:|---:|---|
 | 8 | 0 | High-depth grammar (§3) at D=8 |
 | 8 | 1 | TW2 (§5), RGB only |
 | 8 | 3 | `T` at first byte means TW2 (RGB only). Otherwise this byte is a method in §2.1 |
-| 10 | 0 | High-depth grammar (§3) |
+| 10 | 0 | High-depth grammar (§3), native D=10 in the C99 reference only |
 | 16 | 0 | High-depth grammar (§3) |
 | 16 | 2 | High-depth tag 0/1, or tag 2 with §2.2 residuals |
+
+Gray uses tag 0 (literal) or family 2 tag 2 (one residual component). The optional display record contains flags (bit 0 CICP, bit 1 Gray window), `valid_bits`, signedness and a zero byte, then four CICP bytes and two little-endian binary64 values (window width and center). Disabled fields are zero. Window metadata applies only to Gray16 and leaves stored samples unchanged.
 
 ### 2.1 Family 3 methods
 
@@ -51,11 +56,11 @@ For tag 2 let A=W*h, P=ceilDiv(A,8). Decompress to `24*P+[C=4]*A` bytes. First d
 
 ### 2.2 16-bit family 2, tag 2
 
-After the tag, decompress one Zstandard frame to `2*W*h*C` bytes. The channel order is G,R−G,B−G,A. For each quantity its A low bytes precede its A high bytes. Combine each low/high pair into folded z. Add `unfold(z)` to the previous row of the same quantity modulo 2^16, using zero at the top. After reconstructing quantities, add G to the two color differences modulo 2^16. No color offset is used in this method.
+After the tag, decompress one Zstandard frame to `2*W*h*C` bytes. Gray has one quantity. RGB and RGBA use G, R−G, B−G and optional alpha, in that order. Each quantity stores W*h low bytes followed by W*h high bytes. Combine each low/high pair into folded z. Add `unfold(z)` to the previous row of the same quantity modulo 2^16, using zero at the top. For RGB and RGBA, add G to the two reconstructed color differences modulo 2^16. No color offset is used in this method.
 
 ## 3. High-depth stripe grammar
 
-First byte 0 means literal interleaved RGB[A], using one byte at D=8, two at D=10/16. Literal length and sample range MUST match. First byte 1 contains separate predicted byte planes ordered by component G, R, B[,A], low then high within each when D>8. Read exactly K=W*h bytes of samples for each encoded byte plane using the following grammar.
+First byte 0 means literal Gray or interleaved RGB[A], using one byte at D=8, two at D=10/16. Literal length and sample range MUST match. For RGB[A], first byte 1 contains separate predicted byte planes ordered by component G, R, B[,A], low then high within each when D>8. Read exactly K=W*h bytes of samples for each encoded byte plane using the following grammar.
 
 | Byte plane field | Encoding |
 |---|---|
@@ -195,7 +200,7 @@ Current production writers (Photoshop `ZXI.8bi`, `zxi-tile`, `zx-codec`, and `Co
 | 0 | 4 bytes | ASCII `ZXIL` |
 | 4 | u32 | Version word: `2` (v2.0) or `0x00020002` (v2.2) |
 | 8 | u32 | Header byte length, `64` |
-| 12 | u32 | Feature flags: `0` for v2.0, `1` (predicted/dependent tiles) or `3` (+ full-canvas editing composite) for v2.2 |
+| 12 | u32 | `flags`. v2.0 accepts `0` or `8`. v2.2 requires `(flags & 1) != 0` (prediction and references enabled) and permits independent additions `2` (edit tree), `4` (checksums), `8` (display). All other bits MUST be zero |
 | 16, 20 | u32 each | Canvas width, height, 1–300,000 |
 | 24 | u32 | Editable layer count `L`, 1–65,535 |
 | 28 | u32 | Preview flag `P`, `0` or `1` (`1` required when `flags & 2`) |
@@ -206,12 +211,24 @@ Current production writers (Photoshop `ZXI.8bi`, `zxi-tile`, `zx-codec`, and `Co
 | 48 | u64 | Total tile record count `K` across all layers, optional preview, and mip levels |
 | 56 | u64 | Exact total file byte length (MUST equal EOF) |
 
-Immediately after byte `64` follow:
-1. `(L + P)` layer records of `64` bytes each: `x: i32`, `y: i32`, `w: u32`, `h: u32`, `channels: u32` (`3` or `4`), `sample_type: u32` (`1 = uint8`, `2 = uint16`, `3 = float16`), `opacity: u32` (`0–65535`), `blend: u32` (`0–3` baseline, extended Photoshop blend modes in optional `ZXE1` edit-tree metadata), `visible: u32` (`0` or `1`), `mip_levels: u32`, `name_offset: u32`, `name_length: u32`, `first_tile_index: u64`, `reserved: u64` (`0`).
-2. `N` bytes of UTF-8 name pool (optionally followed inside `N` by a `ZXE1` edit-tree payload and its trailing `u32 tree_size`) and `I` bytes of shared ICC profile.
-3. `K` tile directory entries of `16` bytes each: `offset: u64`, `length: u32`, `mode: u32`. Tile payloads are packed contiguously immediately after the directory and end exactly at EOF.
+**Pages and metadata.** At offset `64` read `L + P` packed 64-byte records. The first `L` describe the editable layers. When `P=1`, the last record describes the preview. Each record contains `i32 x, y`, then `u32 w, h, channels, sample_type, opacity, blend, visible, mip_levels, name_offset, name_length`, then `u64 first_tile_index, reserved`. The last field is zero. Width and height are positive and fit signed 32 bits. Opacity is `0..65535`, blend `0..3`, visibility `0` or `1`. Channels are `1` (Gray), `3` (RGB) or `4` (RGBA). Types `1` (U8) and `2` (U16) allow all three layouts. Type `3` (F16) requires RGBA. Gray stores one sample per pixel, with no implicit color or alpha bytes.
 
-Each layer (and the optional preview at index `L`) stores a mip pyramid starting at level `0` `(w, h)` and halving with `ceil(mw/2), ceil(mh/2)` until `max(mw, mh) <= 512`. Level tile grid dimensions are `ceil(mw/T) × ceil(mh/T)` in row-major order. Base v2.0 tile modes are `0, 1, 2, 8, 9, 10, 11, 16, 20, 21` (literal, Zstd, bitplane/predictor, and float16 byte-shuffled variants), while v2.2 adds integer predicted tile modes `32–36` and base-layer residual/copy composite tile modes `40–45` (valid only at preview level `0` matching canvas bounds).
+Next read `N` name/tree bytes and `I` ICC bytes (each at most 64 MiB). Name offsets are relative to the name pool. In v2.2 the nonempty name ranges exactly partition that pool. Only the preview name may be empty. With `flags & 2`, the tree and its size word are inside `N` but outside the name pool. A v2.2 preview starts at `(0,0)`, is visible, has opacity `65535` and blend `0`, and fits the canvas. The tree requires a full-canvas preview.
+
+**Display record (`flags & 8`).** Read 24 bytes immediately after ICC. The first four bytes are `u8 fields, valid_bits, is_signed, zero`. The nonzero `fields` mask permits only `1` (CICP) and `2` (window), separately or together. Bytes 4–7 hold CICP primaries, transfer, matrix and full-range flag (`0` or `1`). Offsets 8 and 16 hold window width and center as little-endian binary64. A window requires **every page** to be Gray U16. Valid bits are `0` (all 16), `10`, `12` or `16`, right-aligned. Sign is `0` or `1` (two’s complement). Width is in [1, 131072] and center in [−65536, 65536]. Disabled fields must be all-zero bytes, including the bit depth and sign when the window is absent. Display metadata does not change decoded samples.
+
+**Directory and integrity.** When `flags & 4`, read a little-endian `u32` CRC over all bytes from offset zero through the last metadata byte, including the header, records, all `N` bytes, ICC and any display record. Exclude the CRC itself and the directory. Both checksum types use CRC-32/IEEE (reflected polynomial `0xEDB88320`, initial and final XOR `0xFFFFFFFF`).
+
+The directory starts at `64 + 64*(L+P) + N + I + 24*[(flags & 8) != 0] + 4*[(flags & 4) != 0]`. For `L=2, P=0, N=4, I=0`, flags `1`, `5` and `13` give offsets `196`, `200` and `224` respectively. Read `K` entries of `u64 offset, u32 length, u32 mode`. Offsets are absolute. Payloads follow the directory. With checksums, packets must be contiguous in index order from the directory end to EOF. Each length includes a trailing little-endian `u32` CRC computed over `LE64(global zero-based tile index) || LE32(mode) || LE32(payload byte count) || payload`. The payload byte count excludes the CRC. Verify both the copy packet and its source. A checksum mismatch is corrupt data.
+
+**Levels and modes.** Level 0 is `(w,h)`. Each further level halves both dimensions, rounding up. A page may stop early and cannot continue past the first level with maximum dimension ≤512. Number tiles consecutively by page, level, then row-major within each `ceil(mw/T) × ceil(mh/T)` grid. Each `first_tile_index` equals the preceding total and the final total equals `K`.
+
+The public `libzxdec` whitelist is `0, 1, 2` (literal, constant pixel, Zstd), `8, 9`, `10, 11` (U16 color only) and `16` (RGB8, tile width and height ≤512). v2.2 also permits `32–36` (integer RGB/RGBA prediction) and `45` (exact copy). Historical modes such as `20–22` and `40–44` are outside this whitelist. Gray permits `0, 1, 2, 8, 9` and the v2.2 layer copy below.
+
+**Mode 45.** The payload is exactly one little-endian `u32` global source tile index, excluding any CRC. Both tiles are level 0. The source must be independently decodable in a public mode. Chained copies and self-references are invalid.
+
+- **Layer copy** applies to Gray U8/U16 or RGB8 editable layers. The source is a different editable layer with identical origin, dimensions, channel count and sample type. For local tile coordinates `(tx,ty)` the index must equal `source.first_tile_index + ty*ceil(w/T) + tx`. It need not point backward.
+- **Preview copy** applies to a full-canvas RGB or RGBA integer preview. Use the base layer at header offset 44. Translate the tile origin to base-local coordinates, which must be nonnegative and tile-aligned. The indexed tile must match that position, clipped dimensions and sample type. The base needs at least as many channels as the preview. Copy the leading channels of each pixel.
 
 ## 7. Small legal files and vectors
 

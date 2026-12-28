@@ -2,26 +2,41 @@
 
 High-speed, multi-core, runtime-SIMD C++20 pure decoder library with a stable C11 ABI (`zxdec/zxdec.h`) and header-only C++20 RAII wrapper (`zxdec/zxdec.hpp`) for the six public ZX formats:
 
-- **ZXI** (`ZXI27S` / `ZXTI`) — Still lossless RGB/RGBA/Gray 8-bit & 16-bit images, ICC, CICP/display window, ROI
+- **ZXI** — `ZXI27S` reads 8/16-bit RGB or RGBA and 16-bit Gray. Standalone `ZXTI` reads 8-bit RGB. Store 10/12-bit values in 16-bit channels. The Gray display window can declare `valid_bits` of 10 or 12. Native `D=10` (e.g. `rgb10.zxi`) returns `ZXDEC_ERR_UNSUPPORTED` here and is decoded by [the C99 reference](../reference/zxi_c99/). Supports ROI, ICC and applicable display metadata.
 - **ZXIL** (`ZXIL` v1, v2, v2.2) — Layered tiled images (public whitelist modes `0..2`, `8..11`, `16`, `32..36`, and `45` exact cross-page copy), mipmap pyramids, ICC, CICP/window, edit tree, ROI
-- **ZXF** (`ZXF2`, legacy `ZXF1` returns `ZXDEC_ERR_UNSUPPORTED`) — Multi-channel HDR/EXR-compatible `HALF` (FP16), `FLOAT` (FP32), and `UINT` (UINT32) images, channel selection, plane batching, ancillary EXR attributes
-- **ZXV1** (`ZXV1` / QuickTime MOV) — Lossless broadcast/VFX video frames & containers (stateless packet decode, container random access, multi-core batch decode, mastering timecode/reel, interleaved PCM)
-- **ZXRAW** (`ZXRW` v1/v2/v3) — Lossless camera sensor RAW (full-frame `u16` decode, DNG linearization table, and Half/Malvar RGB8 preview, while partial sub-rectangle crops and legacy modes `0/9/12` return `ZXDEC_ERR_UNSUPPORTED`)
-- **ZXV3D** (`ZXD3`, public profiles `B48`/`B64`/`B48solo`/`B48root`, `kind 1..4`) — Lossless 16-bit 3D CT volumetric decode (ROI batch, XY/XZ/YZ slices, full volume, CRC32 integrity verification)
+- **ZXF** (`ZXF2`, legacy `ZXF1` returns `ZXDEC_ERR_UNSUPPORTED`) — Multi-channel HDR/EXR-compatible `HALF` (FP16), `FLOAT` (FP32), and `UINT` (UINT32) images, channel selection, plane batching with shared-anchor reuse, ancillary EXR attributes
+- **ZXV1** (`ZXV1` / QuickTime MOV) — Lossless broadcast/VFX video frames & containers (stateless packet decode, container random access, multi-core batch decode, mastering timecode/reel, interleaved PCM). Native `ZXV1INT` callbacks can access clips larger than 2 GiB. The MOV callback path still buffers the container and has a 2 GiB limit.
+- **ZXRAW** (`ZXRW` v1/v2/v3) — Full-frame or rectangular sensor reads, optional DNG linearization table and Half/Malvar RGB8 preview. Full reads preflight all strip modes. Crops check and decode only intersecting strips, using original sensor coordinates before orientation or linearization.
+- **ZXV3D** (`.z3` / `.zxv3d`) — Single-file industrial and research volumes. Unsigned 16-bit B48, B64, B48solo and B48root, plus signed 16-bit B48. Overlapping ROIs share brick decoding. Memory and mapped-file reads dispatch the requested bricks in one parallel pass. Callback reads reuse workers across batches within a call and stage at most 8 MiB of brick data at a time.
 
 ## Design Guarantees
 
 - **Pure Decoder Only**: Zero encoder code or compression symbols (including zero `ZSTD_compress*` and zero `LZ4_compress*`).
-- **Compile-Time Public Whitelist**: Non-public layouts, legacy grouped modes (`ZXIL 20/21/22`, `ZXRAW 0/9/12`), `ZXRAW` partial sub-rectangle cropping, 16-bit low-precision float single-stream channels, and non-public `ZXV3D` layouts (`kind 0`, `5..7`) are physically excluded at compile time and return `ZXDEC_ERR_UNSUPPORTED`.
+- **Compile-Time Public Whitelist**: Non-public layouts, legacy grouped modes (`ZXIL 20/21/22`, `ZXRAW 0/9/12`), 16-bit low-precision float single-stream channels, and unsupported `ZXV3D` sample/layout combinations return `ZXDEC_ERR_UNSUPPORTED`.
+- **RAW capacity**. Supply at least `width * height * channels` tightly packed **elements** to `zxdec_raw_read_u16`. For padded rows, `zxdec_read_image` takes **bytes**. A zero stride selects `tight = width * channels * 2`. Otherwise supply a stride of at least `tight` and capacity of at least `(height - 1) * stride + tight`.
 - **Runtime SIMD Dispatch**: Supports AVX2, AVX-512, PCLMUL, and ARM64 NEON with automatic runtime detection and `ZX_FORCE_SIMD=scalar` fallback parity.
-- **Stable C11 ABI**: Locked via `exports/libzxdec.def` (Windows) and `exports/libzxdec.map` (POSIX) for direct OpenImageIO (`ImageInput`) and FFmpeg (`AVCodec`/`AVFormat`) integration.
-- **Zero PE TLS & Zero Network Imports**: Safe for dynamic plugin loading in DCC/VFX/broadcast hosts.
+- **Stable C11 ABI**. The 47 public functions are declared in [zxdec.h](include/zxdec/zxdec.h) and listed in the Windows [export table](exports/libzxdec.def) and Linux [version script](exports/libzxdec.map). The example adapters demonstrate the OpenImageIO and FFmpeg API contracts.
+- **Windows DLL**. The reader does not require a static PE TLS directory or network imports.
+
+## Reading signed and unsigned volumes in 2.2.0
+
+ABI 1 retains all 44 earlier C11 entry points, their signatures and the existing structure layouts. Three additional functions accept a sample type and a destination measured in bytes.
+
+| Function | Output order |
+| --- | --- |
+| `zxdec_volume_read_full_typed` | Z, Y, X with X fastest |
+| `zxdec_volume_read_slice_typed` | XY returns Y, X. XZ returns Z, X. YZ returns Z, Y. |
+| `zxdec_volume_read_rois_typed` | Contiguous Z, Y, X blocks in request order, including overlaps and duplicates |
+
+First call `zxdec_get_info`. Pass its `sample_type` unchanged, either `ZXDEC_SAMPLE_U16` (2) or `ZXDEC_SAMPLE_I16` (6). Both use two native-endian bytes per sample. Signed values are two’s complement without a display transform or offset. The file tag `0x101` selects signed B48. `zxdec_volume_info.kind` remains 1 for both B48 sample types.
+
+The original `uint16_t*` functions accept only unsigned volumes. A type mismatch returns `ZXDEC_ERR_UNSUPPORTED` before touching the destination. For a matching type, short capacity returns `ZXDEC_ERR_BUFFER_TOO_SMALL`. Bytes beyond the output region are unchanged on success. Discard the buffer after a decode failure. A caller using new functions needs 2.2.0 or later at runtime.
 
 ## Licensing & Ecosystem Compatibility
 
 - **Apache License 2.0**: `libzxdec` is licensed under the Apache License, Version 2.0 (see `LICENSE` and `NOTICE`).
-- **FFmpeg Integration (`--enable-version3` Required)**: The Apache License 2.0 is **incompatible** with FFmpeg's default `LGPL-2.1` and `GPL-2` configurations. Upstream FFmpeg builds that link `libzxdec` **must** enable `--enable-version3` (selecting `LGPL-3.0` or `GPL-3.0`).
-- **Adobe DNG Technology** (zero Adobe DNG SDK code, see [NOTICE](NOTICE)): This product includes DNG technology under license by Adobe.
+- **[FFmpeg integration](https://ffmpeg.org/doxygen/trunk/md_LICENSE.html) (`--enable-version3` Required)**: The Apache License 2.0 is **incompatible** with FFmpeg's default `LGPL-2.1` and `GPL-2` configurations. Upstream FFmpeg builds that link `libzxdec` **must** enable `--enable-version3` (selecting `LGPL-3.0` or `GPL-3.0`).
+- **Adobe DNG Technology** (zero Adobe DNG SDK code, see [NOTICE](NOTICE)): This product includes DNG technology under license by Adobe. The [Adobe patent license](https://helpx.adobe.com/camera-raw/digital-negative.html) applies to DNG-compliant reading or writing and excludes implementations of other formats, including `.zxraw` itself.
 
 ## Build (Standalone)
 
@@ -30,6 +45,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
+
+To use external compression libraries, configure with `-DZXDEC_USE_SYSTEM_ZSTD=ON -DZXDEC_USE_SYSTEM_LZ4=ON`. Without the bundled `third_party/` directory, install the development headers for Zstd, LZ4 and SIMDe. Set `ZXDEC_SIMDE_DIR` to the directory containing `simde/x86/avx2.h` if it is outside standard include paths. System builds use the versions supplied by the platform. The default build includes the 1.6.0 Zstd decompressor.
 
 ## CLI Benchmark & Verification Tool
 

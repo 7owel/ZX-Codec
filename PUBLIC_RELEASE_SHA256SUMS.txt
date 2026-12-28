@@ -1,7 +1,7 @@
-0eab8ceed2468c5957cc3e811cfcb3db07310d0a0bbc26c9dd665b88922f6b1d  ZX-Codec-Setup-2.1.1-win-x64.exe
-b0fd6f9e730accc9638883f0b5f486efbba7475b3e7ebe12c0012187628a0b7c  ZX-Codec-Exporter-2.1.1-win-x64.zip
-567699829bcad0d049adb858603f2f1688ff32a210908ba3370a201556c35373  ZX-Codec-Exporter-2.1.1-linux-x86_64.tar.gz
-af144ffba403761b6eeb72f666f88d55c2014c75db1ffcdf5812443dd588f07b  zx_codec-2.1.1-py3-none-win_amd64.whl
-ea31f04c85931cab446393ed5328ab6fafbe66c58fbaa039ef16e6930ebb6ac3  zx_codec-2.1.1-py3-none-manylinux_2_28_x86_64.whl
+09e13cb921b4f6dc46afa0b2ed70dccf6ca335f9012c214128c5c4571aba5ea9  ZX-Codec-Setup-2.2.0-win-x64.exe
+6f741d241d12c1ca50ba0704f9ca1f2e898a2b1e387e5a5095c76e38f430534e  ZX-Codec-Exporter-2.2.0-win-x64.zip
+e312cb7ee88e87f1b8c40914ed6cb3f318feaa7c9971e6583c240b7e9cf90447  ZX-Codec-Exporter-2.2.0-linux-x86_64.tar.gz
+67ff8cf937cdc98cf30cfb269f467548357a6e4205690b0307550fe4f208483f  zx_codec-2.2.0-py3-none-win_amd64.whl
+296bbeb4ad86c438b4a6c03e797a83ba90acebdbc76e33ef6d73a0179c4fba85  zx_codec-2.2.0-py3-none-manylinux_2_28_x86_64.whl
 ed0d83482a65666ca77123636653e84df1b09ff94989fb95b11870410221e520  ZX-Codec-4K-Pro-Samples.zip
 dd6cb1554694c098da600d4d8ecce10f194d858a5bf9dfc07d9504dc708166ad  ZX-Codec-Battery-CT-Full.z3

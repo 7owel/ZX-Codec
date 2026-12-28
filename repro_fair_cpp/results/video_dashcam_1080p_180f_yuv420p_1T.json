@@ -1,6 +1,6 @@
 {
   "benchmark": "symmetric_cpp_ffmpeg_libavcodec_vs_libzxdec_zxv1",
-  "libzxdec_version": "libzxdec 2.1.0 (C11 ABI 1)",
+  "libzxdec_version": "libzxdec 2.2.0 (C11 ABI 1)",
   "libzxdec_simd_caps_hex": "0x3f",
   "libavcodec_ident": "Lavc60.31.102",
   "threads": 1,
@@ -15,19 +15,24 @@
   "zxv1": {
     "file": "uk_road_dashcam_1080p_180f_yuv420p.zxv1",
     "file_bytes": 174088259,
+    "total_frames_in_file": 180,
+    "slice_mode": "full_file",
+    "file_ratio_comparable": true,
     "ratio": 3.2160,
-    "warm_p50_fps": 15.38,
-    "mem_prealloc_reuse": {"cold_ms": 11707.4308, "warm_p50_ms": 11704.0071, "warm_p99_ms": 11770.5806, "warm_min_ms": 11602.0662, "warm_max_ms": 11771.5220, "warm_p50_MiB_s": 45.62, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [11704.0071, 11667.8071, 11771.5220, 11602.0662, 11747.9890]}
+    "warm_p50_fps": 15.53,
+    "mem_prealloc_reuse": {"cold_ms": 11594.1846, "warm_p50_ms": 11591.0992, "warm_p99_ms": 11599.4884, "warm_min_ms": 11581.4000, "warm_max_ms": 11599.7612, "warm_p50_MiB_s": 46.06, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [11599.7612, 11592.9411, 11588.7416, 11591.0992, 11581.4000]}
   },
   "ffv1": {
     "file": "uk_road_dashcam_1080p_180f_yuv420p_ffv1_gop1.mkv",
     "file_bytes": 140274533,
+    "slice_mode": "full_file",
+    "file_ratio_comparable": true,
     "ratio": 3.9913,
-    "warm_p50_fps_tight_copy": 20.62,
-    "warm_p50_fps_raw_avframe": 20.70,
-    "mem_packet_reuse_tight_copy": {"cold_ms": 8739.4895, "warm_p50_ms": 8729.5503, "warm_p99_ms": 8767.4799, "warm_min_ms": 8679.9558, "warm_max_ms": 8767.6823, "warm_p50_MiB_s": 61.16, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [8699.2541, 8679.9558, 8762.6235, 8729.5503, 8767.6823]},
-    "mem_packet_reuse_raw_avframe": {"cold_ms": 8753.9241, "warm_p50_ms": 8694.5471, "warm_p99_ms": 8771.3177, "warm_min_ms": 8652.0566, "warm_max_ms": 8771.6966, "warm_p50_MiB_s": 61.41, "per_round_sha256_verified": false, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [8667.2807, 8652.0566, 8762.2237, 8694.5471, 8771.6966]},
-    "zxv1_speedup_tight_copy": 0.7459,
-    "zxv1_speedup_raw_avframe": 0.7429
+    "warm_p50_fps_tight_copy": 20.88,
+    "warm_p50_fps_raw_avframe": 20.95,
+    "mem_packet_reuse_tight_copy": {"cold_ms": 8678.1482, "warm_p50_ms": 8620.6208, "warm_p99_ms": 8651.5565, "warm_min_ms": 8612.7115, "warm_max_ms": 8651.9672, "warm_p50_MiB_s": 61.94, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [8651.9672, 8619.2579, 8641.7001, 8620.6208, 8612.7115]},
+    "mem_packet_reuse_raw_avframe": {"cold_ms": 8612.6064, "warm_p50_ms": 8593.8278, "warm_p99_ms": 8626.3423, "warm_min_ms": 8587.5857, "warm_max_ms": 8627.6696, "warm_p50_MiB_s": 62.13, "per_round_sha256_verified": false, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [8594.4868, 8593.4431, 8627.6696, 8593.8278, 8587.5857]},
+    "zxv1_speedup_tight_copy": 0.7437,
+    "zxv1_speedup_raw_avframe": 0.7414
   }
 }

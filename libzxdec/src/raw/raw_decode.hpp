@@ -22,7 +22,8 @@ public:
     virtual zxdec_raw_info info() const noexcept = 0;
     virtual const std::vector<uint16_t>& linearization_table() const noexcept = 0;
     virtual void linearize_u16(uint16_t* samples, size_t count) const = 0;
-    virtual void read_u16(const zxdec_rect* region, uint16_t* dst, size_t count, uint32_t threads) const = 0;
+    virtual void read_rows(const zxdec_rect* region, void* dst, size_t bytes,
+                           size_t row_stride, uint32_t threads) const = 0;
     virtual void read_preview_rgb8(uint32_t mode, uint8_t* dst, size_t dst_bytes, uint32_t threads) const = 0;
 };
 

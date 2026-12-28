@@ -29,8 +29,9 @@ struct zxv1_batch {
         const auto bytes = static_cast<size_t>(first.frame_bytes);
         check_raw(first, output);
         if (!stride) stride = bytes;
-        arg(stride >= bytes && (count == 1 || first.bits == 8 || stride % 2 == 0),
-            "invalid batch frame stride");
+        arg(stride >= bytes, "batch frame stride smaller than frame bytes");
+        arg(count == 1 || first.bits <= 8 || stride % 2 == 0,
+            "high-depth video requires an even multi-frame stride");
         arg(count - 1 <= (SIZE_MAX - bytes) / stride, "batch output range overflows");
         const size_t extent = (count - 1) * stride + bytes;
         check(capacity >= extent, ZXV1_BUFFER_TOO_SMALL, "insufficient batch pixel capacity");

@@ -2,7 +2,9 @@
 # Guarantees ZERO ZSTD_compress* and ZERO LZ4_compress* code or symbols.
 
 function(zxdec_prepare_entropy zstd_dir lz4_dir out_zstd_c out_lz4_c)
-    if(EXISTS "${zstd_dir}/zstd_read.c")
+    if(ZXDEC_USE_SYSTEM_ZSTD)
+        set(_zstd_c "")
+    elseif(EXISTS "${zstd_dir}/zstd_read.c")
         set(_zstd_c "${zstd_dir}/zstd_read.c")
     else()
         set(_zstd_src "${zstd_dir}/zstd.c")
@@ -31,7 +33,9 @@ function(zxdec_prepare_entropy zstd_dir lz4_dir out_zstd_c out_lz4_c)
         file(CONFIGURE OUTPUT "${_zstd_c}" CONTENT "@_zstd_stripped@" @ONLY)
     endif()
 
-    if(EXISTS "${lz4_dir}/lz4_read.c")
+    if(ZXDEC_USE_SYSTEM_LZ4)
+        set(_lz4_c "")
+    elseif(EXISTS "${lz4_dir}/lz4_read.c")
         set(_lz4_c "${lz4_dir}/lz4_read.c")
     else()
         set(_lz4_src "${lz4_dir}/lz4.c")

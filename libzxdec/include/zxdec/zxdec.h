@@ -25,8 +25,8 @@ extern "C" {
 
 #define ZXDEC_ABI_VERSION 1u
 #define ZXDEC_VERSION_MAJOR 2u
-#define ZXDEC_VERSION_MINOR 1u
-#define ZXDEC_VERSION_PATCH 1u
+#define ZXDEC_VERSION_MINOR 2u
+#define ZXDEC_VERSION_PATCH 0u
 #define ZXDEC_LAYER_PREVIEW UINT32_MAX
 
 /* Status code semantics:
@@ -38,8 +38,8 @@ extern "C" {
  *     non-zero row_stride smaller than a tight row, invalid axis/index, or
  *     insufficient probe bytes.
  *   - ZXDEC_ERR_UNSUPPORTED (2): Unrecognized magic, format mismatch for a
- *     format-specific call, legacy/non-public bitstream mode, partial ZXRAW
- *     sub-rectangle crop, or unsupported header dimensions/bit depth.
+ *     format-specific call, legacy/non-public bitstream mode,
+ *     or unsupported header dimensions/bit depth.
  *   - ZXDEC_ERR_CORRUPT (3): Truncated payload, invalid entropy stream,
  *     inconsistent tile/brick directory, or malformed bitstream structure.
  *   - ZXDEC_ERR_IO (4): File open/read failure or nonzero zxdec_read_at_fn return.
@@ -88,7 +88,8 @@ enum {
     ZXDEC_SAMPLE_U16 = 2,
     ZXDEC_SAMPLE_F16 = 3,
     ZXDEC_SAMPLE_F32 = 4,
-    ZXDEC_SAMPLE_U32 = 5
+    ZXDEC_SAMPLE_U32 = 5,
+    ZXDEC_SAMPLE_I16 = 6
 };
 
 enum {
@@ -319,9 +320,9 @@ ZXDEC_API const char *zxdec_last_error(void);
  * Thread-safety contract:
  *   - Independent zxdec_reader handles are fully reentrant and may be used
  *     concurrently from separate threads.
- *   - On a single zxdec_reader handle, serialize calls across threads unless
- *     using a dedicated batch handle (zxdec_video_batch / zxdec_hdr_read_planes_batch);
- *     never call zxdec_close() concurrently with any operation on that handle. */
+ *   - Serialize calls on each reader, including batch submissions. A reader
+ *     may appear more than once in one batch. Internal workers may run in
+ *     parallel. Wait for every operation using the reader before closing it. */
 ZXDEC_API zxdec_format zxdec_probe_bytes(const void *data, size_t size);
 ZXDEC_API zxdec_status zxdec_open_file(const char *utf8_path, zxdec_reader **out);
 ZXDEC_API zxdec_status zxdec_open_memory(const void *data, size_t size, zxdec_reader **out);
@@ -346,7 +347,10 @@ ZXDEC_API zxdec_status zxdec_get_exr_attributes(const zxdec_reader *reader,
 ZXDEC_API zxdec_status zxdec_get_edit_tree(const zxdec_reader *reader,
                                            const void **data, size_t *size);
 
-/* --- OIIO-Style Still / Layered / Tile Decode (ZXI & ZXIL) ---
+/* --- OIIO-Style Still / Layered / Tile Decode (ZXI, ZXRAW & ZXIL) ---
+ * zxdec_read_image accepts ZXI and original ZXRAW sensor samples (native u16).
+ * For ZXRAW the ROI origin is in full sensor coordinates, before orientation,
+ * linearization or demosaicing. A partial read checks only intersecting strips.
  * Row-stride contract:
  *   - row_stride == 0 selects tightly packed rows (width * channels * bytes_per_sample).
  *   - row_stride > 0 must be >= tight_row_bytes; bytes in [tight_row_bytes, row_stride)
@@ -383,15 +387,20 @@ ZXDEC_API zxdec_status zxdec_raw_get_linearization_table(const zxdec_reader *rea
                                                          size_t *count);
 ZXDEC_API zxdec_status zxdec_raw_linearize_u16(const zxdec_reader *reader, uint16_t *samples,
                                                size_t element_count);
-/* Full-frame decode only: region must be NULL or match the exact full sensor extent;
- * partial sub-rectangle crops return ZXDEC_ERR_UNSUPPORTED. */
+/* Original sensor codes, tightly packed. NULL selects the full sensor.
+ * For a region supply width * height * channels elements. Use zxdec_read_image
+ * for padded rows. Apply zxdec_raw_linearize_u16 separately if desired. */
 ZXDEC_API zxdec_status zxdec_raw_read_u16(const zxdec_reader *reader, const zxdec_rect *region,
                                           uint16_t *dst, size_t element_count, uint32_t threads);
 ZXDEC_API zxdec_status zxdec_raw_read_preview_rgb8(const zxdec_reader *reader, uint32_t mode,
                                                    uint8_t *dst, size_t dst_bytes,
                                                    uint32_t threads);
 
-/* --- FFmpeg-Style Video Packet, Container, Batch & PCM Decode (ZXV1) --- */
+/* --- FFmpeg-Style Video Packet, Container, Batch & PCM Decode (ZXV1) ---
+ * Pixel outputs above 8 bits require a 2-byte-aligned destination.
+ * For batches, frame_stride is in bytes. Zero selects tight packing.
+ * A nonzero stride must be at least the frame size and must be even for
+ * multiple frames above 8 bits. These alignment rules do not apply to PCM. */
 ZXDEC_API zxdec_status zxdec_video_frame_size(const zxdec_video_info *video, size_t *bytes);
 ZXDEC_API zxdec_status zxdec_video_decode_packet(const zxdec_video_info *video,
                                                  const void *packet, size_t packet_size,
@@ -418,11 +427,17 @@ ZXDEC_API zxdec_status zxdec_video_batch_read(zxdec_video_batch *batch,
                                               size_t frame_stride);
 ZXDEC_API void zxdec_video_batch_destroy(zxdec_video_batch *batch);
 
-/* --- 3D Volumetric CT Decode (ZXV3D public kind 1..4) ---
- * Output buffer contract:
- *   - All volume read functions accept dst_bytes >= required_bytes and write
- *     only the exact required voxel count without touching trailing bytes.
- *   - Passing dst_bytes < required_bytes returns ZXDEC_ERR_BUFFER_TOO_SMALL. */
+/* --- ZXV3D volume decode (industrial and research data) ---
+ * zxdec_get_info().sample_type is U16 (kinds 1..4) or I16 (B48 only).
+ * zxdec_volume_info.kind describes layout only. Wire tags are not sample IDs.
+ * The uint16_t* entry points accept only U16. On a volume reader, a signed
+ * input to those functions or a type mismatch in a typed call returns
+ * ZXDEC_ERR_UNSUPPORTED before capacity checks or destination writes.
+ * Output is packed in Z,Y,X order (X fastest). Slices XY/XZ/YZ yield YX/ZX/ZY.
+ * ROIs concatenate in request order. Each integer uses two native-endian bytes,
+ * I16 in two's complement, with no bias or rescaling. Capacities are bytes.
+ * Short buffers return ZXDEC_ERR_BUFFER_TOO_SMALL before writing. Trailing
+ * bytes are untouched on success. Discard output after a decode error. */
 ZXDEC_API zxdec_status zxdec_volume_get_info(const zxdec_reader *reader, zxdec_volume_info *out);
 ZXDEC_API zxdec_status zxdec_volume_read_rois(const zxdec_reader *reader,
                                               const zxdec_volume_roi *rois, size_t roi_count,
@@ -432,6 +447,18 @@ ZXDEC_API zxdec_status zxdec_volume_read_slice(const zxdec_reader *reader, zxdec
                                                size_t dst_bytes, uint32_t threads);
 ZXDEC_API zxdec_status zxdec_volume_read_full(const zxdec_reader *reader, uint16_t *dst,
                                               size_t dst_bytes, uint32_t threads);
+
+/* Added in 2.2.0, ABI 1. Pass ZXDEC_SAMPLE_U16 or ZXDEC_SAMPLE_I16.
+ * dst may be unaligned. Older ABI 1 libraries lack these three functions. */
+ZXDEC_API zxdec_status zxdec_volume_read_rois_typed(const zxdec_reader *reader,
+                                                    const zxdec_volume_roi *rois, size_t roi_count,
+                                                    uint32_t expected_sample_type, void *dst,
+                                                    size_t dst_bytes, uint32_t threads);
+ZXDEC_API zxdec_status zxdec_volume_read_slice_typed(const zxdec_reader *reader, zxdec_volume_axis axis,
+                                                     uint32_t slice_index, uint32_t expected_sample_type,
+                                                     void *dst, size_t dst_bytes, uint32_t threads);
+ZXDEC_API zxdec_status zxdec_volume_read_full_typed(const zxdec_reader *reader, uint32_t expected_sample_type,
+                                                    void *dst, size_t dst_bytes, uint32_t threads);
 
 #ifdef __cplusplus
 }

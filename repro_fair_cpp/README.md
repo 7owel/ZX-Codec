@@ -68,37 +68,40 @@ ffmpeg -y -f rawvideo -pixel_format gbrap -video_size 96x64 -framerate 24 -i /tm
   --threads 16 --warmup 2 --iters 21 --out-json /tmp/video_fair_16T.json
 ```
 
-## 3. Verified Reference Results (WSL2 Ubuntu 24.04, Ryzen 9 9950X3D)
+## 3. Verified Reference Results (`v2.2.0` + `Zstd 1.6.0`, WSL2 Ubuntu 24.04, Ryzen 9 9950X3D)
 
-Environment: AMD Ryzen 9 9950X3D (16C/32T), Linux `6.18.58.1-microsoft-standard-WSL2`, GCC `13.3.0`, `libzxdec 2.1.0` (`simd_caps=0x3f`), `OpenEXR 3.1.5`, `FFmpeg Lavc60.31.102`. All raw JSON records are archived under [`results/`](results/). Every dataset passed per-round FIPS 180-4 SHA-256 bit-exact parity (`BIT-EXACT OK`).
+Environment: Idle AMD Ryzen 9 9950X3D (16C/32T), Linux `6.18.58.1-microsoft-standard-WSL2` (local ext4 staging), GCC `13.3.0` (`-O3`), **`libzxdec 2.2.0`** (`C11 ABI 1`, `simd_caps=0x3f`, vendored **`Zstd 1.6.0`**), `OpenEXR 3.1.5`, `FFmpeg Lavc60.31.102`. All 12 raw JSON records are archived under [`results/`](results/). Every dataset passed per-round FIPS 180-4 SHA-256 bit-exact parity (`BIT-EXACT OK`).
 
-### 3.1 Native C++ OpenEXR 3.1.5 vs `libzxdec 2.1.0` ZXF
+### 3.1 Native C++ OpenEXR 3.1.5 vs `libzxdec 2.2.0` ZXF
 
 | Dataset (Raw Size) | Threads | Codec | Stored Size (Ratio) | Prealloc Reuse P50 / P99 (MiB/s) | Fresh Open+Alloc P50 | `libzxdec` Speedup (Reuse / Fresh) |
 | :--- |---:|---|---:|---:|---:|---:|
-| **4K 14ch *The Lone Monk*** (`315.19 MB`, `9xFP16 + 5xFP32`) | 1T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **157.14** / `159.61 ms` (`1,913`) | **245.06 ms** | `1.00x` / `1.00x` |
-| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `884.86` / `893.96 ms` (`340`) | `973.65 ms` | **`5.63x`** / `3.97x` |
-| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `900.76` / `908.52 ms` (`334`) | `1,000.62 ms` | **`5.73x`** / `4.08x` |
-| **4K 14ch *The Lone Monk*** (`315.19 MB`) | 16T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **15.47** / `15.99 ms` (**`19,432`**) | **104.41 ms** | `1.00x` / `1.00x` |
-| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `71.95` / `76.50 ms` (`4,178`) | `173.08 ms` | **`4.65x`** / `1.66x` |
-| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `89.30` / `96.01 ms` (`3,366`) | `200.21 ms` | **`5.77x`** / `1.92x` |
-| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 1T | **`libzxdec` ZXF** vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | **`0.013`** vs `0.222` / `0.090 ms` | **`0.026`** vs `0.229` / `0.276 ms` | **`17.62x`** ZIP / **`7.15x`** PIZ |
-| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 16T | `libzxdec` ZXF vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | `0.111` vs **`0.060`** / **`0.086 ms`** | **`0.104`** vs `0.137` / `0.332 ms` | `0.54x` ZIP / `0.77x` PIZ (pool overhead > 73 KB work) |
+| **4K 14ch *The Lone Monk*** (`315.19 MB`, `9xFP16 + 5xFP32`) | 1T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **130.24** / `132.37 ms` (`2,308`) | **218.13 ms** | `1.00x` / `1.00x` |
+| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `880.18` / `891.12 ms` (`342`) | `974.53 ms` | **`6.76x`** / `4.47x` |
+| 4K 14ch *The Lone Monk* | 1T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `901.46` / `913.96 ms` (`333`) | `994.09 ms` | **`6.92x`** / `4.56x` |
+| **4K 14ch *The Lone Monk*** (`315.19 MB`) | 16T | **`libzxdec` ZXF** | **162.99 MB** (`1.93x`) | **14.07** / `15.07 ms` (**`21,363`**) | **100.37 ms** | `1.00x` / `1.00x` |
+| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 ZIP | `206.69 MB` (`1.52x`) | `70.89` / `75.41 ms` (`4,240`) | `174.48 ms` | **`5.04x`** / `1.74x` |
+| 4K 14ch *The Lone Monk* | 16T | OpenEXR 3.1.5 PIZ | `202.45 MB` (`1.56x`) | `82.92` / `94.41 ms` (`3,625`) | `201.58 ms` | **`5.89x`** / `2.01x` |
+| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 1T | **`libzxdec` ZXF** vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | **`0.019`** vs `0.217` / `0.085 ms` | **`0.031`** vs `0.227` / `0.279 ms` | **`11.55x`** ZIP / **`4.52x`** PIZ |
+| Repo Fixture `sample.zxf` (`96x64 5ch`, `73.7 KB`) | 16T | `libzxdec` ZXF vs ZIP / PIZ | `2.3 KB` vs `6.9` / `12.1 KB` | `0.116` vs **`0.059`** / **`0.083 ms`** | **`0.110`** vs `0.134` / `0.284 ms` | `0.51x` ZIP / `0.72x` PIZ (pool overhead > 73 KB work) |
 
-*Key finding:* Under strict symmetric preallocated buffer reuse on 4K 14-channel production HDR, `libzxdec` achieves **`4.65x` vs native C++ OpenEXR ZIP** and **`5.77x` vs PIZ** at 16T (`19,432` vs `4,178` / `3,366 MiB/s`). Under symmetric fresh allocation (both including handle open, buffer allocation, decode, and handle close/destructor inside the timed window), first-touch OS page faults over `315 MB` add `~89–111 ms` to both codecs (`104.41` vs `173.08` / `200.21 ms`, yielding `1.66x` / `1.92x`), confirming why preallocated reuse and fresh allocation must always be reported separately. *(Version size note: WSL2 OpenEXR `3.1.5` ZIP writes `206.69 MB` here, whereas Windows OpenEXR `3.5.5` ZIP in `docs/benchmarks.md` Section 3.2 writes `203.83 MB` due to OpenEXR/deflate library version differences, decoding bit-identically.)*
+*Key finding:* Under strict symmetric preallocated buffer reuse on 4K 14-channel production HDR, `libzxdec 2.2.0` (`Zstd 1.6.0`) achieves **`5.04x` vs native C++ OpenEXR ZIP** and **`5.89x` vs PIZ** at 16T (`21,363` vs `4,240` / `3,625 MiB/s`). Under symmetric fresh allocation (both including handle open, buffer allocation, decode, and handle close/destructor inside the timed window), first-touch OS page faults over `315 MB` add `~86–119 ms` to both codecs (`100.37` vs `174.48` / `201.58 ms`, yielding `1.74x` / `2.01x`), confirming why preallocated reuse and fresh allocation must always be reported separately.
 
-### 3.2 Native C FFmpeg `libavcodec 60.31.102` vs `libzxdec 2.1.0` ZXV1
+### 3.2 Native C FFmpeg `libavcodec 60.31.102` vs `libzxdec 2.2.0` ZXV1
 
 | Clip (Raw Size) | Threads | Codec | File Size | Mem Packet Reuse P50 / P99 | FPS (MiB/s) | `libzxdec` Speedup |
 | :--- |---:|---|---:|---:|---:|---:|
-| **4K 16-bit Straight-Alpha 30f** (`3840x2160 gbrap16le`, `1,990.66 MB`) | 1T | **`libzxdec` ZXV1** | *30f slice of 120f master* | **875.47** / `883.41 ms` | **34.27 fps** (`2,169`) | `1.00x` |
-| 4K 16-bit Straight-Alpha 30f | 1T | FFmpeg FFV1 (tight / raw `AVFrame`) | `226.55 MB` (`8.79x`) | `12,553.28` / `12,533.62 ms` | `2.39 fps` (`151`) | **`14.34x`** / **`14.32x`** |
-| **4K 16-bit Straight-Alpha 30f** (`1,990.66 MB`) | 16T | **`libzxdec` ZXV1** | *30f slice of 120f master* | **137.70** / `142.89 ms` | **217.86 fps** (**`13,787`**) | `1.00x` |
-| 4K 16-bit Straight-Alpha 30f | 16T | FFmpeg FFV1 (tight / raw `AVFrame`) | `226.55 MB` (`8.79x`) | `1,046.44` / `1,032.35 ms` | `28.67` / `29.06 fps` (`1,814`) | **`7.60x`** / **`7.50x`** |
-| 1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | `106.74` vs **`83.32 MB`** | `694.53` vs **`443.95`** / **`443.49 ms`** | `86.39` vs **`135.15 fps`** | **`0.64x`** (FFV1 faster & 21.9% smaller) |
-| 1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | `174.09` vs **`140.27 MB`** | `829.51` vs **`688.81`** / **`697.90 ms`** | `217.00` vs **`261.32 fps`** | **`0.83x`** (FFV1 faster & 19.4% smaller) |
-| Repo Fixture `sample.zxv1` (`96x64 gbrap 3f`, `73.7 KB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | **`13.6 KB`** vs `37.9 KB` | `0.666` vs **`0.536`** / **`0.515 ms`** | `4,502` vs `5,601 fps` | `0.80x` / `0.77x` (tiny 3-frame fixture) |
+| **4K 16-bit Straight-Alpha 30f** (`3840x2160 gbrap16le`, `1,990.66 MB`) | 1T | **`libzxdec` ZXV1** | *30f slice of 120f master* | **755.14** / `757.16 ms` | **39.73 fps** (`2,514`) | `1.00x` |
+| 4K 16-bit Straight-Alpha 30f | 1T | FFmpeg FFV1 (tight / raw `AVFrame`) | `226.55 MB` (`8.79x`) | `12,438.52` / `12,298.35 ms` | `2.41` / `2.44 fps` (`153`) | **`16.47x`** / **`16.29x`** |
+| **4K 16-bit Straight-Alpha 30f** (`1,990.66 MB`) | 16T | **`libzxdec` ZXV1** | *30f slice of 120f master* | **128.98** / `133.88 ms` | **232.60 fps** (**`14,719`**) | `1.00x` |
+| 4K 16-bit Straight-Alpha 30f | 16T | FFmpeg FFV1 (tight / raw `AVFrame`) | `226.55 MB` (`8.79x`) | `1,094.62` / `1,053.29 ms` | `27.41` / `28.48 fps` (`1,734`) | **`8.49x`** / **`8.17x`** |
+| 1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | `106.74` vs **`83.32 MB`** | `666.10` vs **`424.12`** / **`430.18 ms`** | `90.08` vs **`141.47 fps`** | **`0.64x`** (FFV1 faster & 21.9% smaller) |
+| 1080p 10-bit 4:4:4 Robotics 60f (`yuv444p10le`, `746.50 MB`) | 1T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | `106.74` vs **`83.32 MB`** | `9,423.18` vs **`4,728.76`** / **`4,701.56 ms`** | `6.37` vs **`12.69 fps`** | **`0.50x`** (FFV1 faster & 21.9% smaller) |
+| 1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | `174.09` vs **`140.27 MB`** | `797.86` vs **`658.70`** / **`665.66 ms`** | `225.60` vs **`273.26 fps`** | **`0.83x`** (FFV1 faster & 19.4% smaller) |
+| 1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) | 1T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | `174.09` vs **`140.27 MB`** | `11,591.10` vs **`8,620.62`** / **`8,593.83 ms`** | `15.53` vs **`20.88 fps`** | **`0.74x`** (FFV1 faster & 19.4% smaller) |
+| Repo Fixture `sample.zxv1` (`96x64 gbrap 3f`, `73.7 KB`) | 16T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | **`13.6 KB`** vs `37.9 KB` | `0.696` vs **`0.508`** / **`0.475 ms`** | `4,312` vs `5,901 fps` | `0.73x` / `0.68x` (tiny 3-frame fixture) |
+| Repo Fixture `sample.zxv1` (`96x64 gbrap 3f`, `73.7 KB`) | 1T | `libzxdec` ZXV1 vs **FFV1** (tight / raw) | **`13.6 KB`** vs `37.9 KB` | `1.544` vs **`1.039`** / **`1.027 ms`** | `1,943` vs `2,888 fps` | `0.67x` / `0.67x` (tiny 3-frame fixture) |
 
 *Key finding (workload specialization disclosed plainly):*
-- On **4K 16-bit straight-alpha VFX/compositing masters (`gbrap16le`)**, removing all FFmpeg CLI spawn and MKV demux overhead still leaves `libzxdec` **`7.60x` faster at 16T (`7.50x` even against zero-copy raw `AVFrame` receive)** and **`14.34x` faster at 1T**. *(Note: This in-memory speed run times the first 30 frames of the 120-frame ZXV1 master, so `ratio` is marked `null` / non-comparable in the JSON. Standalone 30-frame file sizes are compared on identical frame counts in `docs/benchmarks.md` Section 3.3, where Windows FFmpeg `9.1` FFV1 v3 is `228.62 MB` vs ZXV1 `261.74 MB`, making FFV1 `12.7%` smaller. The `226.55 MB` FFV1 MKV above was encoded and muxed by WSL2 Ubuntu 24.04 `libavcodec 60.31.102` from the same bit-exact 30-frame raw stream, accounting for the `2.07 MB` encoder/muxer version delta.)*
-- On **standard 8-bit/10-bit live-action YUV clips (`yuv420p` and `yuv444p10le`)**, native in-memory `libavcodec` FFV1 beats `libzxdec` in both file size (`19%–22%` smaller) and 16T decode speed (`1.20x–1.56x` faster). Use `ZXV1` where 16-bit RGBA/straight-alpha throughput or random-access editing dominates, and use `FFV1` for standard 8/10-bit YUV archival. *(Per-round FIPS 180-4 SHA-256 verification covers every tight-output decode path, whereas the zero-copy raw `AVFrame` lower-bound control omits per-round planar copy and hashing by design.)*
+- On **4K 16-bit straight-alpha VFX/compositing masters (`gbrap16le`)**, removing all FFmpeg CLI spawn and MKV demux overhead still leaves `libzxdec 2.2.0` **`8.49x` faster at 16T (`8.17x` even against zero-copy raw `AVFrame` receive)** and **`16.47x` faster at 1T**. *(Note: This in-memory speed run times the first 30 frames of the `1,059.93 MB` 120-frame ZXV1 master, so `ratio` is marked `null` in the JSON. Standalone 30-frame file sizes are compared on identical frame counts in `docs/benchmarks.md` Section 3.3, where `FFV1` v3 is `226.55 MB` vs `ZXV1` `261.74 MB`, making `FFV1` `13.4%` smaller.)*
+- On **standard 8-bit/10-bit live-action YUV clips (`yuv420p` and `yuv444p10le`)**, native in-memory `libavcodec` FFV1 beats `libzxdec` in both file size (`19.4%–21.9%` smaller) and 16T decode speed (`1.21x–1.57x` faster). Use `ZXV1` where 16-bit RGBA/straight-alpha throughput or random-access editing dominates, and use `FFV1` for standard 8/10-bit YUV archival. *(Per-round FIPS 180-4 SHA-256 verification covers every tight-output decode path, whereas the zero-copy raw `AVFrame` lower-bound control omits per-round planar copy and hashing by design.)*

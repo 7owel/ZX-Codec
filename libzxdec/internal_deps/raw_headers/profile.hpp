@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "dng.hpp"
+#include "zxdec_internal.hpp"
 #include <cmath>
 namespace rw {
 using Vec3=std::array<double,3>; using Mat3=std::array<double,9>;
@@ -39,14 +40,18 @@ struct Profile : LutStatus {
     }
     Bytes bytes()const{
         TiffBuffer w;w.i(0x314c4f43);w.i(orientation);w.i(valid);
-        for(float f:black)w.i(std::bit_cast<uint32_t>(f));for(float f:white)w.i(std::bit_cast<uint32_t>(f));
-        for(float f:matrix)w.i(std::bit_cast<uint32_t>(f));return std::move(w.data);
+        for(float f:black)w.i(std::bit_cast<uint32_t>(f));
+        for(float f:white)w.i(std::bit_cast<uint32_t>(f));
+        for(float f:matrix)w.i(std::bit_cast<uint32_t>(f));
+        return std::move(w.data);
     }
     static Profile parse(View data){
         Cursor c{data};need(c.i()==0x314c4f43,"missing color descriptor");Profile p(LutSource::col1);p.orientation=c.i();p.valid=c.i();
         need(p.orientation>=1&&p.orientation<=8&&p.valid<=1,"invalid color descriptor");
         auto get=[&](){float f=std::bit_cast<float>(c.i());need(std::isfinite(f),"nonfinite color descriptor");return f;};
-        for(auto &f:p.black)f=get();for(auto &f:p.white)f=get();for(auto &f:p.matrix)f=get();
+        for(auto &f:p.black)f=get();
+        for(auto &f:p.white)f=get();
+        for(auto &f:p.matrix)f=get();
         for(int i=0;i<4;i++)need(!p.valid||p.white[i]>p.black[i],"invalid white point");
         c.end();
         // A singular but structurally readable descriptor can still expose
@@ -69,7 +74,8 @@ inline Profile profile_from_dng(const Dng&d){
             size_t i=size_t(t->at)+8ull*k;auto a=d.get(i,4),b=d.get(i+4,4);if(!b)return fallback;
             return t->kind==10?double(int32_t(a))/int32_t(b):double(a)/b;
         }
-        if(t->kind==1||t->kind==3||t->kind==4)return double(d.val(*t,k));return fallback;
+        if(t->kind==1||t->kind==3||t->kind==4)return double(d.val(*t,k));
+        return fallback;
     };
     // Crop origins are relative to ActiveArea, in unrotated sensor coordinates.
     // Ignore malformed optional tags, including out-of-line values in sensor holes.
@@ -82,7 +88,8 @@ inline Profile profile_from_dng(const Dng&d){
                 if(!(v>=0 && v<=UINT32_MAX))return false;
                 dst[k]=unsigned(std::round(v));
             }
-        }catch(const std::runtime_error&){return false;}
+        }catch(const zxdec_internal::StatusError&){throw;}
+        catch(const std::runtime_error&){return false;}
         return true;
     };
     unsigned area[4],origin[2]{},size[2];
@@ -109,11 +116,11 @@ inline Profile profile_from_dng(const Dng&d){
         p.source=LutSource::present;
         p.linearization.resize(table->count);
         // Fetch once so callback-backed readers check the entire range against sensor holes.
-        const auto size=size_t(table->count)*2;
-        bounds(table->at,size,d.fileSize);
+        const auto lut_bytes=size_t(table->count)*2;
+        bounds(table->at,lut_bytes,d.fileSize);
         auto* dst=reinterpret_cast<Byte*>(p.linearization.data());
-        if(d.source)d.source(table->at,{dst,size});
-        else std::memcpy(dst,d.file.data()+table->at,size);
+        if(d.source)d.source(table->at,{dst,lut_bytes});
+        else std::memcpy(dst,d.file.data()+table->at,lut_bytes);
         if(!d.little)for(auto& v:p.linearization)v=uint16_t((v>>8)|(v<<8));
     }
     if(d.photo!=32803||find(50715)||find(50716))return p;
@@ -137,7 +144,8 @@ inline Profile profile_from_dng(const Dng&d){
     for(int j=0;j<6&&t1>0&&t2>0&&t1!=t2&&find(50722);j++){
         Mat3 inv;if(!try_inverse(xyz_to_camera(),inv))return p;
         auto xyz=mul(inv,neutral);double sum=xyz[0]+xyz[1]+xyz[2];
-        if(sum<=0)break;double x=xyz[0]/sum,y=xyz[1]/sum;if(std::abs(y-.1858)<1e-6)break;
+        if(sum<=0)break;
+        double x=xyz[0]/sum,y=xyz[1]/sum;if(std::abs(y-.1858)<1e-6)break;
         double n=(x-.3320)/(y-.1858),kelvin=std::clamp(((-449*n+3525)*n-6823.3)*n+5520.33,1667.,25000.);
         t=std::clamp((1/kelvin-1/t1)/(1/t2-1/t1),0.,1.);
     }
@@ -172,7 +180,8 @@ inline Profile profile_from_dng(const Dng&d){
         if(find(50730)) base_ev+=value(50730,0,0.0);
         if(find(51109)) base_ev+=value(51109,0,0.0);
         if(std::isfinite(base_ev)) p.baseline_exposure=float(std::clamp(base_ev,-6.0,6.0));
-    }catch(const std::runtime_error&){
+    }catch(const zxdec_internal::StatusError&){throw;}
+    catch(const std::runtime_error&){
         p.baseline_exposure=0.f;
     }
     p.valid=1;return p;

@@ -137,9 +137,16 @@ std::string detect_git_sha() {
 #if defined(ZXDEC_GIT_SHA)
     return ZXDEC_GIT_SHA;
 #else
+#if defined(_MSC_VER)
+    char env[128]{};
+    size_t needed = 0;
+    if (getenv_s(&needed, env, sizeof env, "ZXDEC_GIT_SHA") == 0 && needed > 1)
+        return std::string(env);
+#else
     if (const char* env = std::getenv("ZXDEC_GIT_SHA")) {
         if (*env) return std::string(env);
     }
+#endif
     return "unknown";
 #endif
 }
@@ -286,7 +293,7 @@ bool decode_all(zxdec_reader* r, uint32_t threads, std::vector<uint8_t>& out, st
         zxdec_volume_info vi{};
         if (zxdec_volume_get_info(r, &vi) != ZXDEC_OK) { err = zxdec_last_error(); return false; }
         out.resize(size_t(vi.depth) * size_t(vi.height) * size_t(vi.width) * sizeof(uint16_t));
-        if (zxdec_volume_read_full(r, reinterpret_cast<uint16_t*>(out.data()), out.size(), threads) != ZXDEC_OK) {
+        if (zxdec_volume_read_full_typed(r, info.sample_type, out.data(), out.size(), threads) != ZXDEC_OK) {
             err = zxdec_last_error();
             return false;
         }

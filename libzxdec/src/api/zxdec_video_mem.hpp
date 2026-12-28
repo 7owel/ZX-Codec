@@ -2,7 +2,7 @@
 #pragma once
 
 // Pure-decode in-memory & callback container reader for ZXV1 and ZXV1-in-MOV.
-// Reuses zxv1::clip::Metadata, master::parse_tail, mov::Index, and zxv1::decode_into.
+// Reuses zxv1::clip::Metadata, master::parse_directory, mov::Index, and zxv1::decode_into.
 
 #include "clip_decode.hpp"
 #include "mov_decode.hpp"
@@ -28,19 +28,14 @@ public:
     using View = std::span<const uint8_t>;
     using ReadAt = std::function<void(uint64_t, std::span<uint8_t>)>;
 
-    explicit MemoryClipReader(View borrowed) : view_(borrowed) { parse(); }
+    explicit MemoryClipReader(View borrowed) : view_(borrowed) { parse(view_.size()); }
 
     MemoryClipReader(uint64_t total_size, ReadAt read_at) {
         zxv1::clip::require(bool(read_at), "missing ZXV1 callback reader");
         zxv1::clip::require(total_size >= zxv1::clip::header_bytes && total_size <= zxv1::clip::max_offset,
                             "invalid clip length");
-        // For callback streams, materialize once into an immutable buffer if <= 2 GiB,
-        // so MOV random-access index and multi-core batch frame reads stay zero-lock.
-        zxv1::clip::require(total_size <= (2ull << 30), "ZXV1 callback stream exceeds 2 GiB buffer limit");
-        owned_.resize(static_cast<size_t>(total_size));
-        read_at(0, owned_);
-        view_ = owned_;
-        parse();
+        read_at_ = std::move(read_at);
+        parse(total_size);
     }
 
     zxv1::clip::Entry entry(uint64_t index) const {
@@ -50,7 +45,15 @@ public:
             const auto chunk = table.chunks[index];
             return {uint64_t(chunk.data() - table.file.data()), chunk.size(), table.times[index]};
         }
-        const auto data = range(zxv1::clip::header_bytes + index * zxv1::clip::entry_bytes, zxv1::clip::entry_bytes);
+        const auto offset = zxv1::clip::header_bytes + index * zxv1::clip::entry_bytes;
+        std::array<uint8_t, zxv1::clip::entry_bytes> single;
+        View data;
+        if (read_at_ && owned_.empty()) {
+            read_at_(offset, single);
+            data = single;
+        } else {
+            data = range(offset, single.size());
+        }
         zxv1::clip::Entry e{
             zxv1::clip::get<uint64_t>(data, 0),
             zxv1::clip::get<uint64_t>(data, 8),
@@ -64,15 +67,15 @@ public:
         return e;
     }
 
-    View packet(const zxv1::clip::Entry& e) const { return range(e.offset, e.size); }
-
     void read_pcm(size_t i, size_t offset, std::span<uint8_t> dst) const {
         if (!mov_) {
             zxv1::clip::require(i < mastering.tracks.size(), "PCM track index out of range");
             const auto& t = mastering.tracks[i];
-            const auto src = range(video_end + t.offset, t.bytes());
-            zxv1::clip::require(offset <= src.size() && dst.size() <= src.size() - offset, "short PCM data");
-            if (!dst.empty()) std::memcpy(dst.data(), src.data() + offset, dst.size());
+            const auto bytes = t.bytes();
+            zxv1::clip::require(offset <= bytes && dst.size() <= bytes - offset, "short PCM data");
+            const auto at = video_end + t.offset + offset;
+            if (read_at_) read_at_(at, dst);
+            else if (!dst.empty()) std::memcpy(dst.data(), range(at, dst.size()).data(), dst.size());
             return;
         }
         const auto& audio = mov_->pcm.at(i);
@@ -92,16 +95,31 @@ public:
         }
     }
 
+    void check_output_alignment(const void* raw, size_t frames, size_t stride) const {
+        if (meta.bits <= 8) return;
+        zxdec_internal::require(reinterpret_cast<uintptr_t>(raw) % 2u == 0u &&
+                                (frames <= 1 || stride % 2u == 0u), ZXDEC_ERR_INVALID_ARGUMENT,
+                                "high-depth video requires 2-byte alignment and even multi-frame stride");
+    }
+
     void decode_frame(uint64_t index, void* raw, size_t capacity, uint32_t workers) const {
         zxdec_internal::require(workers >= 1u && workers <= 32u, ZXDEC_ERR_INVALID_ARGUMENT,
                                 "plane_workers must be 1 through 32");
         zxdec_internal::require(raw != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "missing pixel buffer");
         zxdec_internal::require(capacity >= meta.frame_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
                                 "insufficient pixel capacity");
-        zxdec_internal::require(meta.bits <= 8 || (reinterpret_cast<uintptr_t>(raw) % 2u) == 0u,
-                                ZXDEC_ERR_INVALID_ARGUMENT,
-                                "high-depth video output requires 2-byte alignment");
-        const auto pkt = packet(entry(index));
+        check_output_alignment(raw, 1, 0);
+        const auto e = entry(index);
+        // Packet lifetime is local to this frame, including concurrent batch calls.
+        Bytes buffer;
+        View pkt;
+        if (read_at_) {
+            buffer.resize(static_cast<size_t>(e.size));
+            read_at_(e.offset, buffer);
+            pkt = buffer;
+        } else {
+            pkt = range(e.offset, e.size);
+        }
         std::span<uint8_t> output(static_cast<uint8_t*>(raw), static_cast<size_t>(meta.frame_bytes));
         if (meta.bits <= 8 || meta.planes.size() != 3 || !meta.planes[1].green_difference ||
             pkt.size() < 4 || (std::memcmp(pkt.data(), "ZIF1", 4) && std::memcmp(pkt.data(), "ZIF2", 4))) {
@@ -130,12 +148,28 @@ private:
         return view_.subspan(static_cast<size_t>(offset), static_cast<size_t>(length));
     }
 
-    void parse() {
+    void parse(uint64_t size) {
         using namespace zxv1::clip;
-        const uint64_t size = view_.size();
         require(size >= header_bytes && size <= max_offset, "invalid clip length");
-        const auto data = range(0, header_bytes);
+        std::array<uint8_t, header_bytes> header;
+        View data;
+        if (read_at_) {
+            read_at_(0, header);
+            data = header;
+        } else {
+            data = range(0, header_bytes);
+        }
         if (!std::equal(signature.begin(), signature.end(), data.begin())) {
+            // MOV indexes borrow chunk spans. Only this path materializes the file.
+            if (read_at_) {
+                require(std::memcmp(data.data(), "ZXV1", 4) != 0, "invalid native ZXV1 signature");
+                require(size <= (2ull << 30), "MOV callback stream exceeds 2 GiB buffer limit");
+                owned_.resize(static_cast<size_t>(size));
+                std::copy(header.begin(), header.end(), owned_.begin());
+                read_at_(header_bytes, std::span(owned_).subspan(header_bytes));
+                read_at_ = {};
+                view_ = owned_;
+            }
             mov_ = std::make_unique<zxv1::mov::Index>();
             mov_->parse(view_);
             meta = std::move(mov_->meta);
@@ -162,9 +196,34 @@ private:
         }
         meta.describe_layout();
         require(get<uint64_t>(data, 40) == meta.frame_bytes, "incorrect frame byte count");
-        if (video_end < size) mastering = master::parse_tail(range(video_end, size - video_end));
+        // Keep normal directories immutable. Very long clips read individual
+        // 32-byte entries, bounding allocation even for huge declared counts.
+        constexpr uint64_t directory_budget = 1u << 20;
+        if (read_at_ && start - header_bytes <= directory_budget) {
+            owned_.resize(static_cast<size_t>(start));
+            std::copy(header.begin(), header.end(), owned_.begin());
+            read_at_(header_bytes, std::span(owned_).subspan(header_bytes));
+            view_ = owned_;
+        }
+        if (video_end == size) return;
+        const auto tail_size = size - video_end;
+        if (!read_at_) {
+            mastering = master::parse_tail(range(video_end, tail_size));
+            return;
+        }
+        Bytes directory(master::tail_header_bytes);
+        read_at_(video_end, directory);
+        const size_t n = master::directory_bytes(directory);
+        require(n <= tail_size, "truncated mastering directory");
+        if (n > directory.size()) {
+            directory.resize(n);
+            read_at_(video_end + master::tail_header_bytes,
+                     std::span(directory).subspan(master::tail_header_bytes));
+        }
+        mastering = master::parse_directory(directory, tail_size);
     }
 
+    ReadAt read_at_;
     Bytes owned_;
     View view_;
     std::unique_ptr<zxv1::mov::Index> mov_;

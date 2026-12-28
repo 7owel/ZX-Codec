@@ -8,7 +8,7 @@ namespace zxv1::clip {
 class RawInput : public FileMapping {
     Read view_;
 public:
-    RawInput(const fs::path& path, uint64_t bytes, bool stream = false)
+    RawInput(const fs::path& path, uint64_t bytes, [[maybe_unused]] bool stream = false)
         : FileMapping(path, bytes), view_(*this, 0, bytes) {
 #ifndef _WIN32
         if (!stream) release_descriptor();
@@ -28,7 +28,7 @@ public:
 
 class Reader {
 public:
-    explicit Reader(const fs::path& path, bool stream = false) : size_(fs::file_size(path)), input_(path, size_, stream) {
+    explicit Reader(const fs::path& path, [[maybe_unused]] bool stream = false) : size_(fs::file_size(path)), input_(path, size_, stream) {
         require(size_ >= header_bytes && size_ <= max_offset, "invalid clip file length");
         const auto data = input_.range(0, header_bytes);
         if (!std::equal(signature.begin(), signature.end(), data.begin())) {

@@ -152,15 +152,23 @@ inline uint64_t video_end(std::span<const uint8_t> header, uint64_t file_bytes) 
     return offset;
 }
 
-inline Manifest parse_tail(std::span<const uint8_t> tail) {
+inline size_t directory_bytes(std::span<const uint8_t> tail) {
     require(tail.size() >= tail_header_bytes && std::equal(tail_id.begin(), tail_id.end(), tail.begin()) &&
             get<uint32_t>(tail, 8) == tail_header_bytes && zeros(tail.subspan(36, 28)),
             "unsupported mastering extension revision");
     const auto flags = get<uint32_t>(tail, 12);
     const auto count = get<uint32_t>(tail, 16), reel_bytes = get<uint32_t>(tail, 20);
     require(flags <= 1 && count <= max_tracks && reel_bytes <= max_reel_bytes, "invalid mastering directory");
-    auto payload = uint64_t{tail_header_bytes} + uint64_t{count} * track_bytes + reel_bytes;
-    require(payload <= tail.size(), "truncated mastering directory");
+    return tail_header_bytes + size_t(count) * track_bytes + reel_bytes;
+}
+
+// A callback reader supplies just the directory. Validate track extents against
+// the logical tail length, never a synthetic span covering inaccessible PCM.
+inline Manifest parse_directory(std::span<const uint8_t> tail, uint64_t tail_size) {
+    uint64_t payload = directory_bytes(tail);
+    const auto flags = get<uint32_t>(tail, 12);
+    const auto count = get<uint32_t>(tail, 16), reel_bytes = get<uint32_t>(tail, 20);
+    require(payload <= tail.size() && payload <= tail_size, "truncated mastering directory");
     Manifest manifest;
     manifest.tc = {get<uint32_t>(tail, 24), get<uint32_t>(tail, 28), get<uint32_t>(tail, 32), flags != 0};
     const auto reel = tail.subspan(tail_header_bytes + count * track_bytes, reel_bytes);
@@ -175,13 +183,17 @@ inline Manifest parse_tail(std::span<const uint8_t> tail) {
                     std::bit_cast<int64_t>(get<uint64_t>(data, 16)), get<uint64_t>(data, 8),
                     get<uint64_t>(data, 0), std::string(label.begin(), end)};
         const auto bytes = track.bytes();
-        require(track.offset == payload && bytes <= tail.size() - payload, "invalid mastering PCM extent");
+        require(track.offset == payload && bytes <= tail_size - payload, "invalid mastering PCM extent");
         payload += bytes;
         manifest.tracks.push_back(std::move(track));
     }
-    require(payload == tail.size(), "trailing mastering extension data");
+    require(payload == tail_size, "trailing mastering extension data");
     validate(manifest);
     return manifest;
+}
+
+inline Manifest parse_tail(std::span<const uint8_t> tail) {
+    return parse_directory(tail, tail.size());
 }
 
 } // namespace zxv1::clip::master

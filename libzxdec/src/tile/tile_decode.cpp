@@ -99,6 +99,10 @@ void restore(View coded, u32 w, u32 h, u32 ch, bool gradient, bool lift,
     if (lift) small.resize(size_t(win.x1 - win.x0) * ch);
     zxperf::Timer timer;
     for (u32 y = 0; y < win.y1; ++y) {
+        // Horizontal and vertical prefix sums commute modulo 2^bits. For
+        // rows above the viewport, accumulate the unzigzagged columns and
+        // take the horizontal prefix just once, before the first output.
+        const bool horizontal = gradient && y >= win.y0;
         for (u32 c = 0; c < ch; ++c) {
             auto* row = p.data() + size_t(c) * end;
             const auto* lo = coded.data() + size_t(c) * n * sizeof(T) + size_t(y) * w;
@@ -118,7 +122,7 @@ void restore(View coded, u32 w, u32 h, u32 ch, bool gradient, bool lift,
                     v = _mm_xor_si128(_mm_srli_epi16(v, 1),
                                       _mm_sub_epi16(_mm_setzero_si128(), _mm_and_si128(v, _mm_set1_epi16(1))));
                 }
-                if (gradient) {
+                if (horizontal) {
                     if constexpr (sizeof(T) == 1) v = add128<T>(v, _mm_slli_si128(v, 1));
                     v = add128<T>(v, _mm_slli_si128(v, 2));
                     v = add128<T>(v, _mm_slli_si128(v, 4));
@@ -138,11 +142,14 @@ void restore(View coded, u32 w, u32 h, u32 ch, bool gradient, bool lift,
                 T z = lo[x];
                 if constexpr (sizeof(T) == 2) z |= T(hi[x]) << 8;
                 T d = T((z >> 1) ^ T(0 - (z & 1)));
-                if (gradient) {
+                if (horizontal) {
                     carry = T(carry + d);
                     d = carry;
                 }
                 row[x] = T(row[x] + d);
+            }
+            if (gradient && y + 1 == win.y0) {
+                for (u32 j = 1; j < end; ++j) row[j] = T(row[j] + row[j - 1]);
             }
         }
         timer.next(zxperf::Predict);

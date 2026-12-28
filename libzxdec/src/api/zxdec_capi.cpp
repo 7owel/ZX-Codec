@@ -12,6 +12,7 @@
 #include "hdr_decode.hpp"
 #include "raw_decode.hpp"
 #include "volume_decode.hpp"
+#include "public_profile.hpp"
 
 #include <algorithm>
 #include <array>
@@ -19,7 +20,12 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
+#include <type_traits>
+#ifndef _WIN32
+#  include <cerrno>
+#  include <fcntl.h>
+#  include <unistd.h>
+#endif
 #include <memory>
 #include <mutex>
 #include <new>
@@ -55,8 +61,14 @@ template <class Fn>
 zxdec_status guard(Fn&& fn) noexcept {
     g_last_error.set("");
     try {
-        fn();
-        return ZXDEC_OK;
+        // Header and type checks can reject a request without constructing
+        // an exception or allocating per-caller diagnostic storage.
+        if constexpr (std::is_void_v<decltype(fn())>) {
+            fn();
+            return ZXDEC_OK;
+        } else {
+            return fn();
+        }
     } catch (const StatusError& e) {
         g_last_error.set(e.what());
         return e.code;
@@ -102,6 +114,18 @@ zxdec_status map_zxv1_status(zxv1_status st) noexcept {
 
 void check_zxv1(zxv1_status st) {
     if (st != ZXV1_OK) throw StatusError(map_zxv1_status(st), zxv1_last_error());
+}
+
+// Preserve the decoder's status even if a diagnostic string cannot be allocated.
+zxdec_status zxil_read_status(int result) noexcept {
+    if (result == ZXIL_SUCCESS) return ZXDEC_OK;
+    g_last_error.set(zxil_error());
+    switch (result) {
+    case ZXIL_READ_ERROR: return ZXDEC_ERR_IO;
+    case ZXIL_OUT_OF_MEMORY: return ZXDEC_ERR_OUT_OF_MEMORY;
+    case ZXIL_UNSUPPORTED_MODE: return ZXDEC_ERR_UNSUPPORTED;
+    default: return ZXDEC_ERR_CORRUPT;
+    }
 }
 
 void copy_str(char (&dst)[24], const std::string& src) noexcept {
@@ -174,6 +198,51 @@ std::filesystem::path utf8_to_path(const char* utf8_path) {
     return zxi::path_from_utf8(utf8_path);
 }
 
+// The optional five-byte prefix precedes a full little-endian 32-bit tag.
+// Probe on the stack before creating a path, stream, callback state or reader.
+using FileProbe = std::array<uint8_t, 5 + 24>;
+
+zxdec_status volume_type_status(const uint8_t* p, size_t n) noexcept {
+    const size_t offset = (n >= 5 && std::memcmp(p, "ZXV3D", 5) == 0) ? 5u : 0u;
+    if (n < offset + 24) return ZXDEC_ERR_CORRUPT;
+    p += offset + 20;
+    const auto tag = uint32_t(p[0]) | (uint32_t(p[1]) << 8) |
+                     (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
+    return zxdec_profile::zxv3d_tag_read_allowed(tag) ? ZXDEC_OK : ZXDEC_ERR_UNSUPPORTED;
+}
+
+size_t read_file_probe(const char* name, FileProbe& bytes) {
+#ifdef _WIN32
+    wchar_t wide[32768];
+    require(MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, wide, 32768) > 0,
+            ZXDEC_ERR_INVALID_ARGUMENT, "Invalid UTF-8 file path");
+    HANDLE file = CreateFileW(wide, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    require(file != INVALID_HANDLE_VALUE, ZXDEC_ERR_IO, "Could not open input file");
+    DWORD got = 0;
+    const BOOL ok = ReadFile(file, bytes.data(), DWORD(bytes.size()), &got, nullptr);
+    CloseHandle(file);
+    require(ok != 0, ZXDEC_ERR_IO, "Could not read input file");
+    return got;
+#else
+    const int fd = ::open(name, O_RDONLY | O_CLOEXEC);
+    require(fd >= 0, ZXDEC_ERR_IO, "Could not open input file");
+    size_t got = 0;
+    while (got < bytes.size()) {
+        const auto n = ::read(fd, bytes.data() + got, bytes.size() - got);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) {
+            ::close(fd);
+            throw StatusError(ZXDEC_ERR_IO, "Could not read input file");
+        }
+        if (!n) break;
+        got += static_cast<size_t>(n);
+    }
+    ::close(fd);
+    return got;
+#endif
+}
+
 bool is_mov_box_magic(const uint8_t* p, size_t n) noexcept {
     if (n < 8) return false;
     static constexpr const char* kBoxes[] = {"ftyp", "moov", "mdat", "free", "wide", "skip"};
@@ -230,7 +299,7 @@ extern "C" {
 
 uint32_t zxdec_abi_version(void) { return ZXDEC_ABI_VERSION; }
 
-const char* zxdec_version_string(void) { return "libzxdec 2.1.1 (C11 ABI 1)"; }
+const char* zxdec_version_string(void) { return "libzxdec 2.2.0 (C11 ABI 1)"; }
 
 uint32_t zxdec_simd_caps(void) {
     uint32_t caps = 0;
@@ -266,7 +335,10 @@ const char* zxdec_status_string(zxdec_status status) {
     }
 }
 
-const char* zxdec_last_error(void) { return g_last_error.get(); }
+const char* zxdec_last_error(void) {
+    const auto text = g_last_error.storage.try_lease();
+    return text ? text->data() : "Error storage unavailable";
+}
 
 zxdec_format zxdec_probe_bytes(const void* data, size_t size) {
     if (!data || size < 4) return ZXDEC_FORMAT_UNKNOWN;
@@ -285,20 +357,18 @@ zxdec_format zxdec_probe_bytes(const void* data, size_t size) {
 
 zxdec_status zxdec_open_file(const char* utf8_path, zxdec_reader** out) {
     if (out) *out = nullptr;
-    return guard([&] {
+    return guard([&]() -> zxdec_status {
         require(utf8_path && *utf8_path && out, ZXDEC_ERR_INVALID_ARGUMENT, "Missing path or output pointer");
-        const auto path = utf8_to_path(utf8_path);
-        std::array<uint8_t, 16> header{};
-        size_t got = 0;
-        {
-            std::ifstream f(path, std::ios::binary);
-            require(bool(f), ZXDEC_ERR_IO, "Could not open input file");
-            f.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
-            got = static_cast<size_t>(f.gcount());
-        }
+        FileProbe header{};
+        const size_t got = read_file_probe(utf8_path, header);
         const zxdec_format fmt = zxdec_probe_bytes(header.data(), got);
         require(fmt != ZXDEC_FORMAT_UNKNOWN, ZXDEC_ERR_UNSUPPORTED, "Unrecognized ZX file signature");
 
+        if (fmt == ZXDEC_FORMAT_ZXV3D) {
+            const auto status = volume_type_status(header.data(), got);
+            if (status != ZXDEC_OK) return status;
+        }
+        const auto path = utf8_to_path(utf8_path);
         auto r = std::make_unique<zxdec_reader>();
         r->format = fmt;
         switch (fmt) {
@@ -306,8 +376,8 @@ zxdec_status zxdec_open_file(const char* utf8_path, zxdec_reader** out) {
             r->zxi_raster = std::make_unique<zxi::Raster>(zxi::file_source(utf8_path));
             break;
         case ZXDEC_FORMAT_ZXIL:
-            if (zxil_open(utf8_path, &r->zxil_v2) != 0)
-                throw StatusError(ZXDEC_ERR_CORRUPT, zxil_error());
+            if (const auto rc = zxil_open(utf8_path, &r->zxil_v2); rc != ZXIL_SUCCESS)
+                return zxil_read_status(rc);
             break;
         case ZXDEC_FORMAT_ZXF:
             r->hdr = std::make_unique<zxdec_hdr::HdrReader>(path);
@@ -325,17 +395,22 @@ zxdec_status zxdec_open_file(const char* utf8_path, zxdec_reader** out) {
             throw StatusError(ZXDEC_ERR_UNSUPPORTED, "Unsupported format");
         }
         *out = r.release();
+        return ZXDEC_OK;
     });
 }
 
 zxdec_status zxdec_open_memory(const void* data, size_t size, zxdec_reader** out) {
     if (out) *out = nullptr;
-    return guard([&] {
+    return guard([&]() -> zxdec_status {
         require(data && size >= 4 && out, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid memory buffer or output pointer");
         const auto* bytes = static_cast<const uint8_t*>(data);
         const zxdec_format fmt = zxdec_probe_bytes(bytes, size);
         require(fmt != ZXDEC_FORMAT_UNKNOWN, ZXDEC_ERR_UNSUPPORTED, "Unrecognized ZX signature in memory");
 
+        if (fmt == ZXDEC_FORMAT_ZXV3D) {
+            const auto status = volume_type_status(bytes, size);
+            if (status != ZXDEC_OK) return status;
+        }
         auto r = std::make_unique<zxdec_reader>();
         r->format = fmt;
         switch (fmt) {
@@ -349,8 +424,8 @@ zxdec_status zxdec_open_memory(const void* data, size_t size, zxdec_reader** out
                 r->zxil_v1 = std::make_unique<zxi::Layers>(zxi::memory_source(bytes, size));
             } else {
                 r->mem_ctx = std::make_unique<MemoryCallbackCtx>(MemoryCallbackCtx{bytes, size});
-                if (zxil_open_source(size, r->mem_ctx.get(), &memory_read_cb, &r->zxil_v2) != 0)
-                    throw StatusError(ZXDEC_ERR_CORRUPT, zxil_error());
+                const auto rc = zxil_open_source(size, r->mem_ctx.get(), &memory_read_cb, &r->zxil_v2);
+                if (rc != ZXIL_SUCCESS) return zxil_read_status(rc);
             }
             break;
         }
@@ -370,25 +445,34 @@ zxdec_status zxdec_open_memory(const void* data, size_t size, zxdec_reader** out
             throw StatusError(ZXDEC_ERR_UNSUPPORTED, "Unsupported format");
         }
         *out = r.release();
+        return ZXDEC_OK;
     });
 }
 
 zxdec_status zxdec_open_callbacks(uint64_t total_size, zxdec_read_at_fn read_at,
                                   void* user_data, zxdec_reader** out) {
     if (out) *out = nullptr;
-    return guard([&] {
+    return guard([&]() -> zxdec_status {
         require(total_size >= 4 && read_at && out, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid callback stream arguments");
+        FileProbe header{};
+        const size_t probe_len = static_cast<size_t>(std::min<uint64_t>(16, total_size));
+        require(read_at(user_data, 0, header.data(), probe_len) == 0, ZXDEC_ERR_IO, "Callback header read failed");
+
+        const zxdec_format fmt = zxdec_probe_bytes(header.data(), probe_len);
+        require(fmt != ZXDEC_FORMAT_UNKNOWN, ZXDEC_ERR_UNSUPPORTED, "Unrecognized ZX signature in callback stream");
+
+        if (fmt == ZXDEC_FORMAT_ZXV3D) {
+            const auto n = static_cast<size_t>(std::min<uint64_t>(header.size(), total_size));
+            if (n > probe_len)
+                require(read_at(user_data, probe_len, header.data() + probe_len, n - probe_len) == 0,
+                        ZXDEC_ERR_IO, "Callback type read failed");
+            const auto status = volume_type_status(header.data(), n);
+            if (status != ZXDEC_OK) return status;
+        }
         auto ctx = std::make_unique<UserCallbackCtx>();
         ctx->total_size = total_size;
         ctx->fn = read_at;
         ctx->user = user_data;
-
-        std::array<uint8_t, 16> header{};
-        const size_t probe_len = static_cast<size_t>(std::min<uint64_t>(header.size(), total_size));
-        require(user_read_cb(ctx.get(), 0, header.data(), probe_len) == 0, ZXDEC_ERR_IO, "Callback header read failed");
-
-        const zxdec_format fmt = zxdec_probe_bytes(header.data(), probe_len);
-        require(fmt != ZXDEC_FORMAT_UNKNOWN, ZXDEC_ERR_UNSUPPORTED, "Unrecognized ZX signature in callback stream");
 
         auto r = std::make_unique<zxdec_reader>();
         r->format = fmt;
@@ -413,8 +497,8 @@ zxdec_status zxdec_open_callbacks(uint64_t total_size, zxdec_read_at_fn read_at,
                 auto src = std::make_shared<zxi::Source>(total_size, cpp_read);
                 r->zxil_v1 = std::make_unique<zxi::Layers>(zxi::Slice{std::move(src), 0, total_size});
             } else {
-                if (zxil_open_source(total_size, uptr, &user_read_cb, &r->zxil_v2) != 0)
-                    throw StatusError(ZXDEC_ERR_CORRUPT, zxil_error());
+                const auto rc = zxil_open_source(total_size, uptr, &user_read_cb, &r->zxil_v2);
+                if (rc != ZXIL_SUCCESS) return zxil_read_status(rc);
             }
             break;
         }
@@ -434,6 +518,7 @@ zxdec_status zxdec_open_callbacks(uint64_t total_size, zxdec_read_at_fn read_at,
             throw StatusError(ZXDEC_ERR_UNSUPPORTED, "Unsupported format");
         }
         *out = r.release();
+        return ZXDEC_OK;
     });
 }
 
@@ -600,7 +685,7 @@ zxdec_status zxdec_get_info(const zxdec_reader* reader, zxdec_info* out) {
             out->depth = vi.depth;
             out->channels = 1;
             out->bit_depth = 16;
-            out->sample_type = ZXDEC_SAMPLE_U16;
+            out->sample_type = reader->volume->sample_type();
             out->display_width = vi.width;
             out->display_height = vi.height;
             break;
@@ -651,6 +736,8 @@ zxdec_status zxdec_get_display_metadata(const zxdec_reader* reader, zxdec_displa
             if (zxil_get_display_metadata(reader->zxil_v2, &m) != 0)
                 throw StatusError(ZXDEC_ERR_CORRUPT, zxil_error());
             copy_meta(m);
+        } else if (reader->format == ZXDEC_FORMAT_ZXV3D) {
+            out->is_signed = uint8_t(reader->volume->sample_type() == ZXDEC_SAMPLE_I16);
         }
     });
 }
@@ -685,8 +772,12 @@ zxdec_status zxdec_read_image(const zxdec_reader* reader, const zxdec_rect* regi
                               void* dst, size_t dst_bytes, size_t row_stride, uint32_t threads) {
     return guard([&] {
         require(reader && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Missing reader or destination buffer");
+        if (reader->format == ZXDEC_FORMAT_ZXRAW) {
+            reader->raw->read_rows(region, dst, dst_bytes, row_stride, resolve_threads(threads, 64u));
+            return;
+        }
         require(reader->format == ZXDEC_FORMAT_ZXI, ZXDEC_ERR_UNSUPPORTED,
-                "zxdec_read_image requires a ZXI reader (use zxdec_read_layer/hdr/raw/video/volume for other formats)");
+                "zxdec_read_image requires a ZXI or ZXRAW reader");
         const auto& info = reader->zxi_raster->info;
         zxi_rect zr{};
         const zxi_rect* zr_ptr = nullptr;
@@ -769,7 +860,7 @@ zxdec_status zxdec_get_level_size(const zxdec_reader* reader, uint32_t layer_ind
 zxdec_status zxdec_read_layer(const zxdec_reader* reader, uint32_t layer_index, uint32_t level,
                               const zxdec_rect* region, void* dst, size_t dst_bytes,
                               size_t row_stride, uint32_t threads) {
-    return guard([&] {
+    return guard([&]() -> zxdec_status {
         require(reader && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Missing reader or destination buffer");
         require(reader->format == ZXDEC_FORMAT_ZXIL, ZXDEC_ERR_UNSUPPORTED, "Reader is not ZXIL");
         const uint32_t workers = resolve_threads(threads, 64u);
@@ -805,9 +896,9 @@ zxdec_status zxdec_read_layer(const zxdec_reader* reader, uint32_t layer_index, 
             require(dst_bytes >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL, "ZXIL output buffer too small");
             const int rc = zxil_crop_desktop(reader->zxil_v2, idx, level, rx, ry, rw, rh,
                                              dst, dst_bytes, row_stride, workers, nullptr, nullptr);
-            if (rc != 0)
-                throw StatusError(rc == 2 ? ZXDEC_ERR_UNSUPPORTED : ZXDEC_ERR_CORRUPT, zxil_error());
+            return zxil_read_status(rc);
         }
+        return ZXDEC_OK;
     });
 }
 
@@ -901,7 +992,8 @@ zxdec_status zxdec_raw_read_u16(const zxdec_reader* reader, const zxdec_rect* re
     return guard([&] {
         require(reader && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Missing reader or RAW destination buffer");
         require(reader->format == ZXDEC_FORMAT_ZXRAW, ZXDEC_ERR_UNSUPPORTED, "Reader is not ZXRAW");
-        reader->raw->read_u16(region, dst, element_count, resolve_threads(threads, 64u));
+        const size_t bytes = std::min(element_count, SIZE_MAX / sizeof(uint16_t)) * sizeof(uint16_t);
+        reader->raw->read_rows(region, dst, bytes, 0, resolve_threads(threads, 64u));
     });
 }
 
@@ -1077,13 +1169,13 @@ zxdec_status zxdec_video_batch_read(zxdec_video_batch* batch, const zxdec_video_
         require(batch != nullptr, ZXDEC_ERR_INVALID_ARGUMENT, "Missing video batch");
         if (item_count == 0) return;
         require(items && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Missing batch items or destination buffer");
-        bool all_file = true;
+        const zxdec_video::MemoryClipReader* memory_reader = nullptr;
         for (size_t i = 0; i < item_count; ++i) {
             require(items[i].reader && items[i].reader->format == ZXDEC_FORMAT_ZXV1,
                     ZXDEC_ERR_INVALID_ARGUMENT, "All batch items must be ZXV1 readers");
-            if (!items[i].reader->video_file) all_file = false;
+            if (!items[i].reader->video_file) memory_reader = items[i].reader->video_mem.get();
         }
-        if (all_file) {
+        if (!memory_reader) {
             std::vector<zxv1_batch_item> native_items(item_count);
             for (size_t i = 0; i < item_count; ++i)
                 native_items[i] = {items[i].reader->video_file, items[i].frame_index};
@@ -1100,6 +1192,9 @@ zxdec_status zxdec_video_batch_read(zxdec_video_batch* batch, const zxdec_video_
         require(zxdec_video_frame_size(&ref_v, &fbytes) == ZXDEC_OK, ZXDEC_ERR_CORRUPT, "Invalid video geometry");
         const size_t stride = frame_stride ? frame_stride : fbytes;
         require(stride >= fbytes, ZXDEC_ERR_INVALID_ARGUMENT, "Batch frame stride smaller than frame bytes");
+        // All items must share the same pixel format. Reject misalignment
+        // before submitting any frame, including a file-first mixed batch.
+        memory_reader->check_output_alignment(dst, item_count, stride);
         const size_t need_bytes = mul_add_checked(item_count - 1, stride, fbytes, "Batch output size overflow");
         require(dst_bytes >= need_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL, "Batch output buffer too small");
         for (size_t i = 0; i < item_count; ++i) {
@@ -1166,33 +1261,57 @@ zxdec_status zxdec_volume_get_info(const zxdec_reader* reader, zxdec_volume_info
     });
 }
 
+zxdec_status zxdec_volume_read_rois_typed(const zxdec_reader* reader, const zxdec_volume_roi* rois,
+                                          size_t roi_count, uint32_t expected, void* dst,
+                                          size_t dst_bytes, uint32_t threads) {
+    return guard([&]() -> zxdec_status {
+        require(reader, ZXDEC_ERR_INVALID_ARGUMENT, "Missing volume reader");
+        if (!reader->volume || reader->volume->sample_type() != expected) return ZXDEC_ERR_UNSUPPORTED;
+        require(rois && roi_count && roi_count <= 4096u && dst, ZXDEC_ERR_INVALID_ARGUMENT,
+                "Invalid ZXV3D ROI arguments");
+        reader->volume->read_rois({rois, roi_count}, dst, dst_bytes, threads);
+        return ZXDEC_OK;
+    });
+}
+
+zxdec_status zxdec_volume_read_slice_typed(const zxdec_reader* reader, zxdec_volume_axis axis,
+                                           uint32_t slice_index, uint32_t expected, void* dst,
+                                           size_t dst_bytes, uint32_t threads) {
+    return guard([&]() -> zxdec_status {
+        require(reader, ZXDEC_ERR_INVALID_ARGUMENT, "Missing volume reader");
+        if (!reader->volume || reader->volume->sample_type() != expected) return ZXDEC_ERR_UNSUPPORTED;
+        require(dst, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D slice arguments");
+        reader->volume->read_slice(axis, slice_index, dst, dst_bytes, threads);
+        return ZXDEC_OK;
+    });
+}
+
+zxdec_status zxdec_volume_read_full_typed(const zxdec_reader* reader, uint32_t expected,
+                                          void* dst, size_t dst_bytes, uint32_t threads) {
+    return guard([&]() -> zxdec_status {
+        require(reader, ZXDEC_ERR_INVALID_ARGUMENT, "Missing volume reader");
+        if (!reader->volume || reader->volume->sample_type() != expected) return ZXDEC_ERR_UNSUPPORTED;
+        require(dst, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D full-volume arguments");
+        reader->volume->read_full(dst, dst_bytes, threads);
+        return ZXDEC_OK;
+    });
+}
+
 zxdec_status zxdec_volume_read_rois(const zxdec_reader* reader, const zxdec_volume_roi* rois,
                                     size_t roi_count, uint16_t* dst, size_t dst_bytes,
                                     uint32_t threads) {
-    return guard([&] {
-        require(reader && rois && roi_count && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D ROI arguments");
-        require(reader->format == ZXDEC_FORMAT_ZXV3D, ZXDEC_ERR_UNSUPPORTED, "Reader is not ZXV3D");
-        reader->volume->read_rois({rois, roi_count}, dst, dst_bytes, resolve_threads(threads, 64u));
-    });
+    return zxdec_volume_read_rois_typed(reader, rois, roi_count, ZXDEC_SAMPLE_U16, dst, dst_bytes, threads);
 }
 
 zxdec_status zxdec_volume_read_slice(const zxdec_reader* reader, zxdec_volume_axis axis,
                                      uint32_t slice_index, uint16_t* dst, size_t dst_bytes,
                                      uint32_t threads) {
-    return guard([&] {
-        require(reader && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D slice arguments");
-        require(reader->format == ZXDEC_FORMAT_ZXV3D, ZXDEC_ERR_UNSUPPORTED, "Reader is not ZXV3D");
-        reader->volume->read_slice(axis, slice_index, dst, dst_bytes, resolve_threads(threads, 64u));
-    });
+    return zxdec_volume_read_slice_typed(reader, axis, slice_index, ZXDEC_SAMPLE_U16, dst, dst_bytes, threads);
 }
 
 zxdec_status zxdec_volume_read_full(const zxdec_reader* reader, uint16_t* dst, size_t dst_bytes,
                                     uint32_t threads) {
-    return guard([&] {
-        require(reader && dst, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D full-volume arguments");
-        require(reader->format == ZXDEC_FORMAT_ZXV3D, ZXDEC_ERR_UNSUPPORTED, "Reader is not ZXV3D");
-        reader->volume->read_full(dst, dst_bytes, resolve_threads(threads, 64u));
-    });
+    return zxdec_volume_read_full_typed(reader, ZXDEC_SAMPLE_U16, dst, dst_bytes, threads);
 }
 
 } // extern "C"

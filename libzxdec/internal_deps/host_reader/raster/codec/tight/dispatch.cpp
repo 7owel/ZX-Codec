@@ -39,6 +39,6 @@ ModelOps model_kernel(Simd simd) {
     return scalar_model();
 }
 }
-#define W271_MODEL_NS scalar_impl
+#define W271_MODEL_NS zxdec_v211_scalar_impl
 #define W271_MODEL_FACTORY scalar_model
 #include "model_backend.inc"

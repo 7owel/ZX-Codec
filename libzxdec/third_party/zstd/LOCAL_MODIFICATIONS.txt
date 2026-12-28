@@ -1,22 +1,20 @@
 zstd/LOCAL_MODIFICATIONS.txt
 
-Local Modifications to Zstandard 1.6.0 (core/third_party/zstd/zstd.c)
+Local Modifications to Zstandard 1.6.0 (zstd_read.c)
 
 This distribution includes a locally modified copy of Zstandard 1.6.0
 (single-file C amalgamation, https://github.com/facebook/zstd/tree/v1.6.0),
-redistributed under the BSD 3-Clause License above with Meta Platforms, Inc.'s
+redistributed under the BSD 3-Clause License with Meta Platforms, Inc.'s
 copyright notice, license conditions, and disclaimer retained verbatim.
 
 Local modifications by ZhenXiang (Wuxi) Technology Co., Ltd. (帧象（无锡）科技有限公司):
-1. Single-threaded WebAssembly build guard (zstd.c, lines 46-48):
+1. Single-threaded WebAssembly build guard (zstd_read.c, lines 46-48):
    Added `&& !defined(ZX_WASM_SINGLE_THREAD)` to the existing upstream
    Emscripten guard (`#if !defined(__EMSCRIPTEN__)`) around
    `#define ZSTD_MULTITHREAD` for single-threaded WebAssembly builds.
-2. Two-pass global largest-remainder FSE frequency normalization with
-   over-allocation correction in `FSE_normalizeM2` (zstd.c, lines 16610-16645):
-   Replaced the upstream running-endpoint (`tmpTotal`/`rStep`) fixed-point
-   allocation loop with two-pass global largest-remainder apportionment plus an
-   over-allocation correction loop (`while (sum > ToDistribute)`, lines
-   16637-16644) that decrements the largest weights, preserving low-symbol
-   reservations and full RFC 8878 bitstream interoperability with stock
-   Zstandard decoders.
+2. This decoder-only amalgamation retains common and decompression units.
+   Compression and dictionary-builder implementation units are omitted.
+   The encoder's FSE_normalizeM2 changes are not part of zstd_read.c.
+3. Error-helper macros are undefined before replacement. The conditional
+   ZXDEC_PRIV_ZSTD_ISERROR mapping restores the private ZSTD_isError name
+   after the internal inline alias. See also src/common/zxdec_zstd_prefix.h.

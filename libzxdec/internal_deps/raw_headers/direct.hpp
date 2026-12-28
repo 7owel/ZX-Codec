@@ -17,7 +17,8 @@ inline Words direct_read(const Shape&s,View b){
     for(unsigned y=0;y<s.h;y++)for(unsigned x=0;x<s.w;x++,i++){
         auto &k=states[i&3];unsigned r=k&(TOTAL-1);auto e=lut[s.phase(x,y,0)*TOTAL+r];a[i]=e.v;k=e.freq*(k>>SCALE)+r-e.start;
         while(k<RANS_L)k=(k<<8)|in.b();
-    }in.end();for(auto x:states)need(x==RANS_L,"absolute stream terminal mismatch");return a;
+    }
+    in.end();for(auto x:states)need(x==RANS_L,"absolute stream terminal mismatch");return a;
 }
 }
 

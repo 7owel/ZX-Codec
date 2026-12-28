@@ -73,7 +73,8 @@ void decode(const Tile& job, Byte* dst, size_t stride, unsigned x0,unsigned y0,
     const size_t area=size_t(job.w)*job.h;
     std::vector<Byte> planes;
     planes.resize(3*area);
-    if(zxperf::state().current)zxperf::state().kernel_bytes=planes.capacity()+model.capacity()*sizeof(model[0])+sizeof(frequencies)+512+(dc.ctx?ZSTD_sizeof_DCtx(dc.ctx):0);
+    if(auto* state = zxperf::profiles.peek(); state && state->current)
+        state->kernel_bytes=planes.capacity()+model.capacity()*sizeof(model[0])+sizeof(frequencies)+512+(dc.ctx?ZSTD_sizeof_DCtx(dc.ctx):0);
     const Byte* p=c.rest.data(); const auto* end=p+c.rest.size();
     std::array<Byte,512> ctx{};
     for (unsigned plane=0;plane<3;++plane) {

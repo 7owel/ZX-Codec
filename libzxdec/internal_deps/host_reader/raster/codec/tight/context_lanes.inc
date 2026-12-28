@@ -365,7 +365,7 @@ void decode_lanes(const Neighborhood& band, int height, int16_t* output,
     const Columns columns(band.width);
     const auto weights = read_weights(cursor, end);
     const auto lookup = [&] {
-        Scope timer(decode_tables);
+        [[maybe_unused]] Scope timer(decode_tables);
         return read_lookup(cursor, end);
     }();
     std::array<int, kLanes> sizes{}, starts{}, limits{}, states{};
@@ -392,10 +392,10 @@ void decode_lanes(const Neighborhood& band, int height, int16_t* output,
     if (!has_lookahead) {
         guard = std::make_unique_for_overwrite<uint8_t[]>(size_t(length) + 3);
         std::copy(cursor,end,guard.get());
-        std::fill_n(guard.get()+length,3,0);
+        std::fill_n(guard.get()+length,3,uint8_t{});
         stream = guard.get();
     }
-    Scope timer(samples);
+    [[maybe_unused]] Scope timer(samples);
     for (int group = 0; group < kLanes; group += V::width) {
         auto state = V::load(states.data() + group), offset = V::load(starts.data() + group);
         const auto limit = V::load(limits.data() + group);

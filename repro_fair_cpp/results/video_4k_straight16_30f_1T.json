@@ -1,6 +1,6 @@
 {
   "benchmark": "symmetric_cpp_ffmpeg_libavcodec_vs_libzxdec_zxv1",
-  "libzxdec_version": "libzxdec 2.1.0 (C11 ABI 1)",
+  "libzxdec_version": "libzxdec 2.2.0 (C11 ABI 1)",
   "libzxdec_simd_caps_hex": "0x3f",
   "libavcodec_ident": "Lavc60.31.102",
   "threads": 1,
@@ -19,19 +19,20 @@
     "slice_mode": "first_30_of_120f",
     "file_ratio_comparable": false,
     "ratio": null,
-    "storage_ratio_note": "Timed first 30 frames of 120-frame master; standalone 30-frame ZXV1 clip size (261.74 MB, 7.61x vs FFV1 228.62 MB / 8.71x) is reported in docs/benchmarks.md Section 2.2.",
-    "warm_p50_fps": 34.27,
-    "mem_prealloc_reuse": {"cold_ms": 879.2746, "warm_p50_ms": 875.4655, "warm_p99_ms": 883.4129, "warm_min_ms": 814.0448, "warm_max_ms": 883.5751, "warm_p50_MiB_s": 2168.49, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [875.4655, 883.5751, 814.0448]}
+    "warm_p50_fps": 40,
+    "mem_prealloc_reuse": {"cold_ms": 1197.7499, "warm_p50_ms": 755.1438, "warm_p99_ms": 757.1601, "warm_min_ms": 749.5959, "warm_max_ms": 757.2012, "warm_p50_MiB_s": 2514.01, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [749.5959, 757.2012, 755.1438]}
   },
   "ffv1": {
     "file": "lg30_ffv1.mkv",
     "file_bytes": 226548644,
+    "slice_mode": "full_file",
+    "file_ratio_comparable": true,
     "ratio": 8.7869,
-    "warm_p50_fps_tight_copy": 2.39,
-    "warm_p50_fps_raw_avframe": 2.39,
-    "mem_packet_reuse_tight_copy": {"cold_ms": 12733.1812, "warm_p50_ms": 12553.2836, "warm_p99_ms": 12636.8518, "warm_min_ms": 12551.4992, "warm_max_ms": 12638.5573, "warm_p50_MiB_s": 151.23, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [12638.5573, 12553.2836, 12551.4992]},
-    "mem_packet_reuse_raw_avframe": {"cold_ms": 12793.3028, "warm_p50_ms": 12533.6203, "warm_p99_ms": 12576.4578, "warm_min_ms": 12415.5514, "warm_max_ms": 12577.3320, "warm_p50_MiB_s": 151.47, "per_round_sha256_verified": false, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [12577.3320, 12415.5514, 12533.6203]},
-    "zxv1_speedup_tight_copy": 14.3390,
-    "zxv1_speedup_raw_avframe": 14.3165
+    "warm_p50_fps_tight_copy": 2.41,
+    "warm_p50_fps_raw_avframe": 2.44,
+    "mem_packet_reuse_tight_copy": {"cold_ms": 12646.1656, "warm_p50_ms": 12438.5201, "warm_p99_ms": 12460.0900, "warm_min_ms": 12387.9191, "warm_max_ms": 12460.5302, "warm_p50_MiB_s": 152.63, "per_round_sha256_verified": true, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [12387.9191, 12438.5201, 12460.5302]},
+    "mem_packet_reuse_raw_avframe": {"cold_ms": 12601.9370, "warm_p50_ms": 12298.3446, "warm_p99_ms": 12328.3805, "warm_min_ms": 12276.6812, "warm_max_ms": 12328.9934, "warm_p50_MiB_s": 154.37, "per_round_sha256_verified": false, "sha256": "23c464a70e4577180b05e86ac883df350e900a963a9f239488e532e7d473e5b8", "warm_trials_ms": [12276.6812, 12298.3446, 12328.9934]},
+    "zxv1_speedup_tight_copy": 16.4717,
+    "zxv1_speedup_raw_avframe": 16.2861
   }
 }

@@ -126,7 +126,7 @@ void decode8_into(View bytes,uint32_t width,uint32_t rows,unsigned threads,Simd 
             auto& band=coarse.bands[dir];
             decode_band(parts[7*c+dir+1],band,coarse.low,Sides(band,nullptr,nullptr,&coarse,dir),dir,false,model,lanes,stripe_end);
         }
-        profile::Scope timer(profile::spatial);
+        [[maybe_unused]] profile::Scope timer(profile::spatial);
         levels[c].low=join(std::move(coarse),kernel);
     });
     std::array<Plane,3> planes;
@@ -139,7 +139,7 @@ void decode8_into(View bytes,uint32_t width,uint32_t rows,unsigned threads,Simd 
     };
     for(int dir=0;dir<3;++dir) read_detail(0,dir);
     {
-        profile::Scope timer(profile::spatial);
+        [[maybe_unused]] profile::Scope timer(profile::spatial);
         planes[0]=Plane(w,h);
         model.luma_inverse(planes[0],levels[0],weights);
         levels[0]=Level{};
@@ -152,10 +152,10 @@ void decode8_into(View bytes,uint32_t width,uint32_t rows,unsigned threads,Simd 
         else parallel(2,threads,[&](unsigned i){ read_detail(1+int(i),phase-int(i)); });
     }
     parallel(2,threads,[&](unsigned i){
-        profile::Scope timer(profile::spatial);
+        [[maybe_unused]] profile::Scope timer(profile::spatial);
         planes[i+1]=join(std::move(levels[i+1]),kernel);
     });
-    profile::Scope timer(profile::color);
+    [[maybe_unused]] profile::Scope timer(profile::color);
     model.merge_rgb(planes[0].v.data(),planes[1].v.data(),planes[2].v.data(),count,rgb.data());
 }
 

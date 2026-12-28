@@ -4,7 +4,7 @@ Verify ZX-Codec's open-source Apache-2.0 `libzxdec` decoder on your own hardware
 
 ## Option A: Prebuilt Zero-Compile Kits (Fastest) or Build from Source
 
-Download `zxdec-repro-kit-2.1.1-win-x64.zip` (statically linked `/MT`, zero VC++ runtime install) or `zxdec-repro-kit-2.1.1-linux-x86_64.tar.gz` (fully static ELF) from [Releases](https://github.com/7owel/ZX-Codec/releases/latest) and run `.\windows-x64\run_repro.ps1` or `./linux-x86_64/run_repro.sh` for 7/7 FIPS 180-4 SHA-256 verification with zero compiler required. Or build directly from source (Linux / macOS / Windows):
+Download `zxdec-repro-kit-2.2.0-win-x64.zip` (statically linked `/MT`, zero VC++ runtime install) or `zxdec-repro-kit-2.2.0-linux-x86_64.tar.gz` (fully static ELF) from the [v2.2.0 release](https://github.com/7owel/ZX-Codec/releases/tag/v2.2.0) and run `.\windows-x64\run_repro.ps1` or `./linux-x86_64/run_repro.sh` for 7/7 FIPS 180-4 SHA-256 verification with zero compiler required. Or build directly from source (Linux / macOS / Windows):
 
 ```bash
 git clone --depth 1 https://github.com/7owel/ZX-Codec.git
@@ -29,7 +29,7 @@ $env:ZXDEC_GIT_SHA = (git rev-parse --short HEAD)
 
 ## Option B: Large Public Release Samples (4K Pro Pack or 3.01 GB Battery CT Volume)
 
-Download `ZX-Codec-Battery-CT-Full.z3` or `ZX-Codec-4K-Pro-Samples.zip` from the [Releases](https://github.com/7owel/ZX-Codec/releases/latest) page and verify its `SHA256SUMS.txt` checksum first, then run:
+Download [`ZX-Codec-Battery-CT-Full.z3`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3) or [`ZX-Codec-4K-Pro-Samples.zip`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-4K-Pro-Samples.zip) from the permanent `v2.1.0` sample links and verify their `SHA256SUMS.txt` checksums first, then run:
 
 ```bash
 ./build/zxdec-bench --threads auto --iters 5 --verify-sha256 --json ZX-Codec-Battery-CT-Full.z3
@@ -46,7 +46,7 @@ Each benchmarked file prints one self-contained JSON line to `stdout`:
 ## Symmetric Cross-Codec & Volumetric Benchmark Suites
 
 - **Symmetric Native C++ OpenEXR & FFmpeg `libavcodec` Suite**: [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md) (in-process C++20 comparison against `Imf::InputFile` and `libavcodec` with per-round SHA-256 verification and zero proprietary dependencies)
-- **Zarr 3 Sharding (Blosc1) 3D CT Reproduction Script**: [`repro/bench_zarr3_ct3d.py`](bench_zarr3_ct3d.py) (exact 5 shard/chunk configurations and `np.random.default_rng(20261217)` slice/ROI schedule for `docs/benchmarks.md` Section 3)
+- **Zarr 3 Sharding (Blosc1) 3D CT Baseline Script**: [`repro/bench_zarr3_ct3d.py`](bench_zarr3_ct3d.py) (exact 5 baseline shard/chunk configurations and `np.random.default_rng(20261217)` orthogonal slice + standard random ROI schedule for `docs/benchmarks.md` Section 2)
 
 ## Public Fuzzing Harnesses (ASan + UBSan + LSan)
 

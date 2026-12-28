@@ -1,6 +1,6 @@
 {
   "benchmark": "symmetric_cpp_ffmpeg_libavcodec_vs_libzxdec_zxv1",
-  "libzxdec_version": "libzxdec 2.1.0 (C11 ABI 1)",
+  "libzxdec_version": "libzxdec 2.2.0 (C11 ABI 1)",
   "libzxdec_simd_caps_hex": "0x3f",
   "libavcodec_ident": "Lavc60.31.102",
   "threads": 16,
@@ -15,19 +15,24 @@
   "zxv1": {
     "file": "uk_road_dashcam_1080p_180f_yuv420p.zxv1",
     "file_bytes": 174088259,
+    "total_frames_in_file": 180,
+    "slice_mode": "full_file",
+    "file_ratio_comparable": true,
     "ratio": 3.2160,
-    "warm_p50_fps": 217.00,
-    "mem_prealloc_reuse": {"cold_ms": 833.4965, "warm_p50_ms": 829.5080, "warm_p99_ms": 835.1052, "warm_min_ms": 823.2071, "warm_max_ms": 835.2674, "warm_p50_MiB_s": 643.68, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [835.2674, 830.1744, 830.4672, 829.7208, 826.6885, 829.3448, 823.2071, 833.6455, 826.9907, 826.0785, 829.5080]}
+    "warm_p50_fps": 225.60,
+    "mem_prealloc_reuse": {"cold_ms": 800.3331, "warm_p50_ms": 797.8582, "warm_p99_ms": 809.7632, "warm_min_ms": 791.2518, "warm_max_ms": 810.5968, "warm_p50_MiB_s": 669.21, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [797.0180, 798.1611, 795.2384, 797.4065, 792.3061, 791.2518, 802.2608, 800.3514, 797.8582, 798.0990, 810.5968]}
   },
   "ffv1": {
     "file": "uk_road_dashcam_1080p_180f_yuv420p_ffv1_gop1.mkv",
     "file_bytes": 140274533,
+    "slice_mode": "full_file",
+    "file_ratio_comparable": true,
     "ratio": 3.9913,
-    "warm_p50_fps_tight_copy": 261.32,
-    "warm_p50_fps_raw_avframe": 257.92,
-    "mem_packet_reuse_tight_copy": {"cold_ms": 694.1640, "warm_p50_ms": 688.8122, "warm_p99_ms": 734.9473, "warm_min_ms": 674.9365, "warm_max_ms": 736.1625, "warm_p50_MiB_s": 775.15, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [736.1625, 694.3489, 674.9365, 677.2934, 724.0102, 688.8122, 683.2924, 684.0322, 699.1616, 690.2601, 686.8679]},
-    "mem_packet_reuse_raw_avframe": {"cold_ms": 679.4287, "warm_p50_ms": 697.8979, "warm_p99_ms": 710.9139, "warm_min_ms": 683.7422, "warm_max_ms": 710.9247, "warm_p50_MiB_s": 765.06, "per_round_sha256_verified": false, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [698.4378, 689.9225, 691.9742, 710.9247, 698.0704, 696.8947, 683.7422, 710.8169, 697.8979, 691.2356, 706.0870]},
-    "zxv1_speedup_tight_copy": 0.8304,
-    "zxv1_speedup_raw_avframe": 0.8413
+    "warm_p50_fps_tight_copy": 273.26,
+    "warm_p50_fps_raw_avframe": 270.41,
+    "mem_packet_reuse_tight_copy": {"cold_ms": 660.0269, "warm_p50_ms": 658.7035, "warm_p99_ms": 680.4261, "warm_min_ms": 643.2041, "warm_max_ms": 681.7973, "warm_p50_MiB_s": 810.59, "per_round_sha256_verified": true, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [681.7973, 646.4581, 648.1033, 668.0851, 663.6816, 658.7035, 643.2041, 657.9645, 649.3709, 665.4234, 667.0684]},
+    "mem_packet_reuse_raw_avframe": {"cold_ms": 658.1432, "warm_p50_ms": 665.6601, "warm_p99_ms": 703.4531, "warm_min_ms": 655.0844, "warm_max_ms": 703.7472, "warm_p50_MiB_s": 802.11, "per_round_sha256_verified": false, "sha256": "75160dd3d33936054870bca0c6f00e8fd5bc10bd25e20f159d10da57a3c31382", "warm_trials_ms": [703.7472, 693.3150, 700.8058, 665.6601, 655.0844, 664.3195, 662.2667, 659.4660, 692.5218, 677.9858, 657.0652]},
+    "zxv1_speedup_tight_copy": 0.8256,
+    "zxv1_speedup_raw_avframe": 0.8343
   }
 }

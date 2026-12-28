@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "volume_decode.hpp"
+#include "tile/read_pool.hpp"
 #include "zxdec_internal.hpp"
 #include "public_profile.hpp"
 #include "zx_simd_runtime.h"
@@ -11,6 +12,7 @@
 #include <cstring>
 #include <list>
 #include <mutex>
+#include <queue>
 #include <stdexcept>
 #include <thread>
 #include <unordered_map>
@@ -100,14 +102,18 @@ inline u32 join_crc(u32 id, View frame, View l2) noexcept {
     return crc.value();
 }
 
-inline u32 slice_crc(u64 index, u32 mode, View raw) noexcept {
+inline Crc32 slice_prefix(u64 index, u32 mode, u32 sz) noexcept {
     Byte prefix[16]{};
     for (unsigned i = 0; i < 8; ++i) prefix[i] = Byte(index >> (8 * i));
     for (unsigned i = 0; i < 4; ++i) prefix[8 + i] = Byte(mode >> (8 * i));
-    const u32 sz = u32(raw.size());
     for (unsigned i = 0; i < 4; ++i) prefix[12 + i] = Byte(sz >> (8 * i));
     Crc32 crc;
     crc.add(prefix, sizeof(prefix));
+    return crc;
+}
+
+inline u32 slice_crc(u64 index, u32 mode, View raw) noexcept {
+    auto crc = slice_prefix(index, mode, u32(raw.size()));
     crc.add(raw.data(), raw.size());
     return crc.value();
 }
@@ -370,19 +376,18 @@ struct Mapping {
 
 struct Geometry {
     u32 depth{}, height{}, width{};
-    u32 kind{}; // strictly 1..4 (B48, B64, B48solo, B48root)
+    u32 kind{}; // layout, independent of sample type
+    bool is_signed{};
     u32 e{}, nx{}, ny{}, per{}, count{};
     size_t second{}, data{};
 
     void init(u32 z, u32 y, u32 x, u32 tag) {
+        if (!zxdec_profile::zxv3d_tag_read_allowed(tag))
+            throw zxdec_internal::StatusError(ZXDEC_ERR_UNSUPPORTED, "Unsupported ZXV3D sample or layout");
         need(z && y && x && z <= 65536u && y <= 65536u && x <= 65536u, "ZXV3D dimensions");
-        if (!zxdec_profile::zxv3d_kind_read_allowed(tag)) {
-            throw zxdec_internal::StatusError(
-                ZXDEC_ERR_UNSUPPORTED,
-                "ZXV3D unsupported layout kind (public profiles are kind 1..4)");
-        }
         depth = z; height = y; width = x;
-        kind = tag;
+        is_signed = tag == zxdec_profile::zxv3d_i16_b48;
+        kind = tag & 0xffu;
         e = (kind == ZXDEC_VOL_KIND_B64) ? 64u : 48u;
         const u64 voxel_bytes = u64(z) * u64(y) * u64(x) * 2ull;
         need(voxel_bytes <= (64ull << 30), "ZXV3D volume too large");
@@ -426,6 +431,7 @@ struct VolumeReader::Impl {
     struct BrickEntry { u64 offset; u32 len; };
     std::vector<BrickEntry> directory;
 
+    static constexpr size_t cache_limit = 512;
     using TableList = std::list<std::pair<u32, std::shared_ptr<const RansTable>>>;
     mutable std::mutex cache_mutex;
     mutable TableList table_lru;
@@ -492,6 +498,7 @@ struct VolumeReader::Impl {
             const u32 len = load_le<u32>(e + 8);
             need(off == expected && len >= 6u && len < 0x1000000u && len <= payload_length - off,
                  "ZXV3D brick directory extent invalid");
+            if (g.is_signed) need(load_le<u32>(e + 12) == 0, "ZXV3D reserved directory field");
             directory[i] = {off, len};
             expected += len;
         }
@@ -518,7 +525,7 @@ struct VolumeReader::Impl {
                 table_lru.splice(table_lru.begin(), table_lru, it->second);
                 return it->second->second;
             }
-            if (table_lru.size() >= 512u) {
+            if (table_lru.size() >= cache_limit) {
                 table_index.erase(table_lru.back().first);
                 table_lru.pop_back();
             }
@@ -528,107 +535,334 @@ struct VolumeReader::Impl {
         return built;
     }
 
-    struct BrickTask {
-        u32 brick_id;
-        u32 z0, nz;
-        u32 y0, ny;
-        u32 x0, nx;
-        Geometry::Bounds b;
-        Bytes owned_body;
-        std::array<Byte, 7 * kGroupDepth> owned_l2{};
-        View body;
-        View l2;
-        std::function<void(u32 s, const U16* plane)> emit;
-        std::function<void(U16 value)> emit_const;
+    // Each job refers to a contiguous run of ROI indices in one shared array.
+    struct Job {
+        u32 id, count;
+        size_t first;
     };
 
-    void stage_and_run(std::vector<BrickTask>& tasks, uint32_t threads) const {
-        for (auto& task : tasks) {
-            const auto& entry = directory[task.brick_id];
-            const size_t l2_off = g.l2_offset(task.brick_id);
-            const size_t l2_len = 7u * size_t(task.b.d);
-            if (!mapped.empty()) {
-                const View payload = mapped.subspan(static_cast<size_t>(prefix_offset));
-                task.l2 = payload.subspan(l2_off, l2_len);
-                task.body = payload.subspan(static_cast<size_t>(entry.offset), entry.len);
-            } else {
-                fetch_payload(l2_off, std::span<Byte>(task.owned_l2.data(), l2_len));
-                task.l2 = View(task.owned_l2.data(), l2_len);
-                task.owned_body.resize(entry.len);
-                fetch_payload(entry.offset, task.owned_body);
-                task.body = task.owned_body;
+    struct Window {
+        u32 id;
+        Geometry::Bounds b;
+        std::span<const U16> hits;
+        u32 layers = 0, rows = 0;
+    };
+
+    struct Output {
+        std::span<const zxdec_volume_roi> rois;
+        std::span<const size_t> offsets;
+        Byte* dst;
+
+        Window window(const Geometry& g, Job job, std::span<const U16> indices) const {
+            const auto b = g.bounds(job.id);
+            Window w{job.id, b, indices.subspan(job.first, job.count)};
+            for (const auto qi : w.hits) {
+                const auto& q = rois[qi];
+                const u32 first = std::max(q.z, b.z) - b.z;
+                const u32 last = std::min(q.z + q.depth, b.z + b.d) - b.z;
+                w.layers |= (1u << last) - (1u << first);
+                w.rows = std::max(w.rows, std::min(q.y + q.height, b.y + b.h) - b.y);
             }
+            return w;
         }
 
-        const bool shared = (g.kind != ZXDEC_VOL_KIND_B48SOLO);
-        const bool can_ref = (g.kind == ZXDEC_VOL_KIND_B48ROOT);
-        const uint32_t workers = std::clamp<uint32_t>(threads ? threads : 4u, 1u, 64u);
+        // Jobs own disjoint output voxels, even when input rectangles overlap.
+        // Destinations may be unaligned. Keep every store byte-addressed.
+        void scatter(const Window& w, u32 s, const U16* plane, U16 value = 0) const {
+            const auto& b = w.b;
+            const u32 z = b.z + s;
+            for (const auto qi : w.hits) {
+                const auto& q = rois[qi];
+                if (z < q.z || z >= q.z + q.depth) continue;
+                const u32 left = std::max(q.x, b.x);
+                const u32 width = std::min(q.x + q.width, b.x + b.w) - left;
+                const u32 bottom = std::min(q.y + q.height, b.y + b.h);
+                for (u32 y = std::max(q.y, b.y); y < bottom; ++y) {
+                    const size_t row = size_t(z - q.z) * q.height + (y - q.y);
+                    Byte* out = dst + (offsets[qi] + row * q.width + (left - q.x)) * sizeof(U16);
+                    if (plane) {
+                        const auto* in = plane + size_t(y - b.y) * b.w + (left - b.x);
+                        std::memcpy(out, in, size_t(width) * sizeof(U16));
+                    } else {
+                        for (u32 x = 0; x < width; ++x)
+                            std::memcpy(out + x * sizeof(value), &value, sizeof(value));
+                    }
+                }
+            }
+        }
+    };
 
-        run_parallel(tasks.size(), workers, [&](size_t idx) {
-            const auto& task = tasks[idx];
-            const auto b = task.b;
-            const u32 id = task.brick_id;
+    struct Packet {
+        View l2, model;
+        Domain domain;
+        bool root, literal;
+        std::array<View, kGroupDepth> slices;
 
-            Cursor body_cur{task.body};
-            const u32 meta_len = body_cur.word(2);
-            const View meta_view = body_cur.take(meta_len);
-            need(body_cur.word(4) == join_crc(id, task.body.first(2u + meta_view.size()), task.l2),
-                 "ZXV3D brick model or L2 CRC mismatch");
+        View checked_slice(u32 id, u32 s) const {
+            const auto raw = slices[s];
+            need(load_le<u32>(l2.data() + 7u * s + 3u) == slice_crc(id, s, raw), "ZXV3D slice CRC");
+            return raw;
+        }
+    };
 
-            std::array<u32, 9> end{};
-            end[0] = u32(meta_view.size()) + 6u;
-            Cursor hdr{meta_view};
-            const u32 lo = hdr.word(2);
-            const u32 k = hdr.word(2) + 1u;
-            const u32 flags = hdr.word(1);
-            const Domain domain{lo, k, flags & 15u};
-            const bool root = (flags & 16u) != 0u;
-            need(flags < 32u && (!root || (can_ref && b.d > 1u)) &&
-                 ((k - 1u) << domain.shift) <= 65535u - lo, "ZXV3D brick domain");
-            const View model_bytes = hdr.input;
+    // Check the L2 and model CRC together before using
+    // the offsets to request individual planes from a callback.
+    Packet parse_packet(const Window& w, View l2, View body, std::span<Byte>* storage = nullptr) const {
+        const auto& entry = directory[w.id];
+        Cursor cur{body};
+        const u32 meta_len = cur.word(2);
+        Cursor hdr{cur.take(meta_len)};
+        need(cur.word(4) == join_crc(w.id, body.first(2u + meta_len), l2),
+             "ZXV3D brick model or L2 CRC mismatch");
+        const u32 lo = hdr.word(2);
+        const u32 k = hdr.word(2) + 1u;
+        const u32 flags = hdr.word(1);
+        const Domain domain{lo, k, flags & 15u};
+        const bool root = (flags & 16u) != 0u;
+        const bool literal = g.is_signed && flags == 32u;
+        const auto& b = w.b;
+        // Preserve the bit pattern for both kernels but check the span in
+        // the signed domain before any modular reconstruction.
+        const u32 span = g.is_signed ? u32(32767 - int(std::bit_cast<int16_t>(U16(lo)))) : 65535u - lo;
+        need(literal || (flags < 32u && (!root || (g.kind == ZXDEC_VOL_KIND_B48ROOT && b.d > 1u)) &&
+                         ((k - 1u) << domain.shift) <= span), "ZXV3D brick domain");
+        if (literal) need(!lo && k == 1 && hdr.input.empty(), "ZXV3D literal header");
+        const bool constant = !literal && k == 1;
+        if (constant && g.is_signed) need(!flags && hdr.input.empty(), "ZXV3D signed constant model");
 
+        Packet packet{l2, hdr.input, domain, root, literal, {}};
+        u32 begin = 6u + meta_len;
+        for (u32 s = 0; s < b.d; ++s) {
+            const u32 end = load_le<u32>(l2.data() + 7u * s) & 0xffffffu;
+            need(end > begin && end <= entry.len, "ZXV3D L2 range");
+            const u32 n = end - begin;
+            if (literal) need(n == b.w * b.h * sizeof(U16), "ZXV3D literal plane size");
+            if (constant && g.is_signed) need(n == 1, "ZXV3D signed constant plane size");
+            if (!storage) {
+                packet.slices[s] = body.subspan(begin, n);
+            } else if (constant) {
+                // Legacy unsigned constant payloads can exceed the entire
+                // staging budget. Verify every slice using the same scratch.
+                verify_constant(w.id, s, l2, entry.offset + begin, n, *storage);
+            } else if ((w.layers & (1u << s)) || (root && s == 0)) {
+                packet.slices[s] = stage(*storage, entry.offset + begin, n);
+            }
+            if (constant && !storage) {
+                const auto raw = packet.checked_slice(w.id, s);
+                if (g.is_signed) need(!raw[0], "ZXV3D signed constant plane");
+            }
+            begin = end;
+        }
+        need(begin == entry.len, "ZXV3D brick extent");
+        return packet;
+    }
+
+    void decode(const Output& out, const Window& w, const Packet& packet, bool cache) const {
+        const auto& b = w.b;
+        const auto& domain = packet.domain;
+        if (packet.literal) {
+            std::array<U16, 48 * 48> plane;
             for (u32 s = 0; s < b.d; ++s) {
-                const u32 e_pos = load_le<u32>(task.l2.data() + 7u * s) & 0xffffffu;
-                end[s + 1] = e_pos;
-                need(e_pos > end[s] && e_pos <= task.body.size(), "ZXV3D L2 range");
+                if (!(w.layers & (1u << s))) continue;
+                const auto src = packet.checked_slice(w.id, s);
+                std::memcpy(plane.data(), src.data(), src.size());
+                out.scatter(w, s, plane.data());
             }
-            need(end[b.d] == task.body.size(), "ZXV3D brick extent");
+            return;
+        }
+        if (domain.k == 1u) {
+            for (u32 s = 0; s < b.d; ++s)
+                if (w.layers & (1u << s)) out.scatter(w, s, nullptr, U16(domain.lo));
+            return;
+        }
 
-            auto fetch_slice = [&](u32 s) -> View {
-                const View v = task.body.subspan(end[s], end[s + 1] - end[s]);
-                need(load_le<u32>(task.l2.data() + 7u * s + 3u) == slice_crc(id, s, v), "ZXV3D slice CRC");
-                return v;
+        const bool shared = g.kind != ZXDEC_VOL_KIND_B48SOLO;
+        RansTable local_table;
+        std::shared_ptr<const RansTable> cached_table;
+        const RansTable* table = &local_table;
+        if (!shared) {
+            need(packet.model.empty(), "ZXV3D unexpected shared model");
+        } else if (cache) {
+            cached_table = lookup_or_build_table(w.id, packet.model);
+            table = cached_table.get();
+        } else {
+            Cursor model{packet.model};
+            read_rans_table(model, local_table);
+            need(model.input.empty(), "ZXV3D shared model trailing bytes");
+        }
+
+        std::array<U16, 4096> anchor{}, tmp{};
+        for (u32 s = 0; s < b.d; ++s) {
+            const bool requested = (w.layers & (1u << s)) != 0;
+            if (!requested && !(packet.root && s == 0)) continue;
+            Cursor cur{packet.checked_slice(w.id, s)};
+            if (!shared) read_rans_table(cur, local_table);
+            U16* target = (s == 0 && packet.root) ? anchor.data() : tmp.data();
+            decode_plane_dispatch(*table, cur.input, target, (packet.root && s) ? anchor.data() : nullptr,
+                                  b.w, b.h, w.rows, domain);
+            if (requested) out.scatter(w, s, target);
+        }
+    }
+
+    static constexpr size_t byte_budget = 8u << 20;
+
+    View stage(std::span<Byte>& storage, u64 at, size_t n) const {
+        need(n <= storage.size(), "ZXV3D plane exceeds staging space");
+        const auto bytes = storage.first(n);
+        fetch_payload(at, bytes);
+        storage = storage.subspan(n);
+        return bytes;
+    }
+
+    void verify_constant(u32 id, u32 s, View l2, u64 at, u32 n, std::span<Byte> scratch) const {
+        need(!scratch.empty(), "ZXV3D missing constant payload");
+        auto crc = slice_prefix(id, s, n);
+        while (n) {
+            const auto chunk = scratch.first(std::min<size_t>(n, scratch.size()));
+            fetch_payload(at, chunk);
+            if (g.is_signed) need(!chunk[0], "ZXV3D signed constant plane");
+            crc.add(chunk.data(), chunk.size());
+            at += chunk.size();
+            n -= u32(chunk.size());
+        }
+        need(load_le<u32>(l2.data() + 7u * s + 3u) == crc.value(), "ZXV3D slice CRC");
+    }
+
+    Packet stage_packet(const Window& w, std::span<Byte>& storage, bool xy) const {
+        const auto& entry = directory[w.id];
+        const auto l2 = stage(storage, g.l2_offset(w.id), 7u * w.b.d);
+        if (!xy && entry.len <= storage.size())
+            return parse_packet(w, l2, stage(storage, entry.offset, entry.len));
+
+        // Read only the prefix and model, then fetch the XY plane and any
+        // required anchor. The first two bytes are part of the brick CRC.
+        const auto header = storage.data();
+        const auto prefix = stage(storage, entry.offset, 2);
+        const u32 rest = load_le<U16>(prefix.data()) + 4u;
+        need(rest <= entry.len - 2u, "ZXV3D truncated brick header");
+        stage(storage, entry.offset + 2, rest);
+        return parse_packet(w, l2, View(header, 2u + rest), &storage);
+    }
+
+    // One task per unique brick. The single-ROI path can derive any brick
+    // directly, without a merge queue, a job list or an array of hits.
+    void dispatch(const Output& out, u32 workers, bool xy) const {
+        const auto rois = out.rois;
+        const auto payload = mapped.empty() ? View{} : mapped.subspan(size_t(prefix_offset));
+        auto decode_mapped = [&](const Window& w, bool cache) {
+            const auto& e = directory[w.id];
+            const auto l2 = payload.subspan(g.l2_offset(w.id), 7u * w.b.d);
+            const auto body = payload.subspan(size_t(e.offset), e.len);
+            decode(out, w, parse_packet(w, l2, body), cache);
+        };
+
+        const auto& q0 = rois.front();
+        const u32 nx = (q0.x + q0.width - 1) / g.e - q0.x / g.e + 1;
+        const u32 ny = (q0.y + q0.height - 1) / g.e - q0.y / g.e + 1;
+        const u32 nz = (q0.z + q0.depth - 1) / kGroupDepth - q0.z / kGroupDepth + 1;
+        const u32 count = nx * ny * nz;
+        auto start = [&](const zxdec_volume_roi& q) {
+            return (q.z / kGroupDepth) * g.per + (q.y / g.e) * g.nx + q.x / g.e;
+        };
+        const u32 base = start(q0);
+        auto brick_at = [&](u32 i) {
+            if (nx == g.nx && ny == g.ny) return base + i;
+            return base + (i / (nx * ny)) * g.per + (i / nx % ny) * g.nx + i % nx;
+        };
+        if (!mapped.empty() && rois.size() == 1) {
+            const U16 hit = 0;
+            run_parallel(count, workers, [&](size_t i) {
+                const auto w = out.window(g, {brick_at(u32(i)), 1, 0}, {&hit, 1});
+                decode_mapped(w, count <= cache_limit);
+            });
+            return;
+        }
+
+        // Callback storage belongs to this call. No worker retains an input
+        // view after run() returns. Only the caller invokes read_at.
+        constexpr size_t max_batch = 256;
+        ReadPool pool;
+        std::vector<Job> jobs;
+        std::vector<U16> hits;
+        size_t bytes = 0;
+        auto flush = [&] {
+            struct Work { Window window; Packet packet; };
+            std::vector<Work> batch;
+            batch.reserve(jobs.size());
+            std::unique_ptr<Byte[]> buffer(new Byte[bytes]);
+            std::span<Byte> storage(buffer.get(), bytes);
+            for (const auto& job : jobs) {
+                const auto w = out.window(g, job, hits);
+                batch.push_back({w, stage_packet(w, storage, xy)});
+            }
+            const u32 active = std::min(workers, u32(batch.size()));
+            auto run = [&](unsigned, size_t i) {
+                const auto& item = batch[i];
+                decode(out, item.window, item.packet, rois.size() != 1 || count <= cache_limit);
             };
-
-            if (domain.k == 1u) {
-                for (u32 s = 0; s < b.d; ++s) (void)fetch_slice(s);
-                task.emit_const(U16(domain.lo));
-                return;
-            }
-
-            RansTable local_table;
-            std::shared_ptr<const RansTable> cached_table;
-            const RansTable* table_ptr = &local_table;
-            if (shared) {
-                cached_table = lookup_or_build_table(id, model_bytes);
-                table_ptr = cached_table.get();
+            if (active > 1) {
+                pool.run(active, batch.size(), run);
             } else {
-                need(model_bytes.empty(), "ZXV3D unexpected shared model");
+                for (size_t i = 0; i < batch.size(); ++i) run(0, i);
             }
+            jobs.clear();
+            hits.clear();
+            bytes = 0;
+        };
+        auto begin_job = [&](u32 id) {
+            if (mapped.empty()) {
+                const size_t charge = std::min(byte_budget, size_t(directory[id].len) + 7u * g.bounds(id).d);
+                if (jobs.size() == max_batch || charge > byte_budget - bytes) flush();
+                bytes += charge;
+            }
+            jobs.push_back({id, 0, hits.size()});
+        };
 
-            const u32 rows_needed = task.y0 + task.ny;
-            std::array<U16, 4096> anchor{}, tmp{};
-            auto decode_layer = [&](u32 s) {
-                Cursor cur{fetch_slice(s)};
-                if (!shared) read_rans_table(cur, local_table);
-                U16* target = (s == 0 && root) ? anchor.data() : tmp.data();
-                decode_plane_dispatch(*table_ptr, cur.input, target, (root && s) ? anchor.data() : nullptr,
-                                      b.w, b.h, rows_needed, domain);
-                if (s >= task.z0 && s < task.z0 + task.nz) task.emit(s, target);
+        if (rois.size() == 1) {
+            for (u32 i = 0; i < count; ++i) {
+                begin_job(brick_at(i));
+                hits.push_back(0);
+                jobs.back().count = 1;
+            }
+        } else {
+            // Merge ascending iterators without constructing the Cartesian
+            // product. Each job indexes a flat span, including one-hit jobs.
+            struct RoiCursor {
+                u32 id;
+                U16 roi;
+                bool operator<(const RoiCursor& rhs) const { return id > rhs.id; }
             };
-            if (task.z0 && root) decode_layer(0);
-            for (u32 s = task.z0; s < task.z0 + task.nz; ++s) decode_layer(s);
-        });
+            std::priority_queue<RoiCursor> queue;
+            for (U16 i = 0; i < rois.size(); ++i) queue.push({start(rois[i]), i});
+            while (!queue.empty()) {
+                const u32 id = queue.top().id;
+                const auto b = g.bounds(id);
+                begin_job(id);
+                do {
+                    const auto qi = queue.top().roi;
+                    queue.pop();
+                    hits.push_back(qi);
+                    ++jobs.back().count;
+                    const auto& q = rois[qi];
+                    if (b.x + b.w < q.x + q.width) {
+                        queue.push({id + 1u, qi});
+                    } else if (b.y + b.h < q.y + q.height) {
+                        queue.push({id - id % g.nx + g.nx + q.x / g.e, qi});
+                    } else if (b.z + b.d < q.z + q.depth) {
+                        queue.push({id - id % g.per + g.per + (q.y / g.e) * g.nx + q.x / g.e, qi});
+                    }
+                } while (!queue.empty() && queue.top().id == id);
+            }
+        }
+        if (mapped.empty()) {
+            flush();
+        } else {
+            // A one-pass working set larger than the LRU would just evict
+            // itself. Build its models on each worker's stack instead.
+            run_parallel(jobs.size(), workers, [&](size_t i) {
+                decode_mapped(out.window(g, jobs[i], hits), jobs.size() <= cache_limit);
+            });
+        }
     }
 };
 
@@ -655,6 +889,10 @@ VolumeReader::VolumeReader(uint64_t length, ReadAt read_at) : impl_(std::make_un
 
 VolumeReader::~VolumeReader() = default;
 
+uint32_t VolumeReader::sample_type() const noexcept {
+    return impl_->g.is_signed ? ZXDEC_SAMPLE_I16 : ZXDEC_SAMPLE_U16;
+}
+
 zxdec_volume_info VolumeReader::info() const noexcept {
     const auto& g = impl_->g;
     return {
@@ -664,10 +902,12 @@ zxdec_volume_info VolumeReader::info() const noexcept {
     };
 }
 
-void VolumeReader::read_rois(std::span<const zxdec_volume_roi> rois, uint16_t* dst,
+void VolumeReader::read_rois(std::span<const zxdec_volume_roi> rois, void* output,
                              size_t dst_bytes, uint32_t threads) const {
+    auto* dst = static_cast<Byte*>(output);
     const auto& g = impl_->g;
-    need(!rois.empty() && rois.size() <= 4096u, "ZXV3D ROI count must be 1..4096");
+    zxdec_internal::require(!rois.empty() && rois.size() <= 4096u, ZXDEC_ERR_INVALID_ARGUMENT,
+                            "ZXV3D ROI count must be 1..4096");
     size_t total_voxels = 0;
     std::vector<size_t> roi_offsets;
     roi_offsets.reserve(rois.size());
@@ -687,149 +927,28 @@ void VolumeReader::read_rois(std::span<const zxdec_volume_roi> rois, uint16_t* d
     zxdec_internal::require(dst_bytes >= required_bytes, ZXDEC_ERR_BUFFER_TOO_SMALL,
                             "ZXV3D ROI output buffer too small");
 
-    std::vector<Impl::BrickTask> tasks;
-    for (size_t qi = 0; qi < rois.size(); ++qi) {
-        const auto& q = rois[qi];
-        uint16_t* roi_dst = dst + roi_offsets[qi];
-        const u32 z_first = q.z / kGroupDepth;
-        const u32 z_last = (q.z + q.depth - 1u) / kGroupDepth;
-        const u32 y_first = q.y / g.e;
-        const u32 y_last = (q.y + q.height - 1u) / g.e;
-        const u32 x_first = q.x / g.e;
-        const u32 x_last = (q.x + q.width - 1u) / g.e;
-        for (u32 gz = z_first; gz <= z_last; ++gz) {
-            for (u32 gy = y_first; gy <= y_last; ++gy) {
-                for (u32 gx = x_first; gx <= x_last; ++gx) {
-                    const u32 id = gz * g.per + gy * g.nx + gx;
-                    const auto b = g.bounds(id);
-                    const u32 oz0 = std::max(q.z, b.z), oz1 = std::min(q.z + q.depth, b.z + b.d);
-                    const u32 oy0 = std::max(q.y, b.y), oy1 = std::min(q.y + q.height, b.y + b.h);
-                    const u32 ox0 = std::max(q.x, b.x), ox1 = std::min(q.x + q.width, b.x + b.w);
-                    Impl::BrickTask task{};
-                    task.brick_id = id;
-                    task.z0 = oz0 - b.z; task.nz = oz1 - oz0;
-                    task.y0 = oy0 - b.y; task.ny = oy1 - oy0;
-                    task.x0 = ox0 - b.x; task.nx = ox1 - ox0;
-                    task.b = b;
-                    task.emit = [roi_dst, q, b, oy0, oy1, ox0, ox1](u32 s, const U16* plane) {
-                        const u32 gz_abs = b.z + s;
-                        const size_t z_off = size_t(gz_abs - q.z) * size_t(q.height) * size_t(q.width);
-                        for (u32 y_abs = oy0; y_abs < oy1; ++y_abs) {
-                            const size_t dst_off = z_off + size_t(y_abs - q.y) * size_t(q.width) + (ox0 - q.x);
-                            const size_t src_off = size_t(y_abs - b.y) * size_t(b.w) + (ox0 - b.x);
-                            std::memcpy(roi_dst + dst_off, plane + src_off, size_t(ox1 - ox0) * sizeof(U16));
-                        }
-                    };
-                    task.emit_const = [roi_dst, q, oz0, oz1, oy0, oy1, ox0, ox1](U16 val) {
-                        for (u32 z_abs = oz0; z_abs < oz1; ++z_abs) {
-                            const size_t z_off = size_t(z_abs - q.z) * size_t(q.height) * size_t(q.width);
-                            for (u32 y_abs = oy0; y_abs < oy1; ++y_abs) {
-                                const size_t dst_off = z_off + size_t(y_abs - q.y) * size_t(q.width) + (ox0 - q.x);
-                                std::fill_n(roi_dst + dst_off, ox1 - ox0, val);
-                            }
-                        }
-                    };
-                    tasks.push_back(std::move(task));
-                }
-            }
-        }
-    }
-    impl_->stage_and_run(tasks, threads);
+    const auto& first = rois.front();
+    const bool xy = rois.size() == 1 && first.depth == 1 && first.height == g.height &&
+                    first.width == g.width && g.depth > 1;
+    impl_->dispatch({rois, roi_offsets, dst}, zxdec_internal::resolve_threads(threads), xy);
 }
 
-void VolumeReader::read_slice(zxdec_volume_axis axis, uint32_t slice_index, uint16_t* dst,
+void VolumeReader::read_slice(zxdec_volume_axis axis, uint32_t slice_index, void* output,
                               size_t dst_bytes, uint32_t threads) const {
     const auto& g = impl_->g;
     zxdec_internal::require(axis <= ZXDEC_AXIS_YZ, ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXV3D slice axis");
     const u32 axis_len = (axis == ZXDEC_AXIS_XY) ? g.depth : ((axis == ZXDEC_AXIS_XZ) ? g.height : g.width);
     zxdec_internal::require(slice_index < axis_len, ZXDEC_ERR_INVALID_ARGUMENT, "ZXV3D slice index out of range");
-    const u32 out_w = (axis == ZXDEC_AXIS_YZ) ? g.height : g.width;
-    const u32 out_h = (axis == ZXDEC_AXIS_XY) ? g.height : g.depth;
-    const size_t required = mul_checked(mul_checked(out_w, out_h), sizeof(uint16_t));
-    zxdec_internal::require(dst_bytes >= required, ZXDEC_ERR_BUFFER_TOO_SMALL,
-                            "ZXV3D slice output buffer too small");
-
-    std::vector<Impl::BrickTask> tasks;
-    if (axis == ZXDEC_AXIS_XY) {
-        const u32 j = slice_index / kGroupDepth;
-        tasks.reserve(size_t(g.ny) * size_t(g.nx));
-        for (u32 r = 0; r < g.ny; ++r) {
-            for (u32 t = 0; t < g.nx; ++t) {
-                const u32 id = j * g.per + r * g.nx + t;
-                const auto b = g.bounds(id);
-                Impl::BrickTask task{};
-                task.brick_id = id;
-                task.z0 = slice_index - b.z; task.nz = 1u;
-                task.y0 = 0; task.ny = b.h;
-                task.x0 = 0; task.nx = b.w;
-                task.b = b;
-                task.emit = [dst, out_w, b](u32, const U16* plane) {
-                    for (u32 iy = 0; iy < b.h; ++iy)
-                        std::memcpy(dst + size_t(b.y + iy) * out_w + b.x, plane + size_t(iy) * b.w, size_t(b.w) * 2u);
-                };
-                task.emit_const = [dst, out_w, b](U16 val) {
-                    for (u32 iy = 0; iy < b.h; ++iy)
-                        std::fill_n(dst + size_t(b.y + iy) * out_w + b.x, b.w, val);
-                };
-                tasks.push_back(std::move(task));
-            }
-        }
-    } else if (axis == ZXDEC_AXIS_XZ) {
-        const u32 r = slice_index / g.e;
-        const u32 z_groups = (g.depth + kGroupDepth - 1u) / kGroupDepth;
-        tasks.reserve(size_t(z_groups) * size_t(g.nx));
-        for (u32 j = 0; j < z_groups; ++j) {
-            for (u32 t = 0; t < g.nx; ++t) {
-                const u32 id = j * g.per + r * g.nx + t;
-                const auto b = g.bounds(id);
-                const u32 local_y = slice_index - b.y;
-                Impl::BrickTask task{};
-                task.brick_id = id;
-                task.z0 = 0; task.nz = b.d;
-                task.y0 = local_y; task.ny = 1u;
-                task.x0 = 0; task.nx = b.w;
-                task.b = b;
-                task.emit = [dst, out_w, b, local_y](u32 s, const U16* plane) {
-                    std::memcpy(dst + size_t(b.z + s) * out_w + b.x, plane + size_t(local_y) * b.w, size_t(b.w) * 2u);
-                };
-                task.emit_const = [dst, out_w, b](U16 val) {
-                    for (u32 s = 0; s < b.d; ++s)
-                        std::fill_n(dst + size_t(b.z + s) * out_w + b.x, b.w, val);
-                };
-                tasks.push_back(std::move(task));
-            }
-        }
-    } else {
-        const u32 t = slice_index / g.e;
-        const u32 z_groups = (g.depth + kGroupDepth - 1u) / kGroupDepth;
-        tasks.reserve(size_t(z_groups) * size_t(g.ny));
-        for (u32 j = 0; j < z_groups; ++j) {
-            for (u32 r = 0; r < g.ny; ++r) {
-                const u32 id = j * g.per + r * g.nx + t;
-                const auto b = g.bounds(id);
-                const u32 local_x = slice_index - b.x;
-                Impl::BrickTask task{};
-                task.brick_id = id;
-                task.z0 = 0; task.nz = b.d;
-                task.y0 = 0; task.ny = b.h;
-                task.x0 = local_x; task.nx = 1u;
-                task.b = b;
-                task.emit = [dst, out_w, b, local_x](u32 s, const U16* plane) {
-                    const size_t row_off = size_t(b.z + s) * out_w + b.y;
-                    for (u32 iy = 0; iy < b.h; ++iy) dst[row_off + iy] = plane[size_t(iy) * b.w + local_x];
-                };
-                task.emit_const = [dst, out_w, b](U16 val) {
-                    for (u32 s = 0; s < b.d; ++s)
-                        std::fill_n(dst + size_t(b.z + s) * out_w + b.y, b.h, val);
-                };
-                tasks.push_back(std::move(task));
-            }
-        }
-    }
-    impl_->stage_and_run(tasks, threads);
+    // A unit extent in Z, Y or X gives exactly the packed YX, ZX or ZY
+    // layout. Share validation, row stopping, staging and worker lifetime.
+    zxdec_volume_roi q{0, 0, 0, g.depth, g.height, g.width};
+    if (axis == ZXDEC_AXIS_XY) { q.z = slice_index; q.depth = 1; }
+    else if (axis == ZXDEC_AXIS_XZ) { q.y = slice_index; q.height = 1; }
+    else { q.x = slice_index; q.width = 1; }
+    read_rois({&q, 1}, output, dst_bytes, threads);
 }
 
-void VolumeReader::read_full(uint16_t* dst, size_t dst_bytes, uint32_t threads) const {
+void VolumeReader::read_full(void* dst, size_t dst_bytes, uint32_t threads) const {
     const auto& g = impl_->g;
     const size_t total_voxels = mul_checked(mul_checked(g.depth, g.height), g.width);
     const size_t required_bytes = mul_checked(total_voxels, sizeof(uint16_t));

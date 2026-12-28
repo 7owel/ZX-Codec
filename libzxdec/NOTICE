@@ -4,8 +4,9 @@ Copyright (c) 2026 ZhenXiang (Wuxi) Technology Co., Ltd.
 This product includes software developed by ZhenXiang (Wuxi) Technology Co., Ltd.
 (https://zxcodec.com) and licensed under the Apache License, Version 2.0.
 Only pure-decode implementations for the 6 public ZX formats (ZXI, ZXIL v1/v2/v2.2
-public whitelist modes, ZXF2 HALF/FLOAT/UINT, ZXV1, ZXRAW full-frame public
-modes, and ZXV3D public profiles kind 1..4) are included in libzxdec.
+public whitelist modes, ZXF2 HALF/FLOAT/UINT, ZXV1, ZXRAW full-frame and
+rectangular sensor reads in public strip modes, and ZXV3D unsigned kinds
+1..4 and signed 16-bit B48 tag 0x101) are included in libzxdec.
 No encoder source code, compression paths, or proprietary extensions are part of libzxdec.
 
 Informational Scope Note (Apache-2.0 Section 4(d)):
@@ -25,7 +26,7 @@ Third-Party Components Included in This Distribution:
    Local modifications documented in third_party/zstd/LOCAL_MODIFICATIONS.txt:
    (a) Single-threaded WebAssembly build guard around ZSTD_MULTITHREAD.
    (b) Two-pass global largest-remainder FSE frequency normalization (encoder-side
-       section stripped from third_party/zstd/zstd_read.c).
+       section stripped from the bundled decompressor source).
 
 2. LZ4 Library (decompressor-only subset, v1.12.0, BSD-2-Clause)
    Copyright (c) 2011-2020, Yann Collet. All rights reserved.
@@ -47,8 +48,12 @@ Third-Party Components Included in This Distribution:
    Full license text retained in third_party/libdeflate/COPYING.
 
 Adobe DNG Specification Patent Attribution (Zero Adobe DNG SDK Code):
-libzxdec contains no Adobe DNG SDK source code or binaries. This notice is displayed
-solely pursuant to Adobe's public royalty-free Digital Negative (DNG) Specification
-Patent License for clean-room DNG metadata interoperability and does not modify
-Apache-2.0.
+libzxdec contains no Adobe DNG SDK source code or binaries, and ZhenXiang is not
+affiliated with or endorsed by Adobe. This notice is displayed solely pursuant to
+Adobe's public royalty-free Digital Negative (DNG) Specification Patent License
+(https://helpx.adobe.com/camera-raw/digital-negative.html) for clean-room DNG
+metadata interoperability and does not modify Apache-2.0.
+The grant applies to Essential Claims for DNG-compliant reading or writing.
+It excludes “(c) the implementation of file formats other than DNG” and does
+not cover the .zxraw format itself.
 This product includes DNG technology under license by Adobe.

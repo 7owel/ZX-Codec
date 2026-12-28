@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include "read_workload.hpp"
 #include "common/image_metadata.hpp"
 #include "internal.hpp"
 #include "codec/w102_band.hpp"
@@ -255,7 +256,12 @@ void Raster::read(const zxi_rect& r, const Settings& options, const Destination&
             bw, bh, info.channels, info.depth, file_or_cb, uint64_t(max_part_bytes), needs_temp);
     }
     const auto thread_limit = worker_thread_limit(working);
-    parallel_with_state(count, std::min(options.threads,thread_limit), [] { return WorkerScratch{}; },
+    // For sparse v1 layers r is already clipped to the stored overlap.
+    const auto covered = zxdec_internal::covered_extent(x0, x1, bw, info.width) *
+                         zxdec_internal::covered_extent(y0, y1, bh, info.height);
+    const auto workers = zxdec_internal::read_workers(std::min(options.threads, thread_limit),
+                                                      count, covered, pixel_bytes(info.channels, info.depth));
+    parallel_with_state(count, workers, [] { return WorkerScratch{}; },
                         [&](uint32_t i, WorkerScratch& ws) {
         const auto x = x0 + i % nx, y = y0 + i / nx;
         const auto px = x*bw, py = y*bh;

@@ -43,22 +43,45 @@ public:
         profile_.linearize({samples, count});
     }
 
-    void read_u16(const zxdec_rect* region, uint16_t* dst, size_t count, uint32_t threads) const override {
-        const auto& s = archive_->h.shape;
+    void read_rows(const zxdec_rect* region, void* dst, size_t bytes,
+                   size_t row_stride, uint32_t threads) const override {
+        const auto& h = archive_->h;
+        const auto& s = h.shape;
+        const auto r = region ? *region : zxdec_rect{0, 0, s.w, s.h};
+        zxdec_internal::require(r.width && r.height && r.x < s.w && r.y < s.h &&
+                                r.width <= s.w - r.x && r.height <= s.h - r.y,
+                                ZXDEC_ERR_INVALID_ARGUMENT, "ZXRAW region out of bounds");
+        const size_t samples = size_t(r.width) * s.ch;
+        const size_t tight = samples * sizeof(uint16_t);
+        const size_t stride = row_stride ? row_stride : tight;
+        zxdec_internal::require(stride >= tight &&
+                                (r.height == 1 || stride <= (SIZE_MAX - tight) / (r.height - 1)),
+                                ZXDEC_ERR_INVALID_ARGUMENT, "Invalid ZXRAW row stride");
+        zxdec_internal::require(bytes >= (r.height - 1) * stride + tight,
+                                ZXDEC_ERR_BUFFER_TOO_SMALL, "ZXRAW output buffer too small");
         const unsigned workers = std::clamp<unsigned>(threads ? threads : 4u, 1u, 64u);
-        if (region) {
-            zxdec_internal::require(region->width > 0u && region->height > 0u &&
-                                    region->x < s.w && region->y < s.h &&
-                                    region->width <= s.w - region->x && region->height <= s.h - region->y,
-                                    ZXDEC_ERR_INVALID_ARGUMENT, "ZXRAW region out of bounds");
-        }
-        if (!region || (region->x == 0 && region->y == 0 && region->width == s.w && region->height == s.h)) {
-            const size_t expected = rw::sample_count(s.w, s.h, s.ch);
-            zxdec_internal::require(count >= expected, ZXDEC_ERR_BUFFER_TOO_SMALL, "ZXRAW output buffer too small");
-            archive_->decode(dst, workers);
+        const bool full = r.width == s.w && r.height == s.h;
+        if (full && stride == tight && reinterpret_cast<uintptr_t>(dst) % alignof(uint16_t) == 0) {
+            archive_->decode(static_cast<uint16_t*>(dst), workers);
             return;
         }
-        throw zxdec_internal::StatusError(ZXDEC_ERR_UNSUPPORTED, zxdec_profile::raw_crop_error);
+        if (full) archive_->preflight();
+        const size_t first = r.y / h.strip;
+        const size_t last = (r.y + r.height - 1) / h.strip;
+        // unpack_strip checks each requested mode. A partial read never
+        // probes unrelated strips. Restore at the original CFA coordinates.
+        rw::parallel(last - first + 1, workers, [&](size_t part) {
+            const size_t i = first + part;
+            const auto ranked = archive_->unpack_strip(i);
+            const auto top = static_cast<uint32_t>(i * h.strip);
+            const auto bottom = std::min(top + h.strip, r.y + r.height);
+            rw::Words row(samples);
+            for (auto y = std::max(top, r.y); y < bottom; ++y) {
+                const size_t off = (size_t(y - top) * s.w + r.x) * s.ch;
+                rw::restore_row(s, archive_->maps, r.x, y, r.width, ranked.data() + off, row.data());
+                std::memcpy(static_cast<uint8_t*>(dst) + size_t(y - r.y) * stride, row.data(), tight);
+            }
+        });
     }
 
     void read_preview_rgb8(uint32_t mode, uint8_t* dst, size_t dst_bytes, uint32_t threads) const override {

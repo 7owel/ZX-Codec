@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
-project(libzxdec VERSION 2.1.1 LANGUAGES C CXX)
+project(libzxdec VERSION 2.2.0 LANGUAGES C CXX)
 
 # Determine whether we are building standalone (exported Apache-2.0 source tree)
 # or in-tree as a subdirectory of the parent source repository.
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/zstd")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/host_reader")
     set(ZXDEC_STANDALONE ON)
     set(ZXDEC_CORE_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/include")
     set(ZXDEC_COMMON_DIR   "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/src/common")
@@ -15,7 +15,9 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/zstd")
     set(ZXDEC_VIDEO_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/src/video")
     set(ZXDEC_ZSTD_DIR     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/zstd")
     set(ZXDEC_LZ4_DIR      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lz4")
-    set(ZXDEC_SIMDE_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/simde")
+    # SIMD emulation is required by the portable video and RAW objects.
+    find_path(ZXDEC_SIMDE_DIR simde/x86/avx2.h
+        HINTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/simde" REQUIRED)
     set(ZXDEC_PCLMUL_CPP   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libdeflate/v22_pclmul.cpp")
     set(ZXDEC_RASTER_NEON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/raster_neon")
 endif()
@@ -52,13 +54,13 @@ set(_zxdec_zstd_prefix_hdr "${CMAKE_CURRENT_SOURCE_DIR}/src/common/zxdec_zstd_pr
 set(_zxdec_lz4_prefix_hdr "${CMAKE_CURRENT_SOURCE_DIR}/src/common/zxdec_lz4_prefix.h")
 
 set(_zxdec_sys_libs)
+set(_zxdec_system_names)
 set(_zxdec_pc_requires_private)
 
 if(ZXDEC_USE_SYSTEM_ZSTD)
     find_path(ZXDEC_SYSTEM_ZSTD_INCLUDE_DIR zstd.h REQUIRED)
-    find_library(ZXDEC_SYSTEM_ZSTD_LIBRARY NAMES zstd zstd_static libzstd REQUIRED)
     set(ZXDEC_ZSTD_INC_ACTIVE "${ZXDEC_SYSTEM_ZSTD_INCLUDE_DIR}")
-    list(APPEND _zxdec_sys_libs "${ZXDEC_SYSTEM_ZSTD_LIBRARY}")
+    list(APPEND _zxdec_system_names zstd)
     list(APPEND _zxdec_pc_requires_private "libzstd")
 else()
     set(ZXDEC_ZSTD_INC_ACTIVE "${ZXDEC_ZSTD_DIR}")
@@ -66,13 +68,22 @@ endif()
 
 if(ZXDEC_USE_SYSTEM_LZ4)
     find_path(ZXDEC_SYSTEM_LZ4_INCLUDE_DIR lz4.h REQUIRED)
-    find_library(ZXDEC_SYSTEM_LZ4_LIBRARY NAMES lz4 lz4_static liblz4 REQUIRED)
     set(ZXDEC_LZ4_INC_ACTIVE "${ZXDEC_SYSTEM_LZ4_INCLUDE_DIR}")
-    list(APPEND _zxdec_sys_libs "${ZXDEC_SYSTEM_LZ4_LIBRARY}")
+    list(APPEND _zxdec_system_names lz4)
     list(APPEND _zxdec_pc_requires_private "liblz4")
 else()
     set(ZXDEC_LZ4_INC_ACTIVE "${ZXDEC_LZ4_DIR}")
 endif()
+
+# Export namespaced targets rather than the producer's library paths.
+foreach(_name IN LISTS _zxdec_system_names)
+    string(TOUPPER "${_name}" _upper)
+    find_library(ZXDEC_SYSTEM_${_upper}_LIBRARY NAMES ${_name} ${_name}_static lib${_name} REQUIRED)
+    add_library(libzxdec::system_${_name} UNKNOWN IMPORTED)
+    set_target_properties(libzxdec::system_${_name} PROPERTIES
+        IMPORTED_LOCATION "${ZXDEC_SYSTEM_${_upper}_LIBRARY}")
+    list(APPEND _zxdec_sys_libs libzxdec::system_${_name})
+endforeach()
 
 function(zxdec_apply_vendor_prefixes target)
     if(NOT ZXDEC_USE_SYSTEM_ZSTD)
@@ -138,6 +149,18 @@ function(zxdec_configure_obj target)
         $<$<BOOL:${ZXDEC_ENABLE_X86_AVX2}>:ZX_NATIVE_X86_AVX2=1>
     )
     zxdec_apply_vendor_prefixes(${target})
+    # GNU objcopy cannot localize STB_GNU_UNIQUE in the merged ELF object.
+    if(ZXDEC_BUILD_STATIC AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,GNU>:-fno-gnu-unique>")
+    endif()
+    if(WIN32 OR APPLE)
+        set(_private "${CMAKE_CURRENT_SOURCE_DIR}/src/common/private_names.h")
+        if(MSVC)
+            target_compile_options(${target} PRIVATE "/FI${_private}")
+        else()
+            target_compile_options(${target} PRIVATE "SHELL:-include \"${_private}\"")
+        endif()
+    endif()
     if(WIN32)
         target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE)
     endif()
@@ -227,7 +250,9 @@ set(ZXDEC_TILE_SRCS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/tile/container_decode.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/tile/tile_decode.cpp"
 )
-if(ZXDEC_ENABLE_X86_AVX2)
+set(_zxdec_pclmul OFF)
+if(ZXDEC_ENABLE_X86_AVX2 AND EXISTS "${ZXDEC_PCLMUL_CPP}")
+    set(_zxdec_pclmul ON)
     list(APPEND ZXDEC_TILE_SRCS "${ZXDEC_PCLMUL_CPP}")
     if(NOT MSVC)
         set_source_files_properties("${ZXDEC_PCLMUL_CPP}" PROPERTIES COMPILE_OPTIONS "-mpclmul;-msse4.1")
@@ -239,7 +264,7 @@ zxdec_configure_obj(zxdec_tile_obj)
 target_compile_definitions(zxdec_tile_obj PRIVATE
     zx=zxdec_tile_ns
     ZX_TILE_HOST_READER=1
-    $<$<BOOL:${ZXDEC_ENABLE_X86_AVX2}>:ZX_TILE_RUNTIME_DISPATCH=1>
+    $<$<BOOL:${_zxdec_pclmul}>:ZX_TILE_RUNTIME_DISPATCH=1>
 )
 target_include_directories(zxdec_tile_obj PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -362,7 +387,17 @@ else()
     target_compile_options(zxdec_raw_obj PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include \"${ZXDEC_HOST_RDR_DIR}/host_constant.hpp\">")
 endif()
 
-# --- 7. Format 6: ZXV3D Public kind 1..4 Pure Decoder (Multi-Core + Runtime AVX2) ---
+# Stock SIMDe lacks the bundled aggregate-only AVX option. Keep portable
+# x86 objects independent of the AVX vector ABI, without changing the
+# runtime-dispatched AVX2 objects or the portable ARM implementation.
+if(ZXDEC_STANDALONE AND _default_x86_avx2 AND NOT MSVC AND
+   NOT ZXDEC_SIMDE_DIR STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}/third_party/simde")
+    set_property(SOURCE ${ZXDEC_TILE_SRCS} "${ZXDEC_VIDEO_FRAME_CPP}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/src/raw/raw_decode.cpp"
+                 APPEND PROPERTY COMPILE_DEFINITIONS SIMDE_NO_VECTOR=1)
+endif()
+
+# --- 7. Format 6: ZXV3D Public U16 kinds 1..4 and I16 kind 1 Pure Decoder (Multi-Core + Runtime AVX2) ---
 set(ZXDEC_VOL_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/src/volume/volume_decode.cpp")
 if(ZXDEC_ENABLE_X86_AVX2)
     list(APPEND ZXDEC_VOL_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/src/volume/volume_decode_avx2.cpp")
@@ -379,50 +414,92 @@ target_include_directories(zxdec_volume_obj PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/volume"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/common"
     "${ZXDEC_CORE_INCLUDE}"
+    "${ZXDEC_HOST_RDR_DIR}"
 )
 
 # --- 8. Unified C11 ABI Facade ---
-add_library(zxdec_api_obj OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/src/api/zxdec_capi.cpp")
-zxdec_configure_obj(zxdec_api_obj)
-target_compile_definitions(zxdec_api_obj PRIVATE ZXDEC_STATIC=1)
-target_include_directories(zxdec_api_obj PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/api"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/common"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/internal_api"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/hdr"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/raw"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/volume"
-    "${ZXDEC_CORE_INCLUDE}"
-    "${ZXDEC_COMMON_DIR}"
-    "${ZXDEC_HOST_RDR_DIR}"
-    "${ZXDEC_VIDEO_DIR}"
-    "${ZXDEC_VIDEO_DIR}/core"
-    "${ZXDEC_ZSTD_INC_ACTIVE}"
-    "${ZXDEC_SIMDE_DIR}"
-)
-if(ZXDEC_STANDALONE)
-    target_include_directories(zxdec_api_obj PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps"
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/src")
-endif()
+function(zxdec_api_object target mode)
+    add_library(${target} OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/src/api/zxdec_capi.cpp")
+    zxdec_configure_obj(${target})
+    target_compile_definitions(${target} PRIVATE ${mode}=1)
+    target_include_directories(${target} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/api"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/common"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/internal_api"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/hdr"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/raw"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/volume"
+        "${ZXDEC_CORE_INCLUDE}"
+        "${ZXDEC_COMMON_DIR}"
+        "${ZXDEC_HOST_RDR_DIR}"
+        "${ZXDEC_VIDEO_DIR}"
+        "${ZXDEC_VIDEO_DIR}/core"
+        "${ZXDEC_ZSTD_INC_ACTIVE}"
+        "${ZXDEC_SIMDE_DIR}"
+    )
+    if(ZXDEC_STANDALONE)
+        target_include_directories(${target} PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps"
+            "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/src")
+    endif()
+endfunction()
 
-set(ZXDEC_ALL_OBJECTS
-    $<TARGET_OBJECTS:zxdec_raster_obj>
-    $<TARGET_OBJECTS:zxdec_tile_obj>
-    $<TARGET_OBJECTS:zxdec_hdr_obj>
-    $<TARGET_OBJECTS:zxdec_video_obj>
-    $<TARGET_OBJECTS:zxdec_raw_obj>
-    $<TARGET_OBJECTS:zxdec_volume_obj>
-    $<TARGET_OBJECTS:zxdec_api_obj>
-)
+set(_zxdec_obj_targets zxdec_raster_obj zxdec_tile_obj zxdec_hdr_obj
+    zxdec_video_obj zxdec_raw_obj zxdec_volume_obj)
 if(TARGET zxdec_entropy)
-    list(PREPEND ZXDEC_ALL_OBJECTS $<TARGET_OBJECTS:zxdec_entropy>)
+    list(PREPEND _zxdec_obj_targets zxdec_entropy)
 endif()
+set(ZXDEC_ALL_OBJECTS)
+foreach(_target IN LISTS _zxdec_obj_targets)
+    list(APPEND ZXDEC_ALL_OBJECTS $<TARGET_OBJECTS:${_target}>)
+endforeach()
 
 # --- 9. Static & Shared Library Targets ---
 if(ZXDEC_BUILD_STATIC)
-    add_library(zxdec_static STATIC ${ZXDEC_ALL_OBJECTS})
+    zxdec_api_object(zxdec_api_obj ZXDEC_STATIC)
+    set(_objects ${ZXDEC_ALL_OBJECTS} $<TARGET_OBJECTS:zxdec_api_obj>)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
+        # Resolve inter-object calls first. Flatten COMDAT groups before localizing
+        # their signatures, so an unrelated link unit cannot discard a local target.
+        set(_check "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_static.cmake")
+        set(_out "${CMAKE_CURRENT_BINARY_DIR}/static-$<CONFIG>")
+        set(_obj "${_out}/zxdec.o")
+        # Keep long absolute object lists out of shell command lines.
+        file(GENERATE OUTPUT "${_out}/objects.rsp" CONTENT "\"$<JOIN:${_objects},\"\n\">\"\n")
+        add_custom_command(OUTPUT "${_obj}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${_out}"
+            COMMAND ${CMAKE_COMMAND} "-DKEEP=${_out}/abi" -P "${_check}"
+            COMMAND "${CMAKE_LINKER}" -r --force-group-allocation -o "${_out}/merged.o" "@${_out}/objects.rsp"
+            COMMAND "${CMAKE_OBJCOPY}" "--keep-global-symbols=${_out}/abi" "${_out}/merged.o" "${_obj}"
+            DEPENDS ${_objects} "${_out}/objects.rsp" "${_check}" "${CMAKE_CURRENT_SOURCE_DIR}/exports/libzxdec.def"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/exports/libzxdec.map" "${CMAKE_CURRENT_SOURCE_DIR}/include/zxdec/zxdec.h"
+            COMMAND_EXPAND_LISTS VERBATIM)
+        add_library(zxdec_static STATIC "${_obj}")
+        # Order the recursive Make targets as well as tracking individual .o
+        # timestamps in DEPENDS above. Both lists come from the same producers.
+        add_dependencies(zxdec_static ${_zxdec_obj_targets} zxdec_api_obj)
+        set_target_properties(zxdec_static PROPERTIES LINKER_LANGUAGE CXX)
+        # Detect explicit ASan flags for the active configuration only.
+        set(_asan 0)
+        set(_address "(^|[ \t])-fsanitize=([^, \t]+,)*address(,|[ \t]|$)")
+        if("${CMAKE_C_FLAGS} ${CMAKE_CXX_FLAGS}" MATCHES "${_address}")
+            set(_asan 1)
+        else()
+            foreach(_cfg IN LISTS CMAKE_BUILD_TYPE CMAKE_CONFIGURATION_TYPES)
+                string(TOUPPER "${_cfg}" _uc)
+                if("${CMAKE_C_FLAGS_${_uc}} ${CMAKE_CXX_FLAGS_${_uc}}" MATCHES "${_address}")
+                    set(_asan "$<OR:${_asan},$<CONFIG:${_cfg}>>")
+                endif()
+            endforeach()
+        endif()
+        add_custom_command(TARGET zxdec_static POST_BUILD
+            COMMAND ${CMAKE_COMMAND} "-DNM=${CMAKE_NM}" "-DINPUT=$<TARGET_FILE:zxdec_static>"
+                "-DCONFIG=$<CONFIG>" "-DASAN=${_asan}" -P "${_check}"
+            VERBATIM)
+    else()
+        add_library(zxdec_static STATIC ${_objects})
+    endif()
     add_library(libzxdec::static ALIAS zxdec_static)
     if(WIN32)
         set_target_properties(zxdec_static PROPERTIES EXPORT_NAME static OUTPUT_NAME zxdec_static)
@@ -447,11 +524,8 @@ if(ZXDEC_BUILD_STATIC)
 endif()
 
 if(ZXDEC_BUILD_SHARED)
-    set(_shared_extra)
-    if(WIN32)
-        list(APPEND _shared_extra "${CMAKE_CURRENT_SOURCE_DIR}/exports/libzxdec.def")
-    endif()
-    add_library(zxdec SHARED ${ZXDEC_ALL_OBJECTS} ${_shared_extra})
+    zxdec_api_object(zxdec_dll_obj ZXDEC_BUILD_DLL)
+    add_library(zxdec SHARED ${ZXDEC_ALL_OBJECTS} $<TARGET_OBJECTS:zxdec_dll_obj>)
     add_library(libzxdec::shared ALIAS zxdec)
     set_target_properties(zxdec PROPERTIES
         EXPORT_NAME shared
@@ -466,6 +540,8 @@ if(ZXDEC_BUILD_SHARED)
     target_link_libraries(zxdec PRIVATE Threads::Threads ${_zxdec_sys_libs})
     if(MSVC)
         target_link_options(zxdec PRIVATE /Brepro /OPT:REF /OPT:ICF /INCREMENTAL:NO)
+    elseif(WIN32)
+        target_link_options(zxdec PRIVATE -Wl,--exclude-all-symbols)
     elseif(APPLE)
         set(_export_syms "${CMAKE_CURRENT_BINARY_DIR}/libzxdec_darwin.syms")
         file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/exports/libzxdec.def" _def_lines)
@@ -479,6 +555,7 @@ if(ZXDEC_BUILD_SHARED)
         file(WRITE "${_export_syms}" "${_sym_content}")
         target_link_options(zxdec PRIVATE "-Wl,-exported_symbols_list,${_export_syms}" -Wl,-dead_strip)
     else()
+        set_property(TARGET zxdec APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports/libzxdec.map")
         target_link_options(zxdec PRIVATE
             "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports/libzxdec.map"
             -Wl,--gc-sections)
@@ -525,10 +602,21 @@ if(ZXDEC_BUILD_TESTS)
     set_target_properties(test_libzxdec_capi PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(test_libzxdec_capi PRIVATE ${_zxdec_link_target})
 
+    add_executable(test_streaming tests/test_streaming.cpp)
+    target_compile_features(test_streaming PRIVATE cxx_std_20)
+    target_link_libraries(test_streaming PRIVATE ${_zxdec_link_target} Threads::Threads)
+    add_test(NAME libzxdec_streaming COMMAND test_streaming
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+
     add_executable(test_libzxdec_all6 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_libzxdec_all6.cpp")
     target_compile_features(test_libzxdec_all6 PRIVATE cxx_std_20)
     target_include_directories(test_libzxdec_all6 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/common")
     target_link_libraries(test_libzxdec_all6 PRIVATE ${_zxdec_link_target})
+
+    add_executable(test_hdr_batch tests/test_hdr_batch.cpp)
+    target_compile_features(test_hdr_batch PRIVATE cxx_std_20)
+    target_link_libraries(test_hdr_batch PRIVATE ${_zxdec_link_target} Threads::Threads)
+    add_test(NAME libzxdec_hdr_batch COMMAND test_hdr_batch)
 
     add_executable(test_oiio_contract
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/oiio_contract_adapter.cpp"
@@ -537,12 +625,56 @@ if(ZXDEC_BUILD_TESTS)
     target_compile_features(test_oiio_contract PRIVATE cxx_std_20)
     target_link_libraries(test_oiio_contract PRIVATE ${_zxdec_link_target})
 
+    add_executable(test_volume_types tests/test_volume_types.cpp)
+    target_compile_features(test_volume_types PRIVATE cxx_std_20)
+    target_link_libraries(test_volume_types PRIVATE ${_zxdec_link_target})
+    add_test(NAME libzxdec_volume_types COMMAND test_volume_types)
+    add_test(NAME libzxdec_volume_types_scalar COMMAND test_volume_types)
+    set_property(TEST libzxdec_volume_types_scalar APPEND PROPERTY ENVIRONMENT "ZX_FORCE_SIMD=scalar")
+
+    add_executable(test_volume_staging tests/test_volume_staging.cpp)
+    target_compile_features(test_volume_staging PRIVATE cxx_std_20)
+    target_link_libraries(test_volume_staging PRIVATE ${_zxdec_link_target})
+    add_test(NAME libzxdec_volume_staging COMMAND test_volume_staging)
+
+    add_executable(test_dedup tests/test_dedup.cpp)
+    target_compile_features(test_dedup PRIVATE cxx_std_20)
+    target_link_libraries(test_dedup PRIVATE ${_zxdec_link_target} Threads::Threads)
+    add_test(NAME libzxdec_dedup COMMAND test_dedup
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+
     add_executable(test_ffmpeg_contract
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/ffmpeg_contract_adapter.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ffmpeg_contract.cpp"
     )
     target_compile_features(test_ffmpeg_contract PRIVATE cxx_std_20)
     target_link_libraries(test_ffmpeg_contract PRIVATE ${_zxdec_link_target})
+
+    add_executable(test_raw_roi tests/test_raw_roi.cpp)
+    target_compile_features(test_raw_roi PRIVATE cxx_std_20)
+    target_link_libraries(test_raw_roi PRIVATE ${_zxdec_link_target} Threads::Threads)
+    add_test(NAME libzxdec_raw_roi COMMAND test_raw_roi
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+    add_test(NAME libzxdec_raw_callback_io COMMAND test_raw_roi --callback-io
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+    # Link the same objects directly so allocator faults stay in the test process
+    # and the internal reader entry points need no public exports.
+    if(ZXDEC_BUILD_STATIC)
+        add_executable(test_tile_faults tests/test_tile_faults.cpp
+            ${ZXDEC_ALL_OBJECTS} $<TARGET_OBJECTS:zxdec_api_obj>)
+        zxdec_configure_obj(test_tile_faults)
+        target_compile_definitions(test_tile_faults PRIVATE ZXDEC_STATIC=1)
+        target_include_directories(test_tile_faults PRIVATE include "${ZXDEC_CORE_INCLUDE}")
+        target_link_libraries(test_tile_faults PRIVATE Threads::Threads ${_zxdec_sys_libs})
+        configure_file(tests/fixtures/sample.zxil tile-fault-input.zxil COPYONLY)
+        add_test(NAME libzxdec_tile_faults COMMAND test_tile_faults)
+    endif()
+
+    add_executable(test_tile_io tests/test_tile_io.cpp)
+    target_compile_features(test_tile_io PRIVATE cxx_std_20)
+    target_link_libraries(test_tile_io PRIVATE ${_zxdec_link_target})
+    add_test(NAME libzxdec_tile_callback_io COMMAND test_tile_io
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
     if(NOT ZXDEC_USE_SYSTEM_ZSTD)
         add_executable(test_libzxdec_zstd_dctx_reuse
@@ -566,6 +698,11 @@ if(ZXDEC_BUILD_TESTS)
         endforeach()
     endif()
 
+    add_executable(test_read_workload tests/test_read_workload.cpp)
+    target_compile_features(test_read_workload PRIVATE cxx_std_20)
+    target_link_libraries(test_read_workload PRIVATE ${_zxdec_link_target} Threads::Threads)
+    add_test(NAME libzxdec_read_workload COMMAND test_read_workload)
+
     set(_fixture_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     add_test(NAME libzxdec_capi COMMAND test_libzxdec_capi)
     add_test(NAME libzxdec_all6 COMMAND test_libzxdec_all6 "${_fixture_dir}")
@@ -573,6 +710,9 @@ if(ZXDEC_BUILD_TESTS)
     add_test(NAME libzxdec_oiio_contract COMMAND test_oiio_contract "${_fixture_dir}")
     add_test(NAME libzxdec_ffmpeg_contract COMMAND test_ffmpeg_contract "${_fixture_dir}")
     set(_zxdec_std_tests libzxdec_capi libzxdec_all6 libzxdec_all6_scalar libzxdec_oiio_contract libzxdec_ffmpeg_contract)
+    list(APPEND _zxdec_std_tests libzxdec_streaming libzxdec_hdr_batch libzxdec_raw_roi
+        libzxdec_dedup libzxdec_read_workload libzxdec_volume_types libzxdec_volume_types_scalar
+        libzxdec_raw_callback_io libzxdec_tile_callback_io libzxdec_volume_staging)
     if(NOT ZXDEC_USE_SYSTEM_ZSTD)
         add_test(NAME libzxdec_zstd_dctx_reuse COMMAND test_libzxdec_zstd_dctx_reuse)
         list(APPEND _zxdec_std_tests libzxdec_zstd_dctx_reuse)
@@ -581,6 +721,34 @@ if(ZXDEC_BUILD_TESTS)
         add_test(NAME libzxdec_bench_smoke COMMAND zxdec-bench --threads 1 --iters 2 --verify-sha256 --dir "${_fixture_dir}")
         add_test(NAME libzxdec_bench_mt COMMAND zxdec-bench --threads 4 --iters 2 --verify-sha256 --dir "${_fixture_dir}")
         list(APPEND _zxdec_std_tests libzxdec_bench_smoke libzxdec_bench_mt)
+    endif()
+    add_executable(test_c11_boundaries tests/test_c11_boundaries.c)
+    set_target_properties(test_c11_boundaries PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_link_libraries(test_c11_boundaries PRIVATE ${_zxdec_link_target})
+    # These sources must stay C11. Use the C++ driver at link time for
+    # instrumented decoder objects (including Clang's UBSan vptr runtime).
+    set_property(TARGET test_libzxdec_capi test_c11_boundaries PROPERTY LINKER_LANGUAGE CXX)
+    if(MSVC)
+        target_compile_options(test_c11_boundaries PRIVATE /utf-8)
+        target_compile_definitions(test_c11_boundaries PRIVATE _CRT_SECURE_NO_WARNINGS)
+    endif()
+    add_test(NAME libzxdec_c11_boundaries COMMAND test_c11_boundaries WORKING_DIRECTORY "${_fixture_dir}")
+    list(APPEND _zxdec_std_tests libzxdec_c11_boundaries)
+
+    set(ZXDEC_INVALID_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../reference/zxi_c99/vectors/invalid"
+        CACHE PATH "C99 negative corpus (optional for source-only distribution)")
+    if(IS_DIRECTORY "${ZXDEC_INVALID_DIR}")
+        file(GLOB invalid_cases CONFIGURE_DEPENDS RELATIVE "${ZXDEC_INVALID_DIR}" "${ZXDEC_INVALID_DIR}/*.zxi")
+        if(NOT invalid_cases)
+            message(FATAL_ERROR "Empty C99 invalid corpus")
+        endif()
+        foreach(case IN LISTS invalid_cases)
+            set(t "libzxdec_invalid_${case}")
+            add_test(NAME "${t}" COMMAND test_c11_boundaries "${case}" WORKING_DIRECTORY "${ZXDEC_INVALID_DIR}")
+            list(APPEND _zxdec_std_tests "${t}")
+        endforeach()
+    else()
+        message(STATUS "C99 invalid vectors absent; set ZXDEC_INVALID_DIR to enable corpus tests")
     endif()
     if(WIN32 AND ZXDEC_BUILD_SHARED)
         if(NOT CMAKE_VERSION VERSION_GREATER_EQUAL "3.22")
@@ -695,7 +863,17 @@ if(ZXDEC_INSTALL)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libzxdec.pc"
         DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
     )
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" "${CMAKE_CURRENT_SOURCE_DIR}/NOTICE"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/libzxdec"
-    )
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/install_licenses.cmake")
+    zxdec_install_licenses()
+    if(ZXDEC_BUILD_TESTS AND _zxdec_export_targets)
+        add_test(NAME libzxdec_install COMMAND "${CMAKE_COMMAND}"
+            "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
+            "-DPREFIX=${CMAKE_CURRENT_BINARY_DIR}/test-install/$<CONFIG>"
+            "-DDATADIR=${CMAKE_INSTALL_DATADIR}" "-DLIBDIR=${CMAKE_INSTALL_LIBDIR}"
+            "-DBUNDLE_ZSTD=$<NOT:$<BOOL:${ZXDEC_USE_SYSTEM_ZSTD}>>"
+            "-DBUNDLE_LZ4=$<NOT:$<BOOL:${ZXDEC_USE_SYSTEM_LZ4}>>"
+            "-DBUNDLE_SIMDE=$<STREQUAL:${ZXDEC_SIMDE_DIR},${CMAKE_CURRENT_SOURCE_DIR}/third_party/simde>"
+            "-DBUNDLE_LIBDEFLATE=${_zxdec_pclmul}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_install.cmake")
+    endif()
 endif()

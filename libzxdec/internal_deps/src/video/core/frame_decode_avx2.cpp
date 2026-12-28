@@ -8,6 +8,7 @@ using zxv1::Workspace;
 using zxv1::JoiningThread;
 using zxv1::UnsupportedError;
 }
+#undef zxv1
 #define zxv1 zxv1_avx2
 #define ZXV1_NATIVE_AVX2
 #include "frame_decode.cpp"

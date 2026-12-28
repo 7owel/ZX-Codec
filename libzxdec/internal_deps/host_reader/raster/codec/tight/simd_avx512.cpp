@@ -15,7 +15,7 @@ void avx512_row(int16_t* dst, const int16_t* a, const int16_t* b, int n, bool up
 }
 }
 #define W271_AVX512_DOT
-#define W271_MODEL_NS avx512_impl
+#define W271_MODEL_NS zxdec_v211_avx512_impl
 #define W271_MODEL_FACTORY avx512_model
 #include "model_backend.inc"
 #endif

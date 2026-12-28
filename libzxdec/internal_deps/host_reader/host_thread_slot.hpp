@@ -5,46 +5,42 @@
 #else
 #include <pthread.h>
 #endif
-#include <exception>
+#include <type_traits>
 #include <memory>
 #include <new>
 
 // Free per-thread values on thread exit without static TLS segments.
 namespace zx_host {
-#ifdef _WIN32
 template<class T> class ThreadSlot {
+#ifdef _WIN32
     DWORD key_;
     static void CALLBACK dispose(void* p) noexcept { delete static_cast<T*>(p); }
+    bool valid() const noexcept { return key_ != FLS_OUT_OF_INDEXES; }
+    bool store(T* p) const noexcept { return FlsSetValue(key_, p) != 0; }
 public:
     ThreadSlot() noexcept : key_(FlsAlloc(dispose)) {}
-    ThreadSlot(const ThreadSlot&) = delete;
-    ThreadSlot& operator=(const ThreadSlot&) = delete;
-    ~ThreadSlot() { if (key_ != FLS_OUT_OF_INDEXES) FlsFree(key_); }
-    T& get() const noexcept {
-        if (key_ == FLS_OUT_OF_INDEXES) std::terminate();
-        if (auto* value = static_cast<T*>(FlsGetValue(key_))) return *value;
-        std::unique_ptr<T> value(new (std::nothrow) T{});
-        if (!value || !FlsSetValue(key_, value.get())) std::terminate();
-        return *value.release();
-    }
-};
+    ~ThreadSlot() { if (valid()) FlsFree(key_); }
+    T* peek() const noexcept { return valid() ? static_cast<T*>(FlsGetValue(key_)) : nullptr; }
 #else
-template<class T> class ThreadSlot {
     pthread_key_t key_{};
-    bool valid_{false};
+    bool valid_;
     static void dispose(void* p) noexcept { delete static_cast<T*>(p); }
+    bool valid() const noexcept { return valid_; }
+    bool store(T* p) const noexcept { return pthread_setspecific(key_, p) == 0; }
 public:
     ThreadSlot() noexcept : valid_(pthread_key_create(&key_, dispose) == 0) {}
+    ~ThreadSlot() { if (valid()) pthread_key_delete(key_); }
+    T* peek() const noexcept { return valid() ? static_cast<T*>(pthread_getspecific(key_)) : nullptr; }
+#endif
     ThreadSlot(const ThreadSlot&) = delete;
     ThreadSlot& operator=(const ThreadSlot&) = delete;
-    ~ThreadSlot() { if (valid_) pthread_key_delete(key_); }
-    T& get() const noexcept {
-        if (!valid_) std::terminate();
-        if (auto* value = static_cast<T*>(pthread_getspecific(key_))) return *value;
+    T* try_get() const noexcept {
+        static_assert(std::is_nothrow_default_constructible_v<T>);
+        if (auto* value = peek()) return value;
+        if (!valid()) return nullptr;
         std::unique_ptr<T> value(new (std::nothrow) T{});
-        if (!value || pthread_setspecific(key_, value.get()) != 0) std::terminate();
-        return *value.release();
+        if (!value || !store(value.get())) return nullptr;
+        return value.release();
     }
 };
-#endif
 }

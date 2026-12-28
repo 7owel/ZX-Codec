@@ -2,12 +2,14 @@
 // This product includes DNG technology under license by Adobe.
 #pragma once
 // Pure compile-time whitelist RAW archive reader for libzxdec (Apache-2.0).
-// Physically excludes legacy modes 0/9/12 and partial sub-rectangle crop.
+// Full sensor reads preflight every strip. Rectangular reads check only
+// intersecting strips. Legacy modes 0/9/12 are excluded in both paths.
 
 #include "public_profile.hpp"
 #include "zxdec_internal.hpp"
 #include "archive.hpp"
 #include <functional>
+#include <new>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -163,6 +165,10 @@ struct Archive {
         if (h.version == 1 && h.flags == 2) return Profile(LutSource::legacy_unavailable);
         try {
             return companion_profile(threads);
+        } catch (const zxdec_internal::StatusError&) {
+            throw;
+        } catch (const std::bad_alloc&) {
+            throw;
         } catch (const InvalidTable&) {
             return Profile(LutSource::invalid_table);
         } catch (const std::exception&) {
@@ -234,24 +240,25 @@ struct Archive {
 
     // Unconditionally verify every strip uses a whitelisted mode before decoding.
     void preflight() const {
-        Bytes tag;
         for (size_t i = 0; i < h.count; ++i) {
-            const auto mode = range(starts[i], 1, tag)[0];
-            if (!zxdec_profile::raw_mode_read_allowed(mode)) {
-                throw zxdec_internal::StatusError(ZXDEC_ERR_UNSUPPORTED, zxdec_profile::raw_mode_error);
-            }
+            const auto at = starts[i];
+            bounds(at, 1, length);
+            Byte mode{};
+            if (read_at) read_at(at, {&mode, 1});
+            else mode = all[size_t(at)];
+            check_strip_mode(h, mode);
         }
     }
 
-    void strip(size_t i, uint16_t* dst) const {
-        auto s = band(h, i);
+    Words unpack_strip(size_t i) const {
         Bytes packed;
         View v = range(starts[i], starts[i + 1] - starts[i], packed);
-        if (!zxdec_profile::raw_mode_read_allowed(v[0])) {
-            throw zxdec_internal::StatusError(ZXDEC_ERR_UNSUPPORTED, zxdec_profile::raw_mode_error);
-        }
-        need(h.version >= 2 || v[0] <= TwoGreen, "unknown legacy strip codec");
-        auto ranked = unpacket(s, v);
+        return unpacket(h, i, v);
+    }
+
+    void strip(size_t i, uint16_t* dst) const {
+        const auto s = band(h, i);
+        const auto ranked = unpack_strip(i);
         for (unsigned y = 0; y < s.h; y++) {
             size_t at = size_t(y) * s.w * s.ch;
             restore_row(s, maps, 0, y, s.w, ranked.data() + at, dst + at);

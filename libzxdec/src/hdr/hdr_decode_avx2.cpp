@@ -24,10 +24,10 @@ template <class T> inline T unkey_of(T a) noexcept { return (a & kSign<T>) ? T(a
 template <class T> inline T unzig_of(T a) noexcept { return T((a >> 1) ^ (0u - (a & 1))); }
 
 inline __m256i keys16(__m256i u) noexcept {
-    return _mm256_xor_si256(u, _mm256_or_si256(_mm256_srai_epi16(u, 15), _mm256_set1_epi16(short(0x8000))));
+    return _mm256_xor_si256(u, _mm256_or_si256(_mm256_srai_epi16(u, 15), _mm256_set1_epi16(INT16_MIN)));
 }
 inline __m256i unkeys16(__m256i k) noexcept {
-    const __m256i mask = _mm256_or_si256(_mm256_cmpgt_epi16(k, _mm256_set1_epi16(-1)), _mm256_set1_epi16(short(0x8000)));
+    const __m256i mask = _mm256_or_si256(_mm256_cmpgt_epi16(k, _mm256_set1_epi16(-1)), _mm256_set1_epi16(INT16_MIN));
     return _mm256_xor_si256(k, mask);
 }
 inline __m256i keys32(__m256i u) noexcept {

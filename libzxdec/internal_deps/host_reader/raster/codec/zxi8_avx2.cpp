@@ -37,7 +37,7 @@ void channel_back(const Byte* src,Byte* dst,int w,int h,int pitch) {
 template<int part,int channel> inline __m128i select(__m128i v) {
     alignas(16) static constexpr auto mask=[] {
         std::array<signed char,16> a{};
-        for(int i=0;i<16;++i) a[i]=(16*part+i)%3==channel?(16*part+i)/3:-1;
+        for(int i=0;i<16;++i) a[i]=static_cast<signed char>((16*part+i)%3==channel?(16*part+i)/3:-1);
         return a;
     }();
     return _mm_shuffle_epi8(v,_mm_load_si128(reinterpret_cast<const __m128i*>(mask.data())));
@@ -126,7 +126,7 @@ void unpack_avx2(const Byte* bits, Byte* pixels, unsigned w, unsigned rows, unsi
 
 namespace zxw102 {
 void rgb_avx2(const uint8_t* g,const uint8_t* dr,const uint8_t* db,uint8_t* dst,unsigned count) {
-    const auto bias=_mm256_set1_epi8(char(128));
+    const auto bias=_mm256_set1_epi8(-128);
     const auto one=_mm256_set1_epi8(1);
     unsigned x=0;
     for(;x+32<=count;x+=32){

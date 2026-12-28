@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // This product includes DNG technology under license by Adobe.
 #include "zx_simd_runtime.h"
+#if defined(__MINGW32__)
+// Parse MinGW intrinsics before the portable reader enables SIMDe aliases.
+#include <windows.h>
+#endif
 
 #define rw zxdec_raw_portable_rw
 #define ZXDEC_RAW_NS zxdec_raw::portable

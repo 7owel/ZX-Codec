@@ -35,10 +35,12 @@ template <class T> inline V sign_fill(V v) noexcept {
 }
 template <class T, bool Floating, bool Inverse = false> inline V map_word(V v) noexcept {
     if constexpr (!Floating) return v;
-    const V sign = sizeof(T) == 2 ? splat_v<T>(INT16_MIN) : splat_v<T>(INT32_MIN);
-    V fill = sign_fill<T>(v);
-    if constexpr (Inverse) fill = _mm512_xor_si512(fill, _mm512_set1_epi32(-1));
-    return _mm512_xor_si512(v, _mm512_or_si512(sign, fill));
+    else {
+        const V sign = sizeof(T) == 2 ? splat_v<T>(INT16_MIN) : splat_v<T>(INT32_MIN);
+        V fill = sign_fill<T>(v);
+        if constexpr (Inverse) fill = _mm512_xor_si512(fill, _mm512_set1_epi32(-1));
+        return _mm512_xor_si512(v, _mm512_or_si512(sign, fill));
+    }
 }
 template <class T, bool Tail> inline V load_words(const uint8_t* ptr, uint32_t mask) noexcept {
     if constexpr (!Tail) return _mm512_loadu_si512(ptr);

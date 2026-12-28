@@ -1,6 +1,6 @@
 {
   "benchmark": "symmetric_cpp_openexr_vs_libzxdec_zxf",
-  "libzxdec_version": "libzxdec 2.1.0 (C11 ABI 1)",
+  "libzxdec_version": "libzxdec 2.2.0 (C11 ABI 1)",
   "libzxdec_simd_caps_hex": "0x3f",
   "openexr_version": "3.1.5",
   "threads": 1,
@@ -15,27 +15,27 @@
     "file": "04_The_Lone_Monk_14ch_v210_clean.zxf",
     "file_bytes": 162989873,
     "ratio": 1.9338,
-    "mem_prealloc_reuse": {"cold_ms": 156.7905, "warm_p50_ms": 157.1430, "warm_p99_ms": 159.6119, "warm_min_ms": 156.2215, "warm_max_ms": 159.7561, "warm_p50_MiB_s": 1912.82, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [156.5010, 156.2215, 157.1430, 156.7800, 157.1961, 159.7561, 157.3523]},
-    "mem_fresh_open_alloc": {"cold_ms": 247.0563, "warm_p50_ms": 245.0582, "warm_p99_ms": 249.1417, "warm_min_ms": 242.3872, "warm_max_ms": 249.3320, "warm_p50_MiB_s": 1226.59, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [244.1335, 249.3320, 242.3872, 246.1593, 245.9059, 245.0582, 244.6646]}
+    "mem_prealloc_reuse": {"cold_ms": 129.6753, "warm_p50_ms": 130.2350, "warm_p99_ms": 132.3654, "warm_min_ms": 129.7532, "warm_max_ms": 132.3943, "warm_p50_MiB_s": 2308.03, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [129.7532, 132.3943, 130.8263, 130.2350, 130.0534, 130.0963, 131.9115]},
+    "mem_fresh_open_alloc": {"cold_ms": 224.5977, "warm_p50_ms": 218.1298, "warm_p99_ms": 219.5610, "warm_min_ms": 213.9242, "warm_max_ms": 219.6085, "warm_p50_MiB_s": 1378.01, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [218.8176, 219.6085, 218.1298, 218.6598, 214.2055, 215.4827, 213.9242]}
   },
   "openexr": [
     {
       "label": "ZIP",
       "file_bytes": 206692670,
       "ratio": 1.5249,
-      "mem_prealloc_reuse": {"cold_ms": 889.6168, "warm_p50_ms": 884.8612, "warm_p99_ms": 893.9577, "warm_min_ms": 881.0788, "warm_max_ms": 894.0122, "warm_p50_MiB_s": 339.70, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [892.3065, 884.8612, 894.0122, 884.4115, 893.1044, 881.0788, 881.9174]},
-      "mem_fresh_open_alloc": {"cold_ms": 995.9143, "warm_p50_ms": 973.6539, "warm_p99_ms": 984.4153, "warm_min_ms": 968.1024, "warm_max_ms": 984.6016, "warm_p50_MiB_s": 308.72, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [984.6016, 973.6539, 977.5449, 971.4111, 968.1024, 972.5958, 981.4964]},
-      "zxf_speedup_mem_prealloc_reuse": 5.6309,
-      "zxf_speedup_mem_fresh_open_alloc": 3.9732
+      "mem_prealloc_reuse": {"cold_ms": 885.4822, "warm_p50_ms": 880.1762, "warm_p99_ms": 891.1232, "warm_min_ms": 877.5661, "warm_max_ms": 891.5717, "warm_p50_MiB_s": 341.51, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [880.1762, 877.5661, 891.5717, 879.3739, 878.3468, 884.0970, 881.3018]},
+      "mem_fresh_open_alloc": {"cold_ms": 978.0549, "warm_p50_ms": 974.5338, "warm_p99_ms": 987.0154, "warm_min_ms": 968.1015, "warm_max_ms": 987.1275, "warm_p50_MiB_s": 308.44, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [971.9083, 969.2189, 968.1015, 987.1275, 974.5338, 982.2121, 985.2593]},
+      "zxf_speedup_mem_prealloc_reuse": 6.7584,
+      "zxf_speedup_mem_fresh_open_alloc": 4.4677
     },
     {
       "label": "PIZ",
       "file_bytes": 202454614,
       "ratio": 1.5568,
-      "mem_prealloc_reuse": {"cold_ms": 917.3576, "warm_p50_ms": 900.7628, "warm_p99_ms": 908.5236, "warm_min_ms": 897.1359, "warm_max_ms": 908.6348, "warm_p50_MiB_s": 333.70, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [908.6348, 906.7813, 900.6686, 902.7480, 900.7628, 898.5202, 897.1359]},
-      "mem_fresh_open_alloc": {"cold_ms": 1001.7974, "warm_p50_ms": 1000.6245, "warm_p99_ms": 1011.9312, "warm_min_ms": 993.5138, "warm_max_ms": 1012.1498, "warm_p50_MiB_s": 300.40, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [1004.2741, 1012.1498, 993.5138, 1000.6245, 999.0086, 997.4702, 1008.5073]},
-      "zxf_speedup_mem_prealloc_reuse": 5.7321,
-      "zxf_speedup_mem_fresh_open_alloc": 4.0832
+      "mem_prealloc_reuse": {"cold_ms": 921.4684, "warm_p50_ms": 901.4642, "warm_p99_ms": 913.9643, "warm_min_ms": 897.2375, "warm_max_ms": 914.4951, "warm_p50_MiB_s": 333.44, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [900.5981, 897.2375, 905.6476, 914.4951, 904.0901, 897.2553, 901.4642]},
+      "mem_fresh_open_alloc": {"cold_ms": 1008.4706, "warm_p50_ms": 994.0931, "warm_p99_ms": 999.0164, "warm_min_ms": 991.1328, "warm_max_ms": 999.2969, "warm_p50_MiB_s": 302.37, "per_round_sha256_verified": true, "sha256": "29bc70c5e82bad98e11550b500f6b30dac6501c76b9f401ddd53efd0df5c772c", "warm_trials_ms": [993.0566, 994.0931, 999.2969, 991.1328, 994.6217, 994.1355, 992.4416]},
+      "zxf_speedup_mem_prealloc_reuse": 6.9218,
+      "zxf_speedup_mem_fresh_open_alloc": 4.5573
     }
   ]
 }

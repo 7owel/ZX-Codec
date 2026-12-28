@@ -58,12 +58,13 @@ public:
     VolumeReader& operator=(const VolumeReader&) = delete;
 
     zxdec_volume_info info() const noexcept;
+    uint32_t sample_type() const noexcept;
 
-    void read_rois(std::span<const zxdec_volume_roi> rois, uint16_t* dst, size_t dst_bytes,
+    void read_rois(std::span<const zxdec_volume_roi> rois, void* dst, size_t dst_bytes,
                    uint32_t threads) const;
-    void read_slice(zxdec_volume_axis axis, uint32_t slice_index, uint16_t* dst, size_t dst_bytes,
+    void read_slice(zxdec_volume_axis axis, uint32_t slice_index, void* dst, size_t dst_bytes,
                     uint32_t threads) const;
-    void read_full(uint16_t* dst, size_t dst_bytes, uint32_t threads) const;
+    void read_full(void* dst, size_t dst_bytes, uint32_t threads) const;
 
 private:
     struct Impl;

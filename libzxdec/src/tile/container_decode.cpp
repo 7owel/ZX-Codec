@@ -2,6 +2,7 @@
 // Pure compile-time whitelist ZXIL v1/v2/v2.2 container decoder for libzxdec (Apache-2.0).
 // Allows only tile modes 0..2, 8..11, 16, 32..36, and 45 (cross-page exact tile copy).
 
+#include "read_workload.hpp"
 #include "tile_whitelist.hpp"
 #include "profile.hpp"
 #include "read_pool.hpp"
@@ -11,13 +12,20 @@
 #include "tile/edit_tree_decode.hpp"
 #include "tile/v22_decode.hpp"
 #include "tile/tile_integrity.hpp"
+#include <cerrno>
 #include <cstdio>
 #include <optional>
 
 using namespace zx;
 namespace {
 
+struct SourceReadError {
+    const char* message;
+};
+
 void legacy(int status) {
+    if (status == ZXI_IO_ERROR) throw SourceReadError{zxi_last_error()};
+    if (status == ZXI_OUT_OF_MEMORY) throw std::bad_alloc();
     if (status != ZXI_OK) throw std::runtime_error(zxi_last_error());
 }
 
@@ -34,6 +42,11 @@ struct TileInput {
     size_t reference_directory = 0;
 };
 
+// Keep adjacent worker state off the same cache line. Tail padding is intentional.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable:4324)
+#endif
 struct alignas(64) ReadWorker {
     zxperf::Profile profile;
     u64 bytes = 0, tiles = 0, reference_reads = 0, reference_directory = 0;
@@ -43,24 +56,33 @@ struct alignas(64) ReadWorker {
     zx_v22::Decoder prediction;
 };
 
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+
 struct ReadSession {
     ReadWorker workers[4]{};
     ReadPool pool;
 };
 
 template <class F> int api(F fn) noexcept {
+    auto fail = [](zxil_result result, const char* message) {
+        set_tile_error(message);
+        return result;
+    };
     try {
         fn();
-        return 0;
+        return ZXIL_SUCCESS;
+    } catch (const SourceReadError& e) {
+        return fail(ZXIL_READ_ERROR, e.message);
+    } catch (const std::bad_alloc& e) {
+        return fail(ZXIL_OUT_OF_MEMORY, e.what());
     } catch (const UnsupportedModeError& e) {
-        std::snprintf(callers.get().error_text, sizeof(callers.get().error_text), "%s", e.what());
-        return 2;
+        return fail(ZXIL_UNSUPPORTED_MODE, e.what());
     } catch (const std::exception& e) {
-        std::snprintf(callers.get().error_text, sizeof(callers.get().error_text), "%s", e.what());
-        return 1;
+        return fail(ZXIL_INVALID_DATA, e.what());
     } catch (...) {
-        std::snprintf(callers.get().error_text, sizeof(callers.get().error_text), "Unknown native error");
-        return 1;
+        return fail(ZXIL_INVALID_DATA, "Unknown native error");
     }
 }
 
@@ -87,7 +109,8 @@ void validate_stack_ref(const Indices& layers, u32 layer_count, u32 layer, u32 l
 
 namespace zx {
 void set_tile_error(const char* message) noexcept {
-    std::snprintf(callers.get().error_text, sizeof(callers.get().error_text), "%s", message);
+    if (auto* caller = callers.try_get())
+        std::snprintf(caller->error_text, sizeof(caller->error_text), "%s", message);
 }
 } // namespace zx
 
@@ -112,13 +135,16 @@ struct zxil_reader {
         if (!n) return;
         need(offset <= d.file_bytes && n <= d.file_bytes - offset && n <= UINT32_MAX, "File range out of bounds");
         if (callback) {
-            need(!callback(context, offset, out, n), "Short source read");
+            if (callback(context, offset, out, n)) throw SourceReadError{"ZXIL callback read failed"};
             return;
         }
 #ifdef _WIN32
         auto& event = own ? *own : owner_event;
         if (event.h == INVALID_HANDLE_VALUE) event.h = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        need(event.h != nullptr, "Cannot allocate read event");
+        if (!event.h) {
+            event.h = INVALID_HANDLE_VALUE;
+            throw SourceReadError{"Cannot allocate read event"};
+        }
         OVERLAPPED ov{};
         ov.hEvent = event.h;
         ov.Offset = DWORD(offset);
@@ -126,14 +152,15 @@ struct zxil_reader {
         DWORD got = 0;
         BOOL ok = ReadFile(file.h, out, DWORD(n), &got, &ov);
         if (!ok && GetLastError() == ERROR_IO_PENDING) ok = GetOverlappedResult(file.h, &ov, &got, TRUE);
-        need(ok && got == n, "Short file read");
+        if (!ok || got != n) throw SourceReadError{"Short file read"};
 #else
         (void)own;
         auto* dst = static_cast<Byte*>(out);
         size_t done = 0;
         while (done < n) {
             const ssize_t got = ::pread(file.fd, dst + done, n - done, off_t(offset + done));
-            need(got > 0, "Short file read");
+            if (got < 0 && errno == EINTR) continue;
+            if (got <= 0) throw SourceReadError{"Short file read"};
             done += size_t(got);
         }
 #endif
@@ -236,16 +263,27 @@ void open_v2(zxil_reader& r, const Header& h) {
 extern "C" {
 
 void zxil_profile_workers(uint64_t* out) {
-    if (out) std::memcpy(out, zxperf::state().workers, sizeof(zxperf::state().workers));
+    if (!out) return;
+    const auto* state = zxperf::profiles.peek();
+    if (state) std::memcpy(out, state->workers, sizeof(state->workers));
+    else std::memset(out, 0, sizeof(state->workers));
 }
 
 void zxil_profile(int enable, uint64_t* out) {
-    if (out) std::memcpy(out, zxperf::state().local.n, sizeof(zxperf::state().local.n));
-    zxperf::state().local = {};
-    zxperf::state().current = enable ? &zxperf::state().local : nullptr;
+    auto* state = enable ? zxperf::profiles.try_get() : zxperf::profiles.peek();
+    if (!state) {
+        if (out) std::fill_n(out, zxperf::Stages, uint64_t{});
+        return;
+    }
+    if (out) std::memcpy(out, state->local.n, sizeof(state->local.n));
+    state->local = {};
+    state->current = enable ? &state->local : nullptr;
 }
 
-const char* zxil_error() { return callers.get().error_text; }
+const char* zxil_error() {
+    const auto* caller = callers.peek();
+    return caller ? caller->error_text : "ZXIL error storage unavailable";
+}
 
 int zxil_open(const char* p, zxil_reader** out) {
     if (out) *out = nullptr;
@@ -257,12 +295,14 @@ int zxil_open(const char* p, zxil_reader** out) {
         r->file.h = CreateFileW(src.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                 FILE_FLAG_RANDOM_ACCESS | FILE_FLAG_OVERLAPPED, nullptr);
         LARGE_INTEGER n{};
-        need(r->file.h != INVALID_HANDLE_VALUE && GetFileSizeEx(r->file.h, &n), "Cannot open input");
+        if (r->file.h == INVALID_HANDLE_VALUE || !GetFileSizeEx(r->file.h, &n) || n.QuadPart < 0)
+            throw SourceReadError{"Cannot open input"};
         r->d.file_bytes = n.QuadPart;
 #else
         r->file.fd = ::open(src.c_str(), O_RDONLY);
         struct stat st{};
-        need(r->file.fd >= 0 && ::fstat(r->file.fd, &st) == 0 && st.st_size >= 0, "Cannot open input");
+        if (r->file.fd < 0 || ::fstat(r->file.fd, &st) != 0 || st.st_size < 0)
+            throw SourceReadError{"Cannot open input"};
         r->d.file_bytes = u64(st.st_size);
 #endif
         Header h{};
@@ -291,19 +331,23 @@ int zxil_open_source(u64 length, void* context, int (*read)(void*, u64, void*, s
 }
 
 void zxil_job_counts(u64* out, int reset) {
+    auto* caller = callers.peek();
     if (out) {
-        out[0] = callers.get().parallel_batches;
-        std::copy_n(callers.get().worker_tiles, 4, out + 1);
+        if (!caller) { std::fill_n(out, 5, u64{}); return; }
+        out[0] = caller->parallel_batches;
+        std::copy_n(caller->worker_tiles, 4, out + 1);
     }
-    if (reset) {
-        callers.get().parallel_batches = 0;
-        std::fill_n(callers.get().worker_tiles, 4, u64{});
+    if (reset && caller) {
+        caller->parallel_batches = 0;
+        std::fill_n(caller->worker_tiles, 4, u64{});
     }
 }
 
 uint64_t zxil_aux_thread_count(int reset) {
-    const auto count = callers.get().aux_threads;
-    if (reset) callers.get().aux_threads = 0;
+    auto* caller = callers.peek();
+    if (!caller) return 0;
+    const auto count = caller->aux_threads;
+    if (reset) caller->aux_threads = 0;
     return count;
 }
 
@@ -319,8 +363,9 @@ int zxil_read_rows(zxil_reader* r, unsigned threads, size_t count,
     return api([&] {
         need(r && r->session && threads >= 2 && threads <= 4 && count >= threads && item,
              "Invalid ZXIL row batch");
+        auto* caller = callers.try_get();
         r->session->pool.run(threads, count, [&](unsigned id, size_t index) { item(context, id, index); },
-                             &callers.get().aux_threads);
+                             caller ? &caller->aux_threads : nullptr);
     });
 }
 
@@ -409,8 +454,22 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
         directory.next(zxperf::Directory);
         std::optional<ReadSession> local;
         auto& session = r->session ? *r->session : local.emplace();
-        threads = u32(std::min<size_t>(threads, count));
-        if (r->session && (count <= 2 || u64(w) * h < 128 * 1024)) threads = 1;
+        // All valid entries have non-empty payloads. Count the intersecting
+        // grid cells, not the optional gaps in a merged directory read.
+        const auto covered = zxdec_internal::covered_extent(first, last, t, lev.w) *
+                             zxdec_internal::covered_extent(top_tile, top_tile + rows - 1, t, lev.h);
+        u64 packet_bytes = UINT64_MAX;
+        if (threads > 1 && count > 1 &&
+            covered <= zxdec_internal::compact_decode_bytes / bpp) {
+            packet_bytes = 0;
+            for (size_t j = 0; j < count && packet_bytes <= zxdec_internal::compact_packet_bytes; ++j) {
+                const auto& e = r->row[(j / cols) * pitch + j % cols];
+                // Copy packets point to another payload of unknown size.
+                if (e.mode == 45u) { packet_bytes = UINT64_MAX; break; }
+                packet_bytes += e.size;
+            }
+        }
+        threads = zxdec_internal::read_workers(threads, count, covered, bpp, packet_bytes);
         std::unique_ptr<ReadWorker[]> extra;
         if (threads > std::size(session.workers)) extra = std::make_unique<ReadWorker[]>(threads);
         auto* workers = extra ? extra.get() : session.workers;
@@ -418,7 +477,9 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
             workers[id].profile = {};
             workers[id].bytes = workers[id].tiles = workers[id].reference_reads = workers[id].reference_directory = 0;
         }
-        const bool profiling = zxperf::state().current != nullptr;
+        auto* caller = callers.try_get();
+        auto* profile = zxperf::profiles.peek();
+        const bool profiling = profile && profile->current;
 
         auto read_packet = [&](u64 index, const Entry& e, u32 tw, u32 th, u32 channels, Bytes& data, Handle* event) {
             require_whitelisted_mode(e.mode);
@@ -476,12 +537,8 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
 
         auto task = [&](unsigned id, size_t index) {
             auto& worker = workers[id];
-            struct Scope {
-                zxperf::Profile* previous = zxperf::state().current;
-                ~Scope() { zxperf::state().current = previous; }
-            } scope;
-            if (profiling) zxperf::state().current = &worker.profile;
-            const auto started = profiling ? zxperf::now() : 0;
+            zxperf::WorkerScope scope(profiling, worker.profile);
+            const auto started = scope.state ? zxperf::now() : 0;
             const auto row = index / cols, col = index % cols;
             const Entry e = r->row[row * pitch + col];
             const u32 left = (first + u32(col)) * t, top = (top_tile + u32(row)) * t;
@@ -507,6 +564,10 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
                     zx_v22::decode_window(in.reference.mode, in.ref_payload, tw, th, ch, typ, {}, 0, win, worker.prediction);
                 else
                     decode_window(in.reference.mode, in.ref_payload, tw, th, ch, typ, win, worker.scratch);
+            } else if (zx_v22::new_mode(e.mode) && !zx_v22::dependent(e.mode)) {
+                // Validate the entire packet but reconstruct only the rows
+                // and columns needed by this predictor and destination.
+                zx_v22::decode_window(e.mode, in.payload, tw, th, ch, typ, {}, 0, win, worker.prediction);
             } else if (zx_v22::new_mode(e.mode)) {
                 Bytes ref;
                 u32 ref_channels = 0;
@@ -533,14 +594,14 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
                 decode_window(e.mode, in.payload, tw, th, ch, typ, win, worker.scratch);
             }
 
-            if (profiling) {
+            if (scope.state) {
                 auto elapsed = zxperf::now() - started;
                 auto& n = worker.profile.n;
                 n[zxperf::Task] += elapsed;
                 n[zxperf::Longest] = std::max(n[zxperf::Longest], elapsed);
                 n[zxperf::Scratch] = std::max<uint64_t>(
                     n[zxperf::Scratch],
-                    in.payload.capacity() + in.ref_payload.capacity() + worker.scratch.tile.capacity() + zxperf::state().kernel_bytes);
+                    in.payload.capacity() + in.ref_payload.capacity() + worker.scratch.tile.capacity() + scope.state->kernel_bytes);
             }
         };
 
@@ -549,8 +610,8 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
             if (active == 1) {
                 for (size_t j = 0; j < n; ++j) task(0, start + j);
             } else {
-                ++callers.get().parallel_batches;
-                session.pool.run(active, n, [&](unsigned id, size_t j) { task(id, start + j); }, &callers.get().aux_threads);
+                if (caller) ++caller->parallel_batches;
+                session.pool.run(active, n, [&](unsigned id, size_t j) { task(id, start + j); }, caller ? &caller->aux_threads : nullptr);
             }
         };
 
@@ -577,15 +638,17 @@ static int crop_job(zxil_reader* r, u32 i, u32 l, u32 x, u32 y, u32 w, u32 h,
             run(0, count);
         }
 
-        stats.tile_count = u32(count);
+        stats.tile_count = u32(std::min<size_t>(count, UINT32_MAX));
         for (unsigned id = 0; id < threads; ++id) {
             stats.payload_bytes += workers[id].bytes;
             stats.directory_bytes += workers[id].reference_directory;
-            stats.tile_count += workers[id].reference_reads;
-            if (id < std::size(session.workers)) callers.get().worker_tiles[id] += workers[id].tiles;
+            // The public statistics counter is 32-bit. Saturate instead of wrapping.
+            stats.tile_count += static_cast<uint32_t>(std::min<u64>(
+                workers[id].reference_reads, UINT32_MAX - stats.tile_count));
+            if (caller && id < std::size(session.workers)) caller->worker_tiles[id] += workers[id].tiles;
             if (profiling) {
-                if (id < std::size(session.workers)) zxperf::state().workers[id] = workers[id].profile;
-                zxperf::state().current->merge(workers[id].profile);
+                if (id < std::size(session.workers)) profile->workers[id] = workers[id].profile;
+                profile->current->merge(workers[id].profile);
             }
         }
         if (io) *io = stats;

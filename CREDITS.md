@@ -2,7 +2,7 @@
 
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.** (`帧象（无锡）科技有限公司`)
 
-All 7 bundled samples shipped inside `ZX-Codec-Setup-2.1.1-win-x64.exe` are either original works by ZhenXiang (Wuxi) Technology Co., Ltd. or derived from open-licensed public works listed below.
+All 7 bundled samples shipped inside `ZX-Codec-Setup-2.2.0-win-x64.exe` are either original works by ZhenXiang (Wuxi) Technology Co., Ltd. or derived from open-licensed public works listed below.
 
 ## Bundled Samples
 
@@ -41,7 +41,7 @@ All 7 bundled samples shipped inside `ZX-Codec-Setup-2.1.1-win-x64.exe` are eith
 - **Copernicus Sentinel-2 (`02_Tokyo_Bay_120MP.zxi`):** [dataspace.copernicus.eu](https://dataspace.copernicus.eu/), open Copernicus Earth observation data.
 - **Blender Demo Files & Open Movies (`04_The_Lone_Monk_14ch.zxf` & `06_Cave_Lion_4K_24fps.zxv1`):** [blender.org/download/demo-files](https://www.blender.org/download/demo-files/), licensed under **CC BY 4.0**.
 - **raw.pixls.us Multi-Brand Camera DNGs:** [raw.pixls.us](https://raw.pixls.us/) (Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, Blackmagic BMPCC), dedicated under **CC0 1.0**.
-- **Clinical 3D CT / MRI & Chest CT (`08_Chest_CT.z3`):** [The Cancer Imaging Archive (TCIA)](https://www.cancerimagingarchive.net/) and [NIH/NCI Imaging Data Commons (IDC)](https://portal.imaging.datacommons.cancer.gov/), de-identified public collections under **CC BY 4.0** (technical benchmark and demo only).
+- **Research datasets for volumetric compression, including chest CT (`08_Chest_CT.z3`):** [The Cancer Imaging Archive (TCIA)](https://www.cancerimagingarchive.net/) and [NIH/NCI Imaging Data Commons (IDC)](https://portal.imaging.datacommons.cancer.gov/), de-identified public collections under **CC BY 4.0** (technical benchmark and demo only).
 
 ## License Links
 
