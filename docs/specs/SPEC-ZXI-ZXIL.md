@@ -193,7 +193,7 @@ Blending and opacity describe editing properties. The embedded preview is suppli
 
 ### 6.1 ZXIL v2 / v2.2 tiled mipmap container
 
-Current production writers (Photoshop `ZXI.8bi`, `zxi-tile`, `zx-codec`, and `ComfyUI-ZX-Codec`) emit and read — and **ZX Studio 2.4** reads in the browser — the tiled random-access **ZXIL v2** (`revision = 2`) and **ZXIL v2.2** (`revision = 0x20002`, minor 2 / major 2) container, which stores per-layer mip pyramids and fixed square tiles for constant-time viewport and ROI cropping. This subsection defines the container header, layer directory, name/metadata block, and tile index framing, while per-mode tile entropy payloads are implemented by the shipped `zx-codec` / `zxi-tile` binaries.
+Current production writers (Photoshop `ZXI.8bi`, `zxi-tile`, `zx-codec`, and `ComfyUI-ZX-Codec`) emit and read — and **ZX Studio 2.4** reads in the browser — the tiled random-access **ZXIL v2** (`revision = 2`) and **ZXIL v2.2** (`revision = 0x20002`, minor 2 / major 2) container, which stores per-layer mip pyramids and fixed square tiles for constant-time viewport and ROI cropping. This subsection defines the container header, layer directory, name/metadata block, and tile index framing, along with the bit-level reconstruction equations for tile modes `0, 1, 2, 8–11, 45`.
 
 | Offset | Type | Field |
 |---:|---|---|
@@ -224,6 +224,29 @@ The directory starts at `64 + 64*(L+P) + N + I + 24*[(flags & 8) != 0] + 4*[(fla
 **Levels and modes.** Level 0 is `(w,h)`. Each further level halves both dimensions, rounding up. A page may stop early and cannot continue past the first level with maximum dimension ≤512. Number tiles consecutively by page, level, then row-major within each `ceil(mw/T) × ceil(mh/T)` grid. Each `first_tile_index` equals the preceding total and the final total equals `K`.
 
 The public `libzxdec` whitelist is `0, 1, 2` (literal, constant pixel, Zstd), `8, 9`, `10, 11` (U16 color only) and `16` (RGB8, tile width and height ≤512). v2.2 also permits `32–36` (integer RGB/RGBA prediction) and `45` (exact copy). Historical modes such as `20–22` and `40–44` are outside this whitelist. Gray permits `0, 1, 2, 8, 9` and the v2.2 layer copy below.
+
+**Tile modes `8, 9, 10, 11` (Zstd planar ZigZag residuals).** Let tile width and height after edge clipping be `tw, th`, pixel count `n = tw * th`, channel count `C` (`1`, `3`, or `4`), and page sample type `typ` (`1` = U8, `2` = U16, `3` = F16).
+
+| Mode | `gradient` | `narrow` (8-bit lift) | Allowed `(C, typ)` | Decompressed byte count |
+|---:|:---:|:---:|---|---:|
+| `8` | false (vertical prefix sum) | false | U8/U16 Gray, RGB, RGBA or F16 RGBA | `n * C * unit` |
+| `9` | true (horizontal + vertical prefix sum) | false | U8/U16 Gray, RGB, RGBA or F16 RGBA | `n * C * unit` |
+| `10` | false (vertical prefix sum) | true | `C in {3, 4}`, `typ = 2` (U16 color only) | `n * C` |
+| `11` | true (horizontal + vertical prefix sum) | true | `C in {3, 4}`, `typ = 2` (U16 color only) | `n * C` |
+
+Here `unit = 2` for U16 or F16 without the narrow lift and `1` otherwise. Let `M = 2^(8*unit) - 1`. For RGBA F16, all reconstruction arithmetic is modulo `2^16` on unsigned words. Write the restored words as little-endian raw F16 bits, preserving signed zero and NaN payloads without floating-point conversion.
+
+1. **Entropy framing.** After stripping the optional 4-byte tile CRC when `flags & 4`, the tile payload is a single dictionary-free RFC 8878 Zstandard frame. The frame header MUST declare the exact decompressed byte count `n * C * unit`, and the output MUST match it. Mode `2` likewise requires a frame content size equal to the raw tile byte count. For all Zstd tile modes, the compressed payload excluding the CRC MUST be at most the raw tile byte count, `n * C * bytes_per_sample` (`1` for U8, `2` for U16/F16), including when the residuals use the narrow lift.
+2. **Planar layout**: The decompressed buffer stores `C` consecutive planes `c = 0 .. C-1`, each occupying `n * unit` bytes in row-major order. When `unit = 2`, plane `c` stores `n` low bytes followed immediately by `n` high bytes (byte-split little-endian).
+3. **Residual unfolding and prefix-sum reconstruction**: For each plane `c`, initialize row accumulator `prev[0 .. tw-1] = 0`. For each row `y = 0 .. th-1`, initialize `carry = 0`, and for each column `x = 0 .. tw-1`:
+   - Read `z = lo[y*tw + x]` (when `unit = 1`) or `z = lo[y*tw + x] | (hi[y*tw + x] << 8)` (when `unit = 2`).
+   - Unfold `d = ((z >> 1) XOR -(z & 1)) & M`.
+   - If `gradient` is true (modes `9` and `11`), set `carry = (carry + d) & M` and `d = carry`.
+   - Set `prev[x] = (prev[x] + d) & M` and store `P[c][y*tw + x] = prev[x]`.
+4. **Channel correlation inverse and interleaving**:
+   - When `C = 1` (Gray): output sample `P[0][i]`.
+   - When `C in {3, 4}` (RGB / RGBA): planes `0, 1, 2 [, 3]` represent `R - G`, `G`, `B - G` `[, A]`. Reconstruct `G = P[1][i]`, `R = (P[0][i] + G) & M`, `B = (P[2][i] + G) & M`, and `A = P[3][i]` (when `C = 4`), interleaved per pixel as `R, G, B [, A]`.
+5. **Narrow 8-bit lift (modes `10` and `11`)**: After interleaving the U8 channel bytes `v`, expand each byte `v` into a little-endian U16 sample `(v << 8) | v` (`v * 257`).
 
 **Mode 45.** The payload is exactly one little-endian `u32` global source tile index, excluding any CRC. Both tiles are level 0. The source must be independently decodable in a public mode. Chained copies and self-references are invalid.
 

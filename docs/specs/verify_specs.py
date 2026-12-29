@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Independent Python bit-level specification verifier & reference decoder for:
+"""Independent Python bit-level specification verifier & reference decoder for ALL 6 public ZX-Codec formats:
+  - SPEC-ZXI-ZXIL.md (ZXI27S striped raster + ZXIL v1.0 / v2.0 / v2.2 layered containers — independent pixel decode + SHA-256)
   - SPEC-ZXF-HDR.md  (ZXF2 multi-channel HDR — independent pixel decode via standard Zstd + SHA-256)
+  - SPEC-ZXV1.md     (ZXV1INT all-intra video + ZIF1/ZIF2/ZIF3 + ZXV1MSTR mastering tail — independent pixel decode + SHA-256)
   - SPEC-ZXRAW.md    (ZXRW v1/v2/v3 camera RAW — pure-Python independent pixel decode + SHA-256)
-  - SPEC-ZXI-ZXIL.md (ZXIL v2.2 two-page constant and copy vectors, display metadata and CRC-32)
   - SPEC-ZXV3D-Z3.md (ZXD3 / ZXV3D .z3 volumetric 16-bit CT — pure-Python independent voxel decode + SHA-256)
 
-Uses Python standard library only (reusing standard RFC 8878 Zstandard decompression via
-Python 3.14+ stdlib compression.zstd for ZXF2, with fallback to zstandard / ctypes libzstd)
-and ZERO libzxdec calls to prove every documented header field, offset, directory bound,
-prediction formula, entropy decoder, and CRC-32 reproduces the exact pixel/voxel SHA-256
-in libzxdec/tests/fixtures/expected_manifest.txt.
+The codec logic is implemented independently in Python and imports neither libzxdec
+nor zx_codec. Its only codec dependency is standard RFC 8878 Zstandard decompression
+via Python 3.14+ compression.zstd, the zstandard package, or system libzstd.
+The verifier checks seven manifest fixtures and four bundled conformance vectors.
 """
 
 from __future__ import annotations
@@ -19,6 +19,9 @@ import argparse
 import ctypes
 import ctypes.util
 import hashlib
+import json
+import math
+import re
 import struct
 import sys
 import zlib
@@ -58,13 +61,19 @@ def read_cstr(buf: bytes, pos: int, max_len: int = 255) -> tuple[str, int]:
     return buf[pos:end].decode("ascii"), end + 1
 
 
-def zstd_decompress_exact(frame: bytes, expected_size: int) -> bytes:
-    """Decompress a dictionary-free RFC 8878 Zstandard frame using stdlib compression.zstd (Python 3.14+)
-    or fallback to zstandard / ctypes libzstd. Fails explicitly if no Zstd backend is available."""
+def zstd_decompress_exact(frame: bytes, expected_size: int, *, require_declared_size: bool = False) -> bytes:
+    """Decompress a single dictionary-free RFC 8878 Zstandard frame using stdlib
+    compression.zstd (Python 3.14+) or fallback to zstandard / ctypes libzstd.
+    Verifies exact frame EOF, zero trailing unused bytes, and exact output length."""
     try:
         from compression import zstd as std_zstd  # Python 3.14+ PEP 784 stdlib
 
-        out = std_zstd.decompress(frame)
+        if require_declared_size:
+            require(std_zstd.get_frame_info(frame).decompressed_size == expected_size,
+                    "ZXIL Zstd frame must declare the exact decoded length")
+        dec = std_zstd.ZstdDecompressor()
+        out = dec.decompress(frame)
+        require(dec.eof and not dec.unused_data, "Zstd frame incomplete or has trailing bytes")
         require(len(out) == expected_size, f"Zstd decoded {len(out)} B != expected {expected_size} B")
         return out
     except ImportError:
@@ -72,7 +81,12 @@ def zstd_decompress_exact(frame: bytes, expected_size: int) -> bytes:
     try:
         import zstandard  # type: ignore
 
-        out = zstandard.ZstdDecompressor().decompress(frame, max_output_size=expected_size)
+        if require_declared_size:
+            require(zstandard.frame_content_size(frame) == expected_size,
+                    "ZXIL Zstd frame must declare the exact decoded length")
+        dec = zstandard.ZstdDecompressor().decompressobj()
+        out = dec.decompress(frame)
+        require(dec.eof and not dec.unused_data, "Zstd frame incomplete or has trailing bytes")
         require(len(out) == expected_size, f"Zstd decoded {len(out)} B != expected {expected_size} B")
         return out
     except ImportError:
@@ -80,6 +94,11 @@ def zstd_decompress_exact(frame: bytes, expected_size: int) -> bytes:
     lib_name = ctypes.util.find_library("zstd")
     if lib_name:
         lib = ctypes.CDLL(lib_name)
+        if require_declared_size:
+            lib.ZSTD_getFrameContentSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+            lib.ZSTD_getFrameContentSize.restype = ctypes.c_ulonglong
+            require(lib.ZSTD_getFrameContentSize(frame, len(frame)) == expected_size,
+                    "ZXIL Zstd frame must declare the exact decoded length")
         lib.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
         lib.ZSTD_decompress.restype = ctypes.c_size_t
         lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
@@ -89,7 +108,7 @@ def zstd_decompress_exact(frame: bytes, expected_size: int) -> bytes:
         require(not lib.ZSTD_isError(rc) and rc == expected_size, f"libzstd ZSTD_decompress failed rc={rc}")
         return buf.raw
     raise RuntimeError(
-        "No RFC 8878 Zstandard decoder available for ZXF2 full pixel verification. "
+        "No RFC 8878 Zstandard decoder available for independent pixel verification. "
         "Run with Python 3.14+ (stdlib compression.zstd), install 'zstandard', or provide system libzstd."
     )
 
@@ -157,7 +176,16 @@ def verify_zxf(
     expected_raw_bytes: int | None = None,
     decode_pixels: bool = True,
 ) -> dict:
-    data = path.read_bytes()
+    return verify_zxf_bytes(path.read_bytes(), path.name, expected_sha256, expected_raw_bytes, decode_pixels)
+
+
+def verify_zxf_bytes(
+    data: bytes,
+    file_name: str = "input.zxf",
+    expected_sha256: str | None = None,
+    expected_raw_bytes: int | None = None,
+    decode_pixels: bool = True,
+) -> dict:
     total = len(data)
     require(total >= 48, "ZXF file shorter than 48 bytes")
     sig = data[0:4]
@@ -343,7 +371,7 @@ def verify_zxf(
                 decode_ch(ci)
 
     res = {
-        "file": path.name,
+        "file": file_name,
         "bytes": total,
         "version": ver,
         "geometry": f"{w}x{h} (data={dx},{dy} disp={fx},{fy},{fw}x{fh})",
@@ -775,7 +803,16 @@ def verify_zxraw(
     expected_raw_bytes: int | None = None,
     decode_pixels: bool = True,
 ) -> dict:
-    data = path.read_bytes()
+    return verify_zxraw_bytes(path.read_bytes(), path.name, expected_sha256, expected_raw_bytes, decode_pixels)
+
+
+def verify_zxraw_bytes(
+    data: bytes,
+    file_name: str = "input.zxraw",
+    expected_sha256: str | None = None,
+    expected_raw_bytes: int | None = None,
+    decode_pixels: bool = True,
+) -> dict:
     total = len(data)
     require(total >= 80, "ZXRAW file shorter than 80 bytes")
     require(data[0:4] == b"ZXRW", f"Expected ZXRW signature, got {data[0:4]!r}")
@@ -916,7 +953,7 @@ def verify_zxraw(
             companion_kind = f"v{ver}_meta(flags={flags})"
 
     res = {
-        "file": path.name,
+        "file": file_name,
         "bytes": total,
         "version": ver,
         "geometry": f"{w}x{h} ch={ch} bits={bits} bayer={bayer} cfa={cfa}",
@@ -1375,6 +1412,7 @@ def decode_zxil_pair(data: bytes) -> tuple[int, int, bytes]:
 def verify_zxil_v22() -> None:
     for flags, directory, pixel, wire in ZXIL_V22_CASES:
         require(decode_zxil_pair(wire) == (flags, directory, pixel * (64 * 48)), "ZXIL pixel parity")
+        verify_zxil_v2_bytes(wire, "layer-copy.zxil", hashlib.sha256(pixel * (2 * 64 * 48)).hexdigest())
         if flags & 4:
             # Flip only a checksum byte. Bad references must not fail for another reason.
             for offset, reason in ((directory - 1, "ZXIL metadata CRC"),
@@ -1390,6 +1428,1398 @@ def verify_zxil_v22() -> None:
               f"{'RGB8' if flags == 1 else 'Gray16'} copy and rejection checks")
 
 
+# ---------------------------------------------------------------------------
+# 4. SPEC-ZXI-ZXIL.md — ZXI27S, ZXIL v1.0, ZXIL v2.0, ZXIL v2.2 independent decoders
+# ---------------------------------------------------------------------------
+ZXI_MAX_DIM = 300_000
+ZXI_MAX_STRIPE_BYTES = 1 << 30
+ZXIL_MAX_POOL_BYTES = 64 * 1024 * 1024
+ZXIL_PUBLIC_MODES = frozenset((0, 1, 2, 8, 9, 10, 11, 16, 32, 33, 34, 35, 36, 45))
+ZXIL_GRAY_MODES = frozenset((0, 1, 2, 8, 9, 45))
+
+
+def validate_display_record(rec_bytes: bytes, is_gray16: bool) -> dict:
+    require(len(rec_bytes) == 24, "Display record must be 24 bytes")
+    fields, valid_bits, is_signed, zero_b, cicp_p, cicp_t, cicp_m, cicp_full, win_w, win_c = struct.unpack(
+        "<8Bdd", rec_bytes
+    )
+    require(zero_b == 0, "Display record reserved byte must be zero")
+    require(fields in (1, 2, 3), f"Invalid display record fields mask {fields}")
+    if fields & 1:
+        require(cicp_full in (0, 1), f"Invalid CICP full-range flag {cicp_full}")
+    else:
+        require((cicp_p, cicp_t, cicp_m, cicp_full) == (0, 0, 0, 0), "Disabled CICP bytes must be zero")
+    if fields & 2:
+        require(is_gray16, "Gray display window requires Gray16")
+        require(valid_bits in (0, 10, 12, 16), f"Invalid Gray window valid_bits {valid_bits}")
+        require(is_signed in (0, 1), f"Invalid Gray window is_signed {is_signed}")
+        require(math.isfinite(win_w) and 1.0 <= win_w <= 131072.0, f"Invalid Gray window width {win_w}")
+        require(math.isfinite(win_c) and -65536.0 <= win_c <= 65536.0, f"Invalid Gray window center {win_c}")
+    else:
+        require(valid_bits == 0 and is_signed == 0, "Disabled window valid_bits/is_signed must be zero")
+        require(rec_bytes[8:24] == b"\x00" * 16, "Disabled window binary64 fields must be zero")
+    return {
+        "fields": fields,
+        "cicp": (cicp_p, cicp_t, cicp_m, cicp_full) if (fields & 1) else None,
+        "window": (valid_bits, is_signed, win_w, win_c) if (fields & 2) else None,
+    }
+
+
+def decode_zxi_rans_byte_plane(buf: bytes, pos: int, count: int) -> tuple[bytes, int]:
+    require(pos + 4 <= len(buf), "Truncated ZXI byte-plane length")
+    plen = struct.unpack_from("<I", buf, pos)[0]
+    pos += 4
+    if plen == 0:
+        require(pos + count <= len(buf), "Truncated ZXI literal byte plane")
+        return buf[pos : pos + count], pos + count
+    if plen == 1:
+        require(count > 1 and pos + 1 <= len(buf), "Invalid ZXI constant byte plane")
+        return bytes((buf[pos],)) * count, pos + 1
+    require(plen < count and pos + plen <= len(buf), "Invalid ZXI bounded byte-plane length")
+    body = buf[pos : pos + plen]
+    bp = 0
+    sym_cnt = body[0] + 1
+    bp += 1
+    require(2 <= sym_cnt <= 256 and bp + 3 * sym_cnt + 16 <= len(body), "Truncated ZXI rANS frequency table")
+    prev_sym = -1
+    cum_total = 0
+    sym_at = [0] * 4096
+    cum_at = [0] * 4096
+    freq_at = [0] * 4096
+    for _ in range(sym_cnt):
+        sym, freq = struct.unpack_from("<BH", body, bp)
+        bp += 3
+        require(sym > prev_sym and freq > 0 and cum_total + freq <= 4096, "Invalid ZXI rANS frequency table")
+        for s in range(cum_total, cum_total + freq):
+            sym_at[s] = sym
+            cum_at[s] = cum_total
+            freq_at[s] = freq
+        cum_total += freq
+        prev_sym = sym
+    require(cum_total == 4096, "ZXI rANS frequency sum != 4096")
+    states = list(struct.unpack_from("<4I", body, bp))
+    bp += 16
+    for st in states:
+        require((1 << 23) <= st < (1 << 31), f"ZXI rANS initial state out of range: {st}")
+    out = bytearray(count)
+    blen = len(body)
+    for i in range(count):
+        lane = i & 3
+        x = states[lane]
+        slot = x & 4095
+        out[i] = sym_at[slot]
+        x = freq_at[slot] * (x >> 12) + slot - cum_at[slot]
+        while x < (1 << 23):
+            require(bp < blen, "ZXI rANS renormalization underflow")
+            x = (x << 8) | body[bp]
+            bp += 1
+        states[lane] = x
+    require(bp == blen, "ZXI rANS trailing renormalization bytes")
+    for st in states:
+        require(st == (1 << 23), f"ZXI rANS terminal state {st} != {1 << 23}")
+    return bytes(out), pos + plen
+
+
+def decode_zxi_high_depth_stripe(stripe: bytes, w: int, rows: int, ch: int, depth: int) -> bytes:
+    require(len(stripe) >= 1, "Empty ZXI high-depth stripe")
+    tag = stripe[0]
+    unit = 1 if depth == 8 else 2
+    mask = (1 << depth) - 1
+    n = w * rows
+    if tag == 0:
+        expected = 1 + n * ch * unit
+        require(len(stripe) == expected, f"ZXI literal stripe len {len(stripe)} != {expected}")
+        raw = stripe[1:]
+        if depth == 10:
+            for (v,) in struct.iter_unpack("<H", raw):
+                require(v <= mask, f"ZXI D=10 literal sample {v} > {mask}")
+        return raw
+    require(tag == 1 and ch in (3, 4), f"Unsupported ZXI high-depth stripe tag {tag} for ch={ch}")
+    pos = 1
+    planes_per_comp: list[list[bytes]] = []
+    for _ in range(ch):
+        comp_planes = []
+        for _ in range(unit):
+            pl, pos = decode_zxi_rans_byte_plane(stripe, pos, n)
+            comp_planes.append(pl)
+        planes_per_comp.append(comp_planes)
+    require(pos == len(stripe), "Trailing bytes in ZXI high-depth tag-1 stripe")
+
+    recon: list[list[int]] = []
+    for c in range(ch):
+        lo_p = planes_per_comp[c][0]
+        hi_p = planes_per_comp[c][1] if unit == 2 else None
+        vals = [0] * n
+        prev_row = [0] * w
+        for y in range(rows):
+            row_base = y * w
+            west = 0
+            nw = 0
+            for x in range(w):
+                idx = row_base + x
+                z = lo_p[idx] | ((hi_p[idx] << 8) if hi_p is not None else 0)
+                require(z <= mask, f"ZXI folded sample {z} > {mask}")
+                north = prev_row[x]
+                pred = north if x == 0 else median_predict(west, north, nw)
+                v = (pred + unfold_u32(z)) & mask
+                vals[idx] = v
+                nw = north
+                west = v
+                prev_row[x] = v
+        recon.append(vals)
+
+    half_bias = 1 << (depth - 1)
+    out = bytearray(n * ch * unit)
+    for i in range(n):
+        g = recon[0][i]
+        r = (recon[1][i] + g - half_bias) & mask
+        b = (recon[2][i] + g - half_bias) & mask
+        if unit == 1:
+            base = i * ch
+            out[base] = r
+            out[base + 1] = g
+            out[base + 2] = b
+            if ch == 4:
+                out[base + 3] = recon[3][i]
+        else:
+            if ch == 3:
+                struct.pack_into("<3H", out, i * 6, r, g, b)
+            else:
+                struct.pack_into("<4H", out, i * 8, r, g, b, recon[3][i])
+    return bytes(out)
+
+
+def decode_zxi_fam3_tag2(payload: bytes, w: int, rows: int, ch: int) -> bytes:
+    require(ch in (3, 4), "ZXI family 3 tag 2 requires RGB or RGBA")
+    n = w * rows
+    p_bytes = ceil_div(n, 8)
+    expected_dec = 24 * p_bytes + (n if ch == 4 else 0)
+    raw = zstd_decompress_exact(payload, expected_dec)
+    q = [[0] * n for _ in range(3)]
+    for c in range(3):
+        for b in range(8):
+            bp = raw[(8 * c + b) * p_bytes : (8 * c + b + 1) * p_bytes]
+            bit_val = 1 << b
+            for i in range(n):
+                if bp[i >> 3] & (1 << (i & 7)):
+                    q[c][i] |= bit_val
+    prev_r = [0] * w
+    prev_g = [0] * w
+    prev_b = [0] * w
+    prev_a = [0] * w
+    alpha_off = 24 * p_bytes
+    out = bytearray(n * ch)
+    for y in range(rows):
+        row_base = y * w
+        for x in range(w):
+            i = row_base + x
+            dg = unfold_u32(q[0][i])
+            drg = unfold_u32(q[1][i])
+            dbg = unfold_u32(q[2][i])
+            r = (prev_r[x] + dg + drg) & 0xFF
+            g = (prev_g[x] + dg) & 0xFF
+            b = (prev_b[x] + dg + dbg) & 0xFF
+            prev_r[x], prev_g[x], prev_b[x] = r, g, b
+            base = i * ch
+            out[base] = r
+            out[base + 1] = g
+            out[base + 2] = b
+            if ch == 4:
+                a = (prev_a[x] + raw[alpha_off + i]) & 0xFF
+                prev_a[x] = a
+                out[base + 3] = a
+    return bytes(out)
+
+
+def decode_zxi_fam2_tag2(payload: bytes, w: int, rows: int, ch: int) -> bytes:
+    require(ch in (1, 3, 4), "ZXI family 2 tag 2 requires Gray, RGB, or RGBA")
+    n = w * rows
+    raw = zstd_decompress_exact(payload, 2 * n * ch)
+    comps: list[list[int]] = []
+    for c in range(ch):
+        c_off = c * 2 * n
+        lo_p = raw[c_off : c_off + n]
+        hi_p = raw[c_off + n : c_off + 2 * n]
+        prev_row = [0] * w
+        vals = [0] * n
+        for y in range(rows):
+            row_base = y * w
+            for x in range(w):
+                i = row_base + x
+                z = lo_p[i] | (hi_p[i] << 8)
+                v = (prev_row[x] + unfold_u32(z)) & 0xFFFF
+                prev_row[x] = v
+                vals[i] = v
+        comps.append(vals)
+    out = bytearray(2 * n * ch)
+    if ch == 1:
+        struct.pack_into(f"<{n}H", out, 0, *comps[0])
+    else:
+        for i in range(n):
+            g = comps[0][i]
+            r = (comps[1][i] + g) & 0xFFFF
+            b = (comps[2][i] + g) & 0xFFFF
+            if ch == 3:
+                struct.pack_into("<3H", out, i * 6, r, g, b)
+            else:
+                struct.pack_into("<4H", out, i * 8, r, g, b, comps[3][i])
+    return bytes(out)
+
+
+def decode_zxi_bytes(data: bytes, name: str = "input.zxi") -> tuple[dict, bytes]:
+    total = len(data)
+    require(total >= 32 and data[:8] == b"ZXI27S\r\n", "Invalid or truncated ZXI27S header")
+    w, h, s, icc_len, ch, depth, alpha, fam, req = struct.unpack_from("<IIIIBBBBI", data, 8)
+    require(1 <= w <= ZXI_MAX_DIM and 1 <= h <= ZXI_MAX_DIM, f"ZXI dimensions out of bounds: {w}x{h}")
+    require(1 <= s <= h, f"Invalid ZXI nominal stripe rows {s} for height {h}")
+    require(ch in (1, 3, 4), f"Invalid ZXI channel count {ch}")
+    require(depth in (8, 10, 16), f"Invalid ZXI bit depth {depth}")
+    if ch == 1:
+        require(depth == 16 and alpha == 0, "ZXI Gray requires D=16 and alpha=0")
+    elif ch == 3:
+        require(alpha == 0, "ZXI RGB requires alpha=0")
+    else:
+        require(alpha in (0, 1, 2), f"Invalid ZXI RGBA alpha mode {alpha}")
+    require(req in (0, 1), f"Unsupported ZXI required bits {req}")
+
+    unit = 1 if depth == 8 else 2
+    bpp = ch * unit
+    require(w * s * bpp <= ZXI_MAX_STRIPE_BYTES, "ZXI stripe exceeds 1 GiB limit")
+
+    disp_bytes = 24 if (req & 1) else 0
+    n_stripes = ceil_div(h, s)
+    prefix = 32 + icc_len + disp_bytes + 8 * n_stripes
+    require(prefix <= total, "Truncated ZXI ICC, display record, or stripe directory")
+
+    display_info = None
+    if disp_bytes:
+        display_info = validate_display_record(
+            data[32 + icc_len : 32 + icc_len + 24], is_gray16=(ch == 1 and depth == 16)
+        )
+
+    lengths = struct.unpack_from(f"<{n_stripes}Q", data, 32 + icc_len + disp_bytes)
+    pos = prefix
+    pixels = bytearray()
+    stripe_tags: list[str] = []
+    for si, slen in enumerate(lengths):
+        require(slen > 0 and slen <= total - pos, f"Invalid ZXI stripe {si} length {slen}")
+        stripe = data[pos : pos + slen]
+        pos += slen
+        rows = min(s, h - si * s)
+        if fam == 0:
+            require(depth in (8, 10, 16), f"Unsupported ZXI fam=0 depth {depth}")
+            if ch == 1:
+                require(stripe[0] == 0, "ZXI Gray fam=0 requires tag 0")
+            pixels.extend(decode_zxi_high_depth_stripe(stripe, w, rows, ch, depth))
+            stripe_tags.append(f"f0:t{stripe[0]}")
+        elif fam == 2:
+            require(depth == 16, "ZXI fam=2 requires D=16")
+            tag = stripe[0]
+            if tag in (0, 1):
+                if ch == 1:
+                    require(tag == 0, "ZXI Gray fam=2 only supports tag 0 or 2")
+                pixels.extend(decode_zxi_high_depth_stripe(stripe, w, rows, ch, 16))
+            elif tag == 2:
+                pixels.extend(decode_zxi_fam2_tag2(stripe[1:], w, rows, ch))
+            else:
+                raise AssertionError(f"Unsupported ZXI fam=2 tag {tag}")
+            stripe_tags.append(f"f2:t{tag}")
+        elif fam == 3:
+            require(depth == 8 and ch in (3, 4), "ZXI fam=3 requires D=8 RGB/RGBA")
+            tag = stripe[0]
+            if tag == 0:
+                expected_lit = 1 + w * rows * ch
+                require(len(stripe) == expected_lit, f"ZXI fam=3 tag=0 length {len(stripe)} != {expected_lit}")
+                pixels.extend(stripe[1:])
+            elif tag == 1:
+                pixels.extend(zstd_decompress_exact(stripe[1:], w * rows * ch))
+            elif tag == 2:
+                pixels.extend(decode_zxi_fam3_tag2(stripe[1:], w, rows, ch))
+            elif tag == 4:
+                pixels.extend(decode_zxi_high_depth_stripe(stripe[1:], w, rows, ch, 8))
+            else:
+                raise AssertionError(f"ZXI fam=3 tag {tag} not implemented in pure-Python verifier")
+            stripe_tags.append(f"f3:t{tag}")
+        else:
+            raise AssertionError(f"Unsupported ZXI family {fam}")
+    require(pos == total, "Trailing bytes after final ZXI stripe")
+
+    out = bytes(pixels)
+    require(len(out) == w * h * bpp, "ZXI decoded byte count mismatch")
+    info = {
+        "file": name,
+        "bytes": total,
+        "geometry": f"{w}x{h} ch={ch} D={depth} alpha={alpha} fam={fam}",
+        "icc_bytes": icc_len,
+        "display_record": display_info,
+        "stripes": n_stripes,
+        "stripe_tags": sorted(set(stripe_tags)),
+        "decoded_bytes": len(out),
+        "decoded_sha256": hashlib.sha256(out).hexdigest(),
+    }
+    return info, out
+
+
+def verify_zxi(
+    path: Path, expected_sha256: str | None = None, expected_raw_bytes: int | None = None
+) -> dict:
+    info, raw = decode_zxi_bytes(path.read_bytes(), path.name)
+    if expected_raw_bytes is not None:
+        require(len(raw) == expected_raw_bytes, f"ZXI decoded {len(raw)} B != expected {expected_raw_bytes}")
+    if expected_sha256 is not None:
+        require(info["decoded_sha256"] == expected_sha256, f"ZXI SHA-256 mismatch: {info['decoded_sha256']}")
+    info["parity_verified"] = expected_sha256 is not None
+    return info
+
+
+def decode_zxil_tile_modes_8_11(mode: int, payload: bytes, tw: int, th: int, ch: int, sample_type: int) -> bytes:
+    """Decode ZXIL v2/v2.2 tile modes 8, 9, 10, 11 per libzxdec/src/tile/tile_decode.cpp
+    and SPEC-ZXI-ZXIL_modes_8_11_addendum.md (RFC 8878 Zstd + ZigZag planar prefix sum + optional U8->U16 lift)."""
+    narrow = mode >= 10
+    gradient = (mode & 1) != 0
+    if narrow:
+        require(sample_type == 2 and ch in (3, 4), f"ZXIL mode {mode} requires U16 RGB/RGBA")
+    else:
+        require((sample_type in (1, 2) and ch in (1, 3, 4)) or (sample_type, ch) == (3, 4),
+                f"ZXIL mode {mode} invalid sample/channel layout")
+    # F16 words use the same modular arithmetic as U16, with no float conversion.
+    unit = 1 if sample_type == 1 or narrow else 2
+    mask = (1 << (8 * unit)) - 1
+    n = tw * th
+    raw = zstd_decompress_exact(payload, n * ch * unit, require_declared_size=True)
+
+    planes: list[list[int]] = []
+    for c in range(ch):
+        p = [0] * n
+        prev = [0] * tw
+        c_off = c * n * unit
+        for y in range(th):
+            carry = 0
+            row_off = c_off + y * tw
+            for x in range(tw):
+                if unit == 2:
+                    z = raw[row_off + x] | (raw[row_off + n + x] << 8)
+                else:
+                    z = raw[row_off + x]
+                d = unfold_u32(z) & mask
+                if gradient:
+                    carry = (carry + d) & mask
+                    d = carry
+                prev[x] = (prev[x] + d) & mask
+                p[y * tw + x] = prev[x]
+        planes.append(p)
+
+    out_unit = 1 if sample_type == 1 else 2
+    out = bytearray(n * ch * out_unit)
+    for i in range(n):
+        if ch == 1:
+            vals = (planes[0][i],)
+        else:
+            g = planes[1][i]
+            r = (planes[0][i] + g) & mask
+            b = (planes[2][i] + g) & mask
+            vals = (r, g, b) if ch == 3 else (r, g, b, planes[3][i])
+        if sample_type == 1:
+            out[i * ch : (i + 1) * ch] = bytes(vals)
+        elif narrow:
+            base = i * ch * 2
+            for ci, v in enumerate(vals):
+                out[base + 2 * ci] = v
+                out[base + 2 * ci + 1] = v
+        else:
+            struct.pack_into(f"<{ch}H", out, i * ch * 2, *vals)
+    return bytes(out)
+
+
+def verify_zxil_v1_bytes(data: bytes, name: str) -> dict:
+    total = len(data)
+    require(total >= 64 and data[:4] == b"ZXIL", "Invalid ZXIL v1 header")
+    major, minor, hdr_bytes, stride, req, cw, ch_h, depth, layers, preview, name_len = struct.unpack_from(
+        "<HHHHIIIIIII", data, 4
+    )
+    icc_len, dir_off, reserved = struct.unpack_from("<QQQ", data, 40)
+    require((major, minor, req, reserved) == (1, 0, 0, 0), f"Unsupported ZXIL v1 header fields {(major, minor, req, reserved)}")
+    require(hdr_bytes >= 64 and stride >= 64 and dir_off >= hdr_bytes, "Invalid ZXIL v1 header/stride/dir_off")
+    require(1 <= cw <= ZXI_MAX_DIM and 1 <= ch_h <= ZXI_MAX_DIM, "ZXIL v1 canvas out of bounds")
+    require(depth in (8, 16) and 1 <= layers <= 65535 and preview in (0, 1), "Invalid ZXIL v1 depth/layer/preview")
+    total_entries = layers + preview
+    pool_start = dir_off + total_entries * stride
+    icc_start = pool_start + name_len
+    data_start = icc_start + icc_len
+    require(data_start <= total, "Truncated ZXIL v1 directory/name pool/ICC")
+    name_pool = data[pool_start:icc_start]
+
+    entries = []
+    for i in range(total_entries):
+        e = dir_off + i * stride
+        lx, ly, lw, lh, sx, sy, sw, sh, noff, nlen, op, bl, vis, chans, r0, r1, r2 = struct.unpack_from(
+            "<IIIIIIIIIIHBBBBBB", data, e
+        )
+        roff, rlen = struct.unpack_from("<QQ", data, e + 48)
+        require((r0, r1, r2) == (0, 0, 0), f"ZXIL v1 entry {i} nonzero reserved bytes")
+        require(lw > 0 and lh > 0 and lx + lw <= cw and ly + lh <= ch_h, f"ZXIL v1 entry {i} logical rect out of canvas")
+        require(bl <= 3 and vis in (0, 1), f"ZXIL v1 entry {i} invalid blend/vis")
+        is_preview = i == layers
+        if is_preview:
+            require(nlen == 0 and noff <= name_len, "ZXIL v1 preview name must be empty")
+            require((lx, ly, vis, op, bl) == (0, 0, 1, 65535, 0), "ZXIL v1 preview attributes invalid")
+            require((sx, sy, sw, sh) == (lx, ly, lw, lh), "ZXIL v1 preview stored != logical")
+            require(chans in (3, 4), "ZXIL v1 preview channels must be 3 or 4")
+            lname = "<preview>"
+        else:
+            require(nlen > 0 and noff + nlen <= name_len, f"ZXIL v1 layer {i} invalid name slice")
+            raw_nm = name_pool[noff : noff + nlen]
+            require(b"\x00" not in raw_nm, f"ZXIL v1 layer {i} NUL in name")
+            lname = raw_nm.decode("utf-8")
+            require(chans == 4, f"ZXIL v1 editable layer {i} channels must be 4")
+        if sw == 0 or sh == 0:
+            require((sx, sy, sw, sh, roff, rlen) == (0, 0, 0, 0, 0, 0) and not is_preview, "Invalid empty ZXIL v1 layer")
+        else:
+            require(sx >= lx and sy >= ly and sx + sw <= lx + lw and sy + sh <= ly + lh, "Stored rect outside logical")
+            require(rlen > 0 and roff + rlen <= total, "ZXIL v1 raster out of file")
+        entries.append((is_preview, lname, (lx, ly, lw, lh), (sx, sy, sw, sh), chans, roff, rlen))
+
+    # Data order: preview first, then editable layers 0..layers-1, strictly contiguous with zero gaps/trailing bytes
+    order_indices = ([layers] if preview else []) + list(range(layers))
+    expected_off = data_start
+    unit = 1 if depth == 8 else 2
+    editable_concat = bytearray()
+    layer_shas: list[str] = []
+    preview_sha = None
+    decoded_rasters = 0
+    for idx in order_indices:
+        is_preview, lname, (lx, ly, lw, lh), (sx, sy, sw, sh), chans, roff, rlen = entries[idx]
+        bpp = chans * unit
+        logical_buf = bytearray(lw * lh * bpp)
+        if rlen > 0:
+            require(roff == expected_off, f"ZXIL v1 raster {lname} offset {roff} != expected {expected_off}")
+            expected_off += rlen
+            zinfo, sub_px = decode_zxi_bytes(data[roff : roff + rlen], f"{name}:{lname}")
+            require(zinfo["icc_bytes"] == 0, f"ZXIL v1 child raster {lname} must not carry ICC")
+            require(len(sub_px) == sw * sh * bpp, f"ZXIL v1 child raster {lname} decoded size mismatch")
+            dx = sx - lx
+            dy = sy - ly
+            for ry in range(sh):
+                dst_o = ((dy + ry) * lw + dx) * bpp
+                src_o = ry * sw * bpp
+                logical_buf[dst_o : dst_o + sw * bpp] = sub_px[src_o : src_o + sw * bpp]
+            decoded_rasters += 1
+        lsha = hashlib.sha256(logical_buf).hexdigest()
+        if is_preview:
+            preview_sha = lsha
+        else:
+            editable_concat.extend(logical_buf)
+            layer_shas.append(lsha)
+    require(expected_off == total, f"ZXIL v1 data end {expected_off} != EOF {total}")
+    return {
+        "file": name,
+        "version": "1.0",
+        "bytes": total,
+        "geometry": f"{cw}x{ch_h} D={depth} L={layers} P={preview}",
+        "decoded_child_rasters": decoded_rasters,
+        "editable_bytes": len(editable_concat),
+        "editable_sha256": hashlib.sha256(editable_concat).hexdigest(),
+        "preview_sha256": preview_sha,
+        "layer_sha256s": layer_shas,
+    }
+
+
+def verify_zxil_v2_bytes(
+    data: bytes, name: str, expected_sha256: str | None = None, expected_raw_bytes: int | None = None
+) -> dict:
+    total = len(data)
+    require(total >= 64 and data[:4] == b"ZXIL", "Invalid ZXIL v2 header")
+    magic, version, head, flags, cw, ch_h, layers, preview, tile_edge, name_bytes, icc_bytes, base_layer, tile_count, file_bytes = (
+        struct.unpack_from("<4s11IQQ", data, 0)
+    )
+    require(magic == b"ZXIL" and head == 64, "Invalid ZXIL v2 magic/head")
+    require(version in (2, 0x20002), f"Unsupported ZXIL v2 version {hex(version)}")
+    is_v22 = version == 0x20002
+    if is_v22:
+        require((flags & 1) != 0 and (flags & ~15) == 0, f"Invalid ZXIL v2.2 flags {flags}")
+        require(base_layer < layers, "ZXIL v2.2 base_layer >= layers")
+    else:
+        require(flags in (0, 8) and base_layer == 0, f"Invalid ZXIL v2.0 flags/base {(flags, base_layer)}")
+    require(1 <= cw <= ZXI_MAX_DIM and 1 <= ch_h <= ZXI_MAX_DIM, "ZXIL v2 canvas out of bounds")
+    require(1 <= layers <= 65535 and preview in (0, 1), "Invalid ZXIL v2 layers/preview")
+    if flags & 2:
+        require(preview == 1, "ZXIL v2.2 edit tree requires preview")
+    require(tile_edge in (256, 512, 1024), f"Invalid ZXIL v2 tile edge {tile_edge}")
+    require(name_bytes <= ZXIL_MAX_POOL_BYTES and icc_bytes <= ZXIL_MAX_POOL_BYTES, "ZXIL v2 pool/ICC too large")
+    require(file_bytes == total, f"ZXIL v2 declared file_bytes {file_bytes} != actual {total}")
+
+    total_pages = layers + preview
+    at = head + 64 * total_pages
+    require(at + name_bytes + icc_bytes <= total, "Truncated ZXIL v2 pages/names/ICC")
+    pages = []
+    for i in range(total_pages):
+        px, py, pw, ph, pch, ptyp, pop, pbl, pvis, pmips, pnoff, pnlen, pfirst, presv = struct.unpack_from(
+            "<ii10IQQ", data, head + 64 * i
+        )
+        require(presv == 0, f"ZXIL v2 page {i} nonzero reserved")
+        require(1 <= pw <= 0x7FFFFFFF and 1 <= ph <= 0x7FFFFFFF, f"ZXIL v2 page {i} invalid dims")
+        require(pch in (1, 3, 4) and ptyp in (1, 2, 3), f"ZXIL v2 page {i} invalid ch/type")
+        if ptyp == 3:
+            require(pch == 4, "ZXIL F16 requires RGBA")
+        require(pop <= 65535 and pbl <= 3 and pvis in (0, 1) and pmips >= 1, f"ZXIL v2 page {i} invalid attrs")
+        pages.append(
+            {
+                "index": i,
+                "is_preview": i == layers,
+                "x": px,
+                "y": py,
+                "w": pw,
+                "h": ph,
+                "ch": pch,
+                "typ": ptyp,
+                "opacity": pop,
+                "blend": pbl,
+                "visible": pvis,
+                "mips": pmips,
+                "noff": pnoff,
+                "nlen": pnlen,
+                "first_tile": pfirst,
+            }
+        )
+
+    name_block = data[at : at + name_bytes]
+    at += name_bytes
+    at += icc_bytes
+    display_info = None
+    if flags & 8:
+        require(at + 24 <= total, "Truncated ZXIL v2 display record")
+        all_gray16 = all(p["ch"] == 1 and p["typ"] == 2 for p in pages)
+        display_info = validate_display_record(data[at : at + 24], is_gray16=all_gray16)
+        at += 24
+    has_crc = (flags & 4) != 0
+    trailer = 4 if has_crc else 0
+    if has_crc:
+        require(at + 4 <= total, "Truncated ZXIL v2 metadata CRC")
+        stored_mcrc = struct.unpack_from("<I", data, at)[0]
+        require(crc32_ieee(data[:at]) == stored_mcrc, "ZXIL metadata CRC")
+        at += 4
+
+    # Validate names (respecting optional edit-tree tail when flags & 2)
+    name_pool = name_block
+    if is_v22 and (flags & 2):
+        require(len(name_block) >= 4, "Truncated ZXIL edit-tree size")
+        tree_sz = struct.unpack_from("<I", name_block, len(name_block) - 4)[0]
+        require(tree_sz + 4 <= len(name_block), "Invalid ZXIL edit-tree size")
+        name_pool = name_block[: len(name_block) - 4 - tree_sz]
+    for p in pages:
+        require(p["noff"] + p["nlen"] <= len(name_pool), f"ZXIL page {p['index']} name out of pool")
+        if not p["is_preview"]:
+            require(p["nlen"] > 0, f"ZXIL editable page {p['index']} empty name")
+        p["name"] = name_pool[p["noff"] : p["noff"] + p["nlen"]].decode("utf-8")
+    if is_v22:
+        end = 0
+        for offset, length in sorted((p["noff"], p["nlen"]) for p in pages if p["nlen"]):
+            require(offset >= end, "ZXIL v2.2 name ranges overlap")
+            require(offset == end, "ZXIL v2.2 name pool has unassigned bytes")
+            end += length
+        require(end == len(name_pool), "ZXIL v2.2 name pool has unassigned bytes")
+
+    # Compute exact level grids and verify global tile index table
+    dir_start = at
+    data_start = dir_start + 16 * tile_count
+    require(data_start <= total, "Truncated ZXIL tile directory")
+    running_tile = 0
+    tile_meta: list[tuple[int, int, int, int, int, int]] = []  # (page_i, level, tx, ty, tw, th)
+    for p in pages:
+        require(p["first_tile"] == running_tile, f"ZXIL page {p['index']} first_tile_index mismatch")
+        mw, mh = p["w"], p["h"]
+        p["levels"] = []
+        for lv in range(p["mips"]):
+            if lv > 0:
+                require(max(mw, mh) > 512, f"ZXIL page {p['index']} mip {lv} continues past <=512")
+                mw = ceil_div(mw, 2)
+                mh = ceil_div(mh, 2)
+            nx = ceil_div(mw, tile_edge)
+            ny = ceil_div(mh, tile_edge)
+            p["levels"].append((mw, mh, nx, ny, running_tile))
+            for ty in range(ny):
+                for tx in range(nx):
+                    tw = min(tile_edge, mw - tx * tile_edge)
+                    th = min(tile_edge, mh - ty * tile_edge)
+                    tile_meta.append((p["index"], lv, tx, ty, tw, th))
+                    running_tile += 1
+    require(running_tile == tile_count, f"ZXIL tile count {running_tile} != header K={tile_count}")
+
+    # Validate directory entries & tile CRCs
+    entries = []
+    next_off = data_start
+    max_end = data_start
+    modes_seen: dict[int, int] = {}
+    for k in range(tile_count):
+        toff, tlen, tmode = struct.unpack_from("<QII", data, dir_start + 16 * k)
+        require(tmode in ZXIL_PUBLIC_MODES, f"Non-whitelisted ZXIL tile mode {tmode}")
+        if not is_v22:
+            require(tmode not in (32, 33, 34, 35, 36, 45), f"ZXIL v2.0 disallows v2.2 mode {tmode}")
+        page_i, _, _, _, tw, th = tile_meta[k]
+        pg = pages[page_i]
+        if pg["ch"] == 1:
+            require(tmode in ZXIL_GRAY_MODES, f"Disallowed Gray tile mode {tmode}")
+        require(toff >= data_start and tlen > trailer and toff + tlen <= total, f"ZXIL tile {k} out of bounds")
+        if tmode != 45:
+            raw_bytes = tw * th * pg["ch"] * (1 if pg["typ"] == 1 else 2)
+            require(tlen - trailer <= raw_bytes, "ZXIL tile payload exceeds raw tile size")
+        elif not pg["is_preview"]:
+            require(pg["ch"] == 1 or (pg["ch"], pg["typ"]) == (3, 1),
+                    "ZXIL mode 45 editable layer requires Gray U8/U16 or RGB8")
+        if has_crc:
+            require(toff == next_off, f"ZXIL checksummed tile {k} non-contiguous offset")
+            next_off += tlen
+        max_end = max(max_end, toff + tlen)
+        body = data[toff : toff + tlen - trailer]
+        if has_crc:
+            stored = struct.unpack_from("<I", data, toff + tlen - 4)[0]
+            calc = crc32_ieee(struct.pack("<QII", k, tmode, len(body)) + body)
+            require(calc == stored, f"ZXIL tile {k} CRC")
+        entries.append((toff, tlen, tmode, body))
+        modes_seen[tmode] = modes_seen.get(tmode, 0) + 1
+    if has_crc:
+        require(next_off == total, "ZXIL checksummed tiles do not end at EOF")
+    else:
+        require(max_end == total, "ZXIL trailing bytes after final tile")
+
+    # Decode EVERY tile (all editable layers, preview, and all mip levels)
+    decoded_tiles: list[bytes | None] = [None] * tile_count
+
+    def decode_single_tile(k: int, depth_hop: int = 0) -> bytes:
+        cached = decoded_tiles[k]
+        if cached is not None:
+            return cached
+        page_i, lv, tx, ty, tw, th = tile_meta[k]
+        pg = pages[page_i]
+        ch, typ = pg["ch"], pg["typ"]
+        bpp = ch * (1 if typ == 1 else 2)
+        _, _, mode, body = entries[k]
+        if mode == 0:
+            require(len(body) == tw * th * bpp, f"ZXIL mode 0 tile {k} length mismatch")
+            px = body
+        elif mode == 1:
+            require(len(body) == bpp, f"ZXIL mode 1 tile {k} length mismatch")
+            px = body * (tw * th)
+        elif mode == 2:
+            px = zstd_decompress_exact(body, tw * th * bpp, require_declared_size=True)
+        elif mode in (8, 9, 10, 11):
+            px = decode_zxil_tile_modes_8_11(mode, body, tw, th, ch, typ)
+        elif mode == 45:
+            require(depth_hop == 0 and lv == 0 and len(body) == 4, "ZXIL one-hop reference")
+            src_idx = struct.unpack("<I", body)[0]
+            require(src_idx < tile_count and src_idx != k and entries[src_idx][2] != 45, "ZXIL one-hop reference")
+            sp_i, slv, stx, sty, stw, sth = tile_meta[src_idx]
+            spg = pages[sp_i]
+            require(slv == 0 and stw == tw and sth == th and spg["typ"] == typ, "ZXIL mode 45 geometry/type mismatch")
+            src_px = decode_single_tile(src_idx, depth_hop + 1)
+            if not pg["is_preview"]:
+                require(
+                    not spg["is_preview"]
+                    and sp_i != page_i
+                    and (spg["x"], spg["y"], spg["w"], spg["h"], spg["ch"])
+                    == (pg["x"], pg["y"], pg["w"], pg["h"], pg["ch"])
+                    and src_idx == spg["first_tile"] + ty * spg["levels"][0][2] + tx,
+                    "ZXIL layer copy mismatch",
+                )
+                px = src_px
+            else:
+                require(sp_i == base_layer and spg["ch"] >= ch, "ZXIL preview copy base mismatch")
+                if spg["ch"] == ch:
+                    px = src_px
+                else:
+                    src_bpp = spg["ch"] * (1 if typ == 1 else 2)
+                    out_b = bytearray(tw * th * bpp)
+                    for i in range(tw * th):
+                        out_b[i * bpp : (i + 1) * bpp] = src_px[i * src_bpp : i * src_bpp + bpp]
+                    px = bytes(out_b)
+        else:
+            raise AssertionError(f"ZXIL tile mode {mode} not implemented in pure-Python verifier")
+        decoded_tiles[k] = px
+        return px
+
+    for k in range(tile_count):
+        decode_single_tile(k)
+
+    # Assemble level-0 editable layers (0 .. layers-1) for expected_manifest.txt parity
+    editable_out = bytearray()
+    for p in pages[:layers]:
+        pw, ph, nx, ny, f_idx = p["levels"][0]
+        bpp = p["ch"] * (1 if p["typ"] == 1 else 2)
+        layer_buf = bytearray(pw * ph * bpp)
+        for ty in range(ny):
+            for tx in range(nx):
+                tidx = f_idx + ty * nx + tx
+                tw = min(tile_edge, pw - tx * tile_edge)
+                th = min(tile_edge, ph - ty * tile_edge)
+                tpx = decoded_tiles[tidx]
+                assert tpx is not None
+                for ry in range(th):
+                    dst_o = ((ty * tile_edge + ry) * pw + tx * tile_edge) * bpp
+                    src_o = ry * tw * bpp
+                    layer_buf[dst_o : dst_o + tw * bpp] = tpx[src_o : src_o + tw * bpp]
+        editable_out.extend(layer_buf)
+
+    digest = hashlib.sha256(editable_out).hexdigest()
+    if expected_raw_bytes is not None:
+        require(len(editable_out) == expected_raw_bytes, f"ZXIL decoded {len(editable_out)} B != {expected_raw_bytes}")
+    if expected_sha256 is not None:
+        require(digest == expected_sha256, f"ZXIL SHA-256 mismatch: {digest} != {expected_sha256}")
+
+    return {
+        "file": name,
+        "version": "2.2" if is_v22 else "2.0",
+        "bytes": total,
+        "geometry": f"{cw}x{ch_h} L={layers} P={preview} T={tile_edge}",
+        "tiles_decoded": tile_count,
+        "tile_modes": modes_seen,
+        "display_record": display_info,
+        "decoded_bytes": len(editable_out),
+        "decoded_sha256": digest,
+        "parity_verified": expected_sha256 is not None,
+    }
+
+
+def verify_zxil(
+    path: Path, expected_sha256: str | None = None, expected_raw_bytes: int | None = None
+) -> dict:
+    data = path.read_bytes()
+    require(len(data) >= 8 and data[:4] == b"ZXIL", "Invalid ZXIL file")
+    major = struct.unpack_from("<H", data, 4)[0]
+    if major == 1:
+        return verify_zxil_v1_bytes(data, path.name)
+    return verify_zxil_v2_bytes(data, path.name, expected_sha256, expected_raw_bytes)
+
+
+# ---------------------------------------------------------------------------
+# 5. SPEC-ZXV1.md — ZXV1INT container + ZIF1/ZIF2/ZIF3 + ZXV1MSTR independent decoder
+# ---------------------------------------------------------------------------
+ZXV1_TOKEN_RE = re.compile(r"^[A-Za-z0-9_.-]{1,23}$")
+ZXV1_LAYOUT_RE = re.compile(r"^[A-Za-z0-9._+()-]{1,23}$")
+
+
+def read_zxv1_token(buf: bytes, off: int, layout_mode: bool = False) -> str:
+    field = buf[off : off + 24]
+    nul = field.find(b"\x00")
+    require(1 <= nul <= 23, f"Invalid ZXV1 token NUL position at {off}")
+    require(field[nul:] == b"\x00" * (24 - nul), f"Nonzero padding in ZXV1 token at {off}")
+    tok = field[:nul].decode("ascii")
+    pat = ZXV1_LAYOUT_RE if layout_mode else ZXV1_TOKEN_RE
+    require(pat.match(tok) is not None, f"Invalid ZXV1 token charset: {tok!r}")
+    return tok
+
+
+def parse_zxv1_pix_fmt(pix: str, w: int, h: int) -> tuple[str, int, list[tuple[int, int]], bool]:
+    depth = 8
+    base = pix
+    for suf, d in (("10le", 10), ("12le", 12), ("16le", 16)):
+        if pix.endswith(suf):
+            depth = d
+            base = pix[: -len(suf)]
+            break
+    if base == "gbrp":
+        return "gbr", depth, [(w, h), (w, h), (w, h)], False
+    if base == "gbrap":
+        return "gbr", depth, [(w, h), (w, h), (w, h), (w, h)], True
+    if base == "yuv444p":
+        return "yuv", depth, [(w, h), (w, h), (w, h)], False
+    if base == "yuva444p":
+        return "yuv", depth, [(w, h), (w, h), (w, h), (w, h)], True
+    if base == "yuv422p":
+        cw = ceil_div(w, 2)
+        return "yuv", depth, [(w, h), (cw, h), (cw, h)], False
+    if base == "yuva422p":
+        cw = ceil_div(w, 2)
+        return "yuv", depth, [(w, h), (cw, h), (cw, h), (w, h)], True
+    if base == "yuv420p":
+        cw, ch_p = ceil_div(w, 2), ceil_div(h, 2)
+        return "yuv", depth, [(w, h), (cw, ch_p), (cw, ch_p)], False
+    if base == "yuva420p":
+        cw, ch_p = ceil_div(w, 2), ceil_div(h, 2)
+        return "yuv", depth, [(w, h), (cw, ch_p), (cw, ch_p), (w, h)], True
+    raise AssertionError(f"Unsupported ZXV1 pixel format {pix!r}")
+
+
+def validate_zxv1_mastering_tail(tail: bytes) -> dict:
+    require(len(tail) >= 64, "Truncated ZXV1MSTR tail")
+    sig, hdr_len, flags, tracks, reel_len, tc_num, tc_den, tc_start = struct.unpack_from("<8s7I", tail, 0)
+    require(sig == b"ZXV1MSTR" and hdr_len == 64, "Invalid ZXV1MSTR header")
+    require(flags in (0, 1) and tracks <= 32 and reel_len <= 255, "Invalid ZXV1MSTR flags/tracks/reel_len")
+    require(tail[36:64] == b"\x00" * 28, "Nonzero ZXV1MSTR reserved bytes")
+
+    has_tc = tc_num != 0
+    if not has_tc:
+        require((tc_den, tc_start, flags) == (0, 0, 0), "Absent timecode requires zero den/start/flags")
+    else:
+        require(tc_den > 0, "Zero timecode denominator")
+        g = math.gcd(tc_num, tc_den)
+        rn, rd = tc_num // g, tc_den // g
+        require(rd == 1 or (rd == 1001 and rn % 1000 == 0), f"Invalid SMPTE rate {tc_num}/{tc_den}")
+        fps_nom = rn if rd == 1 else rn // 1000
+        require(1 <= fps_nom <= 99, f"SMPTE nominal fps {fps_nom} out of [1,99]")
+        if flags == 1:
+            require((rn, rd) in ((30000, 1001), (60000, 1001)), "Drop-frame requires 30000/1001 or 60000/1001")
+            drop = fps_nom // 15
+        else:
+            drop = 0
+        fpd = 86400 * fps_nom - 1296 * drop
+        require(tc_start < fpd, f"SMPTE start frame {tc_start} >= {fpd}")
+
+    require(has_tc or reel_len > 0 or tracks > 0, "Empty ZXV1MSTR tail must carry tc, reel, or PCM tracks")
+    reel_start = 64 + 64 * tracks
+    pcm_start = reel_start + reel_len
+    require(pcm_start <= len(tail), "Truncated ZXV1MSTR track table or reel")
+    reel_raw = tail[reel_start:pcm_start]
+    reel = reel_raw.decode("utf-8")
+    for b in reel_raw:
+        require(b >= 0x20 and b != 0x7F, f"Invalid ASCII control/DEL byte {b:#x} in ZXV1MSTR reel")
+
+    expected_off = pcm_start
+    track_infos = []
+    for i in range(tracks):
+        e = 64 + 64 * i
+        poff, sframes, tstart, srate, chs, sbits, zero_u = struct.unpack_from("<QQqIIII", tail, e)
+        require(zero_u == 0 and sframes > 0 and srate in (48000, 96000) and 1 <= chs <= 64 and sbits in (16, 24),
+                f"Invalid ZXV1MSTR track {i} fields")
+        require(tstart + sframes <= (1 << 63) - 1, f"ZXV1MSTR track {i} end overflows i64")
+        layout = read_zxv1_token(tail, e + 40, layout_mode=True)
+        nbytes = sframes * chs * (sbits // 8)
+        require(poff == expected_off and poff + nbytes <= len(tail), f"ZXV1MSTR track {i} offset/length mismatch")
+        expected_off += nbytes
+        track_infos.append({"rate": srate, "ch": chs, "bits": sbits, "frames": sframes, "layout": layout})
+    require(expected_off == len(tail), "Trailing bytes in ZXV1MSTR tail")
+    return {
+        "reel": reel,
+        "timecode": f"{tc_num}/{tc_den}@{tc_start}{';DF' if flags else ''}" if has_tc else None,
+        "tracks": track_infos,
+    }
+
+
+def decode_zxv1_plane(
+    method: int,
+    payload: bytes,
+    pw: int,
+    ph: int,
+    depth: int,
+    green_vals: list[int] | None,
+) -> tuple[bytes, list[int]]:
+    unit = 1 if depth == 8 else 2
+    mask = (1 << depth) - 1
+    n = pw * ph
+
+    if method == 0:
+        require(len(payload) == n * unit, f"ZXV1 literal plane len {len(payload)} != {n * unit}")
+        if unit == 1:
+            vals = list(payload)
+            return payload, vals
+        vals = list(struct.unpack(f"<{n}H", payload))
+        for v in vals:
+            require(v <= mask, f"ZXV1 literal sample {v} > {mask}")
+        return payload, vals
+
+    if method in (1, 2):
+        if method == 2:
+            require(green_vals is not None, "ZXV1 method 2 requires decoded G plane")
+        strip_rows = max(1, 131072 // pw)
+        row_bytes = ceil_div(pw, 8)
+        expected_dec = sum(depth * min(strip_rows, ph - y0) * row_bytes for y0 in range(0, ph, strip_rows))
+        raw = zstd_decompress_exact(payload, expected_dec)
+        vals = [0] * n
+        prev_row = [0] * pw
+        prev_g = [0] * pw
+        rpos = 0
+        for y0 in range(0, ph, strip_rows):
+            sh = min(strip_rows, ph - y0)
+            plane_stride = sh * row_bytes
+            strip = raw[rpos : rpos + depth * plane_stride]
+            rpos += depth * plane_stride
+            for sy in range(sh):
+                y = y0 + sy
+                y_off = y * pw
+                sy_r = sy * row_bytes
+                for x in range(pw):
+                    z = 0
+                    b_idx = sy_r + (x >> 3)
+                    bit_mask = 1 << (x & 7)
+                    for b in range(depth):
+                        if strip[b * plane_stride + b_idx] & bit_mask:
+                            z |= 1 << b
+                    u = unfold_u32(z)
+                    if method == 1:
+                        v = (prev_row[x] + u) & mask
+                    else:
+                        g_cur = green_vals[y_off + x]  # type: ignore[index]
+                        v = (prev_row[x] + (g_cur - prev_g[x]) + u) & mask
+                        prev_g[x] = g_cur
+                    prev_row[x] = v
+                    vals[y_off + x] = v
+        require(rpos == len(raw), "ZXV1 method 1/2 strip consumption mismatch")
+    elif method in (3, 4):
+        require(depth == 10 and pw % 32 == 0, "ZXV1 methods 3/4 require D=10 and pw % 32 == 0")
+        blocks = (pw // 32) * ph
+        # Inflate without prior size because sum(k) is inside decompressed buffer
+        try:
+            from compression import zstd as std_zstd
+            dec = std_zstd.ZstdDecompressor()
+            raw = dec.decompress(payload)
+            require(dec.eof and not dec.unused_data, "ZXV1 method 3/4 Zstd trailing bytes")
+        except ImportError:
+            import zstandard  # type: ignore
+            dec = zstandard.ZstdDecompressor().decompressobj()
+            raw = dec.decompress(payload)
+            require(dec.eof and not dec.unused_data, "ZXV1 method 3/4 Zstd trailing bytes")
+        require(len(raw) >= blocks, "ZXV1 method 3/4 truncated widths")
+        widths = list(raw[:blocks])
+        require(all(0 <= k <= 10 for k in widths), "ZXV1 method 3/4 invalid width")
+        require(len(raw) == blocks + 4 * sum(widths), "ZXV1 method 3/4 payload length mismatch")
+        pos = blocks
+        res_blocks = [[0] * 32 for _ in range(blocks)]
+        for b in range(10):
+            bit_val = 1 << b
+            for bi, k in enumerate(widths):
+                if k > b:
+                    word = struct.unpack_from("<I", raw, pos)[0]
+                    pos += 4
+                    rb = res_blocks[bi]
+                    for j in range(32):
+                        if word & (1 << j):
+                            rb[j] |= bit_val
+        vals = [0] * n
+        prev_row = [0] * pw
+        bpr = pw // 32
+        for y in range(ph):
+            left = 0
+            nw = 0
+            for x in range(pw):
+                z = res_blocks[y * bpr + (x >> 5)][x & 31]
+                north = prev_row[x]
+                t = north - nw
+                pred = t if (method == 4 or x == 0) else ((3 * t + 2) >> 2)
+                v = (left + pred + unfold_u32(z)) & mask
+                vals[y * pw + x] = v
+                nw = north
+                left = v
+                prev_row[x] = v
+    elif method in (5, 6):
+        require(depth > 8, "ZXV1 methods 5/6 require D > 8")
+        if method == 6:
+            require(green_vals is not None, "ZXV1 method 6 requires decoded G plane")
+        try:
+            from compression import zstd as std_zstd
+            dec = std_zstd.ZstdDecompressor()
+            raw = dec.decompress(payload)
+            require(dec.eof and not dec.unused_data, "ZXV1 method 5/6 Zstd trailing bytes")
+        except ImportError:
+            import zstandard  # type: ignore
+            dec = zstandard.ZstdDecompressor().decompressobj()
+            raw = dec.decompress(payload)
+            require(dec.eof and not dec.unused_data, "ZXV1 method 5/6 Zstd trailing bytes")
+        mask_len = ceil_div(ph, 8)
+        require(len(raw) >= mask_len + n, "ZXV1 method 5/6 truncated")
+        rmask = raw[:mask_len]
+        marked = []
+        for y in range(ph):
+            if rmask[y >> 3] & (1 << (y & 7)):
+                marked.append(y)
+        for bit in range(ph, mask_len * 8):
+            require((rmask[bit >> 3] & (1 << (bit & 7))) == 0, "ZXV1 method 5/6 unused mask bit nonzero")
+        require(len(raw) == mask_len + n + len(marked) * pw, "ZXV1 method 5/6 length mismatch")
+        low = raw[mask_len : mask_len + n]
+        hi_off = mask_len + n
+        hi_map = {y: hi_off + idx * pw for idx, y in enumerate(marked)}
+        vals = [0] * n
+        prev_row = [0] * pw
+        prev_g = [0] * pw
+        for y in range(ph):
+            ho = hi_map.get(y)
+            y_off = y * pw
+            for x in range(pw):
+                z = low[y_off + x] | ((raw[ho + x] << 8) if ho is not None else 0)
+                require(z <= mask, f"ZXV1 method 5/6 residual {z} > {mask}")
+                u = unfold_u32(z)
+                if method == 5:
+                    v = (prev_row[x] + u) & mask
+                else:
+                    g_cur = green_vals[y_off + x]  # type: ignore[index]
+                    v = (prev_row[x] + (g_cur - prev_g[x]) + u) & mask
+                    prev_g[x] = g_cur
+                prev_row[x] = v
+                vals[y_off + x] = v
+    elif method == 7:
+        require(depth > 8, "ZXV1 graphics method 7 requires D > 8")
+        raw = zstd_decompress_exact(payload, 2 * (pw + ph - 1))
+        deltas = struct.unpack(f"<{pw + ph - 1}H", raw)
+        require(all(v <= mask for v in deltas), "ZXV1 method 7 delta > M")
+        tmpl = [0] * pw
+        acc = 0
+        for x in range(pw):
+            acc = (acc + deltas[x]) & mask
+            tmpl[x] = acc
+        offs = [0] * ph
+        acc = 0
+        for y in range(1, ph):
+            acc = (acc + deltas[pw + y - 1]) & mask
+            offs[y] = acc
+        vals = [(tmpl[x] + offs[y]) & mask for y in range(ph) for x in range(pw)]
+    elif method == 8:
+        require(depth > 8 and pw % 64 == 0, "ZXV1 graphics method 8 requires D > 8 and pw % 64 == 0")
+        try:
+            from compression import zstd as std_zstd
+            dec = std_zstd.ZstdDecompressor()
+            raw = dec.decompress(payload)
+            require(dec.eof and not dec.unused_data, "ZXV1 method 8 Zstd trailing bytes")
+        except ImportError:
+            import zstandard  # type: ignore
+            dec = zstandard.ZstdDecompressor().decompressobj()
+            raw = dec.decompress(payload)
+            require(dec.eof and not dec.unused_data, "ZXV1 method 8 Zstd trailing bytes")
+        nblk = (pw // 64) * ph
+        require(len(raw) >= nblk, "ZXV1 method 8 truncated tags")
+        tags = raw[:nblk]
+        p = nblk
+        vals = [0] * n
+        bpr = pw // 64
+        for y in range(ph):
+            for bx in range(bpr):
+                t = tags[y * bpr + bx]
+                dst = y * pw + bx * 64
+                above = vals[(y - 1) * pw + bx * 64 : (y - 1) * pw + (bx + 1) * 64] if y > 0 else [0] * 64
+                if t == 0:
+                    blk = [0] * 64
+                elif t == 1:
+                    blk = [mask] * 64
+                elif t == 2:
+                    require(p + 2 <= len(raw), "ZXV1 method 8 tag 2 truncated")
+                    cv = struct.unpack_from("<H", raw, p)[0]
+                    p += 2
+                    require(cv <= mask, "ZXV1 method 8 constant > M")
+                    blk = [cv] * 64
+                elif t == 3:
+                    blk = above
+                elif t == 4:
+                    require(p + 64 <= len(raw), "ZXV1 method 8 tag 4 truncated")
+                    blk = [(above[j] + unfold_u32(raw[p + j])) & mask for j in range(64)]
+                    p += 64
+                elif t == 5:
+                    require(p + 128 <= len(raw), "ZXV1 method 8 tag 5 truncated")
+                    blk = []
+                    for j in range(64):
+                        z = raw[p + j] | (raw[p + 64 + j] << 8)
+                        require(z <= mask, "ZXV1 method 8 residual > M")
+                        blk.append((above[j] + unfold_u32(z)) & mask)
+                    p += 128
+                else:
+                    raise AssertionError(f"Invalid ZXV1 method 8 tag {t}")
+                vals[dst : dst + 64] = blk
+        require(p == len(raw), "ZXV1 method 8 trailing bytes")
+    else:
+        raise AssertionError(f"ZXV1 plane method {method} not implemented in pure-Python verifier")
+
+    if unit == 1:
+        out_b = bytes(vals)
+    else:
+        out_b = struct.pack(f"<{n}H", *vals)
+    return out_b, vals
+
+
+def decode_zxv1_bytes(
+    data: bytes, name: str = "input.zxv1", expected_sha256: str | None = None, expected_raw_bytes: int | None = None
+) -> tuple[dict, bytes]:
+    total = len(data)
+    require(total >= 256 and data[:8] == b"ZXV1INT\x00", "Invalid or truncated ZXV1INT header")
+    hdr_sz, idx_sz, w, h, tb_n, tb_d = struct.unpack_from("<6I", data, 8)
+    n_frames, fbytes, pkt0 = struct.unpack_from("<3Q", data, 32)
+    require(hdr_sz == 256 and idx_sz == 32, f"Invalid ZXV1 hdr/idx size {(hdr_sz, idx_sz)}")
+    require(1 <= w <= 16384 and 1 <= h <= 16384, f"ZXV1 dims out of bounds {w}x{h}")
+    require(tb_n > 0 and tb_d > 0 and n_frames > 0, "Invalid ZXV1 timebase or frame count")
+    require(fbytes <= (1 << 30), "ZXV1 decoded frame exceeds 1 GiB")
+    require(pkt0 == 256 + 32 * n_frames and pkt0 <= total, "Invalid ZXV1 first packet offset")
+
+    pix_fmt = read_zxv1_token(data, 56)
+    color_range = read_zxv1_token(data, 80)
+    primaries = read_zxv1_token(data, 104)
+    transfer = read_zxv1_token(data, 128)
+    matrix = read_zxv1_token(data, 152)
+    chroma_loc = read_zxv1_token(data, 176)
+    alpha_mode = read_zxv1_token(data, 200)
+
+    family, depth, plane_dims, has_alpha = parse_zxv1_pix_fmt(pix_fmt, w, h)
+    if has_alpha:
+        require(alpha_mode in ("straight", "premultiplied", "unknown"), f"Invalid ZXV1 alpha mode {alpha_mode}")
+    else:
+        require(alpha_mode in ("none", "unknown"), f"Invalid ZXV1 non-alpha mode {alpha_mode}")
+    unit = 1 if depth == 8 else 2
+    calc_fbytes = sum(pw * ph * unit for pw, ph in plane_dims)
+    require(fbytes == calc_fbytes, f"ZXV1 frame_bytes {fbytes} != computed {calc_fbytes}")
+
+    mdesc = data[224:256]
+    mastering = None
+    if mdesc == b"\x00" * 32:
+        tail_off = total
+    else:
+        msig, moff, mlen, mpad = struct.unpack("<8sQQQ", mdesc)
+        require(msig == b"ZXV1MX1\x00" and mpad == 0 and mlen > 0 and moff + mlen == total, "Invalid ZXV1 mastering desc")
+        mastering = validate_zxv1_mastering_tail(data[moff : moff + mlen])
+        tail_off = moff
+
+    expected_off = pkt0
+    all_frames = bytearray()
+    methods_seen: dict[int, int] = {}
+    pts_list: list[tuple[int, int]] = []
+    for fi in range(n_frames):
+        poff, plen, pts, dur = struct.unpack_from("<QQqq", data, 256 + 32 * fi)
+        require(poff == expected_off and 1 <= plen <= fbytes + 65536 and poff + plen <= tail_off,
+                f"Invalid ZXV1 frame {fi} extent")
+        require(dur >= 0, f"Negative ZXV1 frame {fi} duration {dur}")
+        expected_off += plen
+        pts_list.append((pts, dur))
+
+        pkt = data[poff : poff + plen]
+        require(len(pkt) >= 8, f"Truncated ZXV1 frame {fi} packet header")
+        psig, pcnt, pdepth, pvar, pzero = struct.unpack_from("<4sBBBB", pkt, 0)
+        require(psig in (b"ZIF1", b"ZIF2", b"ZIF3") and pzero == 0, f"Invalid ZXV1 frame {fi} packet magic/pad")
+        require(pcnt == len(plane_dims) and pdepth == depth, f"ZXV1 frame {fi} plane count/depth mismatch")
+        if psig in (b"ZIF1", b"ZIF2"):
+            require(pvar == 0, f"ZXV1 {psig!r} requires variant=0")
+        else:
+            require(pvar in (0, 1), f"Invalid ZIF3 variant {pvar}")
+        dir_end = 8 + 5 * pcnt
+        require(dir_end <= plen, f"Truncated ZXV1 frame {fi} plane directory")
+        p_entries = [struct.unpack_from("<BI", pkt, 8 + 5 * j) for j in range(pcnt)]
+        cpos = dir_end
+        green_vals: list[int] | None = None
+        for j, (meth, clen) in enumerate(p_entries):
+            if psig == b"ZIF1":
+                require(meth in (0, 1, 2), f"ZIF1 disallowed method {meth}")
+            elif psig == b"ZIF2":
+                require(meth in (0, 1, 2, 3, 4, 5, 6), f"ZIF2 disallowed method {meth}")
+            elif pvar == 1:
+                require(meth in (0, 1, 2, 3, 4, 5, 6, 7, 8), f"ZIF3 graphics disallowed method {meth}")
+            else:
+                require(meth in (7, 8, 9), f"ZIF3 HLG disallowed method {meth}")
+            if meth in (2, 6):
+                require(family == "gbr" and j in (1, 2), f"ZXV1 method {meth} only legal for B/R of GBR")
+            require(clen > 0 and cpos + clen <= plen, f"ZXV1 frame {fi} plane {j} length out of bounds")
+            pw, ph = plane_dims[j]
+            pb, pvals = decode_zxv1_plane(meth, pkt[cpos : cpos + clen], pw, ph, depth, green_vals)
+            cpos += clen
+            if j == 0:
+                green_vals = pvals
+            all_frames.extend(pb)
+            methods_seen[meth] = methods_seen.get(meth, 0) + 1
+        require(cpos == plen, f"Trailing bytes in ZXV1 frame {fi} packet")
+
+    require(expected_off == tail_off, f"ZXV1 packets end at {expected_off} != {tail_off}")
+    out = bytes(all_frames)
+    digest = hashlib.sha256(out).hexdigest()
+    if expected_raw_bytes is not None:
+        require(len(out) == expected_raw_bytes, f"ZXV1 decoded {len(out)} B != expected {expected_raw_bytes}")
+    if expected_sha256 is not None:
+        require(digest == expected_sha256, f"ZXV1 SHA-256 mismatch: {digest} != {expected_sha256}")
+    return {
+        "file": name,
+        "bytes": total,
+        "geometry": f"{w}x{h} {pix_fmt} alpha={alpha_mode} N={n_frames} tb={tb_n}/{tb_d}",
+        "color": f"{color_range}/{primaries}/{transfer}/{matrix}/{chroma_loc}",
+        "pts_dur": pts_list,
+        "methods": methods_seen,
+        "mastering": mastering,
+        "decoded_bytes": len(out),
+        "decoded_sha256": digest,
+        "parity_verified": expected_sha256 is not None,
+    }, out
+
+
+def verify_zxv1(
+    path: Path, expected_sha256: str | None = None, expected_raw_bytes: int | None = None
+) -> dict:
+    info, _ = decode_zxv1_bytes(path.read_bytes(), path.name, expected_sha256, expected_raw_bytes)
+    return info
+
+
+def zxil_tile_fixture(width: int, height: int, channels: int, sample_type: int, mode: int,
+                      payload: bytes, *, layer_copy: bool = False) -> bytes:
+    """Build a tiny test container without checksums and with one tile per named layer."""
+    layers = 2 if layer_copy else 1
+    names = b"AB"[:layers]
+    data_at = 64 + layers * 64 + len(names) + layers * 16
+    total = data_at + len(payload) + (4 if layer_copy else 0)
+    version, flags = (0x20002, 1) if layer_copy else (2, 0)
+    head = struct.pack("<4s11IQQ", b"ZXIL", version, 64, flags, width, height, layers, 0,
+                       256, len(names), 0, 0, layers, total)
+    pages = b"".join(
+        struct.pack("<ii10IQQ", 0, 0, width, height, channels, sample_type, 65535, 0, 1, 1, i, 1, i, 0)
+        for i in range(layers)
+    )
+    entry = struct.pack("<QII", data_at, len(payload), mode)
+    if layer_copy:
+        return head + pages + names + entry + struct.pack("<QII", data_at + len(payload), 4, 45) + payload + bytes(4)
+    return head + pages + names + entry + payload
+
+
+def verify_zxil_f16() -> list[int]:
+    # Both frames encode a 4x4 repeat of this 2x2 pattern, including signed zero,
+    # subnormal values, infinities, NaN payloads and hidden RGB under zero alpha.
+    top = struct.pack("<8H", 0x7e01, 0x8000, 0x7c00, 0, 0x3c00, 1, 0xfc00, 0xffff) * 2
+    bottom = struct.pack("<8H", 0x8000, 0x4000, 0x7e2a, 0x8000, 0x0400, 0x7c00, 0, 0x3c00) * 2
+    pixels = (top + bottom) * 2
+    cases = (
+        (8, "28b52ffd2080a50200c2440f17c0251db48aaaaa62bf77ad216cc5c2030084b0405bca14c149f2552c060632c870"
+            "71a9a9a9d72f5d3a7488e7cbd2f7ed768070c4116673b56a36bb6e0800b92dab868f20486e0bb0042cadd8a4cd3501"),
+        (9, "28b52ffd2080fd020032851118d0153a5b2e00181d0859c84f29b570e6039c34a3b6943205b66ffbb6dfb6295359"
+            "b59462680b30c7048e3902442420e2e0ffadac65f54cf93146811072272ec589840e28030900ab1847b864477c25f866041"
+            "06925a41df1052509"),
+    )
+    digest = hashlib.sha256(pixels).hexdigest()
+    for mode, frame_hex in cases:
+        wire = zxil_tile_fixture(4, 4, 4, 3, mode, bytes.fromhex(frame_hex))
+        verify_zxil_v2_bytes(wire, f"rgba-f16-mode-{mode}.zxil", digest, len(pixels))
+        print(f"  PASS ZXIL RGBA F16 mode {mode}, exact sample bits, SHA-256={digest}")
+    return [mode for mode, _ in cases]
+
+
+def verify_vectors_and_negatives(fdir: Path, vdir: Path | None) -> dict:
+    """Verify bundled samples/vectors/* conformance files AND negative rejection across all 6 formats."""
+    expected_vectors = ("minimum.zxi", "minimum16.zxi", "minimum.zxv1", "layer-study.zxil")
+    vectors = []
+    missing = []
+    if vdir is not None:
+        missing = [name for name in expected_vectors if not (vdir / name).is_file()]
+        # 1. minimum.zxi (RGB8 1x1 (18, 52, 86))
+        p_min = vdir / "minimum.zxi"
+        if p_min.is_file():
+            info, raw = decode_zxi_bytes(p_min.read_bytes(), p_min.name)
+            require(raw == bytes((18, 52, 86)), "minimum.zxi pixel mismatch")
+            vectors.append({"file": p_min.name, "sha256": info["decoded_sha256"], "ok": True})
+            print(f"  PASS vector minimum.zxi RGB8=(18,52,86) SHA-256={info['decoded_sha256']}")
+
+        # 2. minimum16.zxi (RGBA16 1x1 (1, 256, 65535, 0) preserving hidden RGB behind alpha=0)
+        p_min16 = vdir / "minimum16.zxi"
+        if p_min16.is_file():
+            info, raw = decode_zxi_bytes(p_min16.read_bytes(), p_min16.name)
+            require(struct.unpack("<4H", raw) == (1, 256, 65535, 0), "minimum16.zxi hidden RGB mismatch")
+            vectors.append({"file": p_min16.name, "sha256": info["decoded_sha256"], "ok": True})
+            print(f"  PASS vector minimum16.zxi RGBA16=(1,256,65535,0) SHA-256={info['decoded_sha256']}")
+
+        # 3. minimum.zxv1 (1x1 gbrap12le straight alpha, pts=-1001, dur=1001, hidden RGB behind alpha=0)
+        p_v1 = vdir / "minimum.zxv1"
+        if p_v1.is_file():
+            info, raw = decode_zxv1_bytes(p_v1.read_bytes(), p_v1.name)
+            require(info["pts_dur"] == [(-1001, 1001)], "minimum.zxv1 pts/dur mismatch")
+            require(struct.unpack("<4H", raw) == (1, 4095, 1024, 0), "minimum.zxv1 hidden RGB mismatch")
+            vectors.append({"file": p_v1.name, "sha256": info["decoded_sha256"], "ok": True})
+            print(f"  PASS vector minimum.zxv1 gbrap12le=(1,4095,1024,0) SHA-256={info['decoded_sha256']}")
+
+        # 4. layer-study.zxil (ZXIL v1.0 640x400 4-layer + preview full pixel decode)
+        p_ls = vdir / "layer-study.zxil"
+        if p_ls.is_file():
+            info = verify_zxil(p_ls)
+            require(info["decoded_child_rasters"] == 5, "layer-study.zxil expected 5 child rasters")
+            expected_layer_shas = [
+                "35e8d0150b2de0feeaa672b68b28ad028778e28aa89b4d26c218ff568123d70d",
+                "541b9ceb8f603ceba0b7e2149bec76fd69a313b02e09f3d4d567c03a8de17f83",
+                "01b6cfcfc2fb25af2f533273a3c3651a05fd28926a18539789ef3175800529a4",
+                "95c3394cbb549930a3925c87cc864434b0d87beb6214298a5504c4d3904c5c29",
+            ]
+            require(info["layer_sha256s"] == expected_layer_shas, "layer-study.zxil editable layer pixel SHA-256 mismatch")
+            require(info["preview_sha256"] == "81f7cc655288e795db4b784d6992bdb77c831e50ce1e3c294d1f33400941f334",
+                    "layer-study.zxil preview pixel SHA-256 mismatch")
+            require(info["editable_sha256"] == "6f1e6c4a068c25efaddc8bcdd193374055e3665c51bfa2b65a998e4207986638",
+                    "layer-study.zxil combined editable pixel SHA-256 mismatch")
+            vectors.append({"file": p_ls.name, "sha256": info["editable_sha256"],
+                            "layer_sha256s": info["layer_sha256s"], "preview_sha256": info["preview_sha256"],
+                            "ok": True})
+            print(
+                f"  PASS vector layer-study.zxil v1.0 {info['geometry']} "
+                f"rasters={info['decoded_child_rasters']} editable_SHA-256={info['editable_sha256']}"
+            )
+
+    # Negative rejection suite across all 6 formats (truncation, trailing bytes, CRC/payload corruption)
+    neg_count = 0
+    reject_types: list[type[BaseException]] = [AssertionError, ValueError, RuntimeError, struct.error]
+    try:
+        from compression import zstd as _std_zstd
+        reject_types.append(_std_zstd.ZstdError)
+    except ImportError:
+        pass
+    try:
+        import zstandard as _zstd_pkg  # type: ignore
+        reject_types.append(_zstd_pkg.ZstdError)
+    except ImportError:
+        pass
+    reject_tuple = tuple(reject_types)
+
+    def must_reject(fn, label: str) -> None:
+        nonlocal neg_count
+        try:
+            fn()
+        except reject_tuple:
+            neg_count += 1
+            return
+        raise AssertionError(f"Negative case NOT rejected: {label}")
+
+    zxi_b = (fdir / "sample.zxi").read_bytes()
+    must_reject(lambda: decode_zxi_bytes(zxi_b[:20]), "zxi_truncated_header")
+    must_reject(lambda: decode_zxi_bytes(zxi_b[:-1]), "zxi_truncated_stripe")
+    must_reject(lambda: decode_zxi_bytes(zxi_b + b"\x00"), "zxi_trailing_byte")
+    must_reject(lambda: decode_zxi_bytes(zxi_b[:28] + struct.pack("<I", 2) + zxi_b[32:]), "zxi_bad_req_bits")
+    must_reject(lambda: decode_zxi_bytes(zxi_b[:8] + struct.pack("<I", 300_001) + zxi_b[12:]), "zxi_width_over_300k")
+
+    zxil_b = (fdir / "sample.zxil").read_bytes()
+    must_reject(lambda: verify_zxil_v2_bytes(zxil_b[:-1], "bad.zxil"), "zxil_truncated")
+    must_reject(lambda: verify_zxil_v2_bytes(zxil_b + b"\x00", "bad.zxil"), "zxil_trailing_byte")
+    corrupt_zxil = bytearray(zxil_b)
+    corrupt_zxil[700] ^= 0xFF
+    must_reject(lambda: verify_zxil_v2_bytes(bytes(corrupt_zxil), "bad.zxil"), "zxil_corrupt_tile_zstd")
+
+    # Legal Zstd frame with a 32-byte RLE block and an omitted content size.
+    no_size = zxil_tile_fixture(8, 4, 1, 1, 2, bytes.fromhex("28b52ffd000003010037"))
+    oversized = zxil_tile_fixture(1, 1, 3, 1, 2, bytes.fromhex("28b52ffd2003190000345678"))
+    overlap_names = bytearray(ZXIL_V22_CASES[0][3])
+    struct.pack_into("<I", overlap_names, 64 + 64 + 40, 1)
+    zxil_rejections = (
+        ("zxil_zstd_missing_size", no_size, "ZXIL Zstd frame must declare the exact decoded length"),
+        ("zxil_zstd_payload_above_raw", oversized, "ZXIL tile payload exceeds raw tile size"),
+        ("zxil_overlapping_names", bytes(overlap_names), "ZXIL v2.2 name ranges overlap"),
+        ("zxil_rgba8_layer_copy", zxil_tile_fixture(2, 2, 4, 1, 1, bytes(4), layer_copy=True),
+         "ZXIL mode 45 editable layer requires Gray U8/U16 or RGB8"),
+        ("zxil_rgb16_layer_copy", zxil_tile_fixture(2, 2, 3, 2, 1, bytes(6), layer_copy=True),
+         "ZXIL mode 45 editable layer requires Gray U8/U16 or RGB8"),
+    )
+    for label, wire, reason in zxil_rejections:
+        expect_rejection(lambda: verify_zxil_v2_bytes(wire, label), reason)
+        neg_count += 1
+        print(f"  PASS rejection {label}")
+
+    zxf_b = (fdir / "sample.zxf").read_bytes()
+    must_reject(lambda: verify_zxf_bytes(zxf_b[:-1], "bad.zxf"), "zxf_truncated")
+    must_reject(lambda: verify_zxf_bytes(zxf_b + b"\x00", "bad.zxf"), "zxf_trailing_byte")
+
+    zxv1_b = (fdir / "sample.zxv1").read_bytes()
+    must_reject(lambda: decode_zxv1_bytes(zxv1_b[:-1], "bad.zxv1"), "zxv1_truncated_tail")
+    must_reject(lambda: decode_zxv1_bytes(zxv1_b + b"\x00", "bad.zxv1"), "zxv1_trailing_byte")
+    corrupt_v1 = bytearray(zxv1_b)
+    corrupt_v1[400] ^= 0xFF
+    must_reject(lambda: decode_zxv1_bytes(bytes(corrupt_v1), "bad.zxv1"), "zxv1_corrupt_plane_zstd")
+    bad_tail = bytearray(zxv1_b)
+    bad_tail[13568 + 12] = 1  # DF invalid at 24/1
+    must_reject(lambda: decode_zxv1_bytes(bytes(bad_tail), "bad.zxv1"), "zxv1_bad_df_24fps")
+
+    zxraw_b = (fdir / "sample.zxraw").read_bytes()
+    must_reject(lambda: verify_zxraw_bytes(zxraw_b[:-1], "bad.zxraw"), "zxraw_truncated")
+    must_reject(lambda: verify_zxraw_bytes(zxraw_b[:4] + struct.pack("<H", 99) + zxraw_b[6:], "bad.zxraw"), "zxraw_bad_version")
+
+    z3_b = (fdir / "sample.zxv3d").read_bytes()
+    bad_z3 = bytearray(z3_b)
+    bad_z3[-1] ^= 0x01
+    must_reject(lambda: verify_z3_bytes(bytes(bad_z3), "bad.z3", None, None), "z3_slice_crc_corrupt")
+    must_reject(lambda: verify_z3_bytes(z3_b + b"\x00", "bad.z3", None, None), "z3_trailing_byte")
+
+    print(f"  PASS negative corruption/truncation/bounds rejection across all 6 formats ({neg_count}/{neg_count} rejected)")
+    status = "SKIPPED" if vdir is None else "MISSING" if missing else "PASS"
+    return {"vectors": vectors, "vectors_status": status, "vectors_expected": len(expected_vectors),
+            "vectors_missing": missing, "negative_checks_passed": neg_count}
+
+
 def load_manifest(fixtures_dir: Path) -> dict[str, tuple[str, int]]:
     mpath = fixtures_dir / "expected_manifest.txt"
     require(mpath.is_file(), f"Missing required reference manifest: {mpath}")
@@ -1398,48 +2828,110 @@ def load_manifest(fixtures_dir: Path) -> dict[str, tuple[str, int]]:
         parts = line.strip().split()
         if len(parts) == 3:
             out[parts[0]] = (parts[1], int(parts[2]))
-    for req_name in ("sample.zxf", "sample.zxraw", "sample.zxv3d", "sample_b48root.zxv3d"):
+    for req_name in (
+        "sample.zxi",
+        "sample.zxil",
+        "sample.zxf",
+        "sample.zxv1",
+        "sample.zxraw",
+        "sample.zxv3d",
+        "sample_b48root.zxv3d",
+    ):
         require(req_name in out, f"Manifest {mpath} missing required fixture entry: {req_name}")
     return out
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Verify ZXF2, ZXRAW, ZXV3D and ZXIL v2.2 vectors independently.")
+    ap = argparse.ArgumentParser(
+        description="Independent Python codec implementation for six public ZX-Codec formats. "
+        "Uses standard Zstd decompression and imports neither libzxdec nor zx_codec."
+    )
     ap.add_argument("--fixtures", type=Path, required=True, help="Path to libzxdec/tests/fixtures directory")
+    vectors_arg = ap.add_mutually_exclusive_group()
+    vectors_arg.add_argument(
+        "--vectors",
+        type=Path,
+        default=None,
+        help="Path to samples/vectors directory (default: relative to --fixtures)",
+    )
+    vectors_arg.add_argument("--skip-vectors", action="store_true", help="Explicitly skip conformance vectors")
     ap.add_argument("--extra-zxf", type=Path, default=None, help="Optional extra .zxf file to verify structure")
+    ap.add_argument("--json-out", type=Path, default=None, help="Optional JSON verification receipt output path")
     args = ap.parse_args()
 
     fdir = args.fixtures.resolve()
+    vdir = None if args.skip_vectors else (args.vectors or fdir.parent.parent.parent / "samples" / "vectors").resolve()
     manifest = load_manifest(fdir)
+    summary: dict[str, object] = {"formats_verified": 0, "fixtures": {}, "vectors_and_negatives": {}}
 
-    print("=== [1/4] SPEC-ZXF-HDR.md Verification (Independent Python Pixel Decode + Standard Zstd + SHA-256) ===")
+    print("=== [1/6] SPEC-ZXI-ZXIL.md — ZXI27S Verification (Independent Python Pixel Decode + Standard Zstd + SHA-256) ===")
+    zxi_sha, zxi_bytes = manifest["sample.zxi"]
+    zxi_res = verify_zxi(fdir / "sample.zxi", expected_sha256=zxi_sha, expected_raw_bytes=zxi_bytes)
+    require(zxi_res.get("parity_verified") is True, "ZXI SHA-256 parity not verified")
+    summary["fixtures"]["sample.zxi"] = zxi_res  # type: ignore[index]
+    print(f"  PASS {zxi_res}")
+
+    print("=== [2/6] SPEC-ZXI-ZXIL.md — ZXIL v2.0 & v2.2 Verification (All 17 Tiles + Modes 8/9 + Two-Layer Copy & CRCs) ===")
+    zxil_sha, zxil_bytes = manifest["sample.zxil"]
+    zxil_res = verify_zxil(fdir / "sample.zxil", expected_sha256=zxil_sha, expected_raw_bytes=zxil_bytes)
+    require(zxil_res.get("parity_verified") is True, "ZXIL SHA-256 parity not verified")
+    summary["fixtures"]["sample.zxil"] = zxil_res  # type: ignore[index]
+    print(f"  PASS {zxil_res}")
+    verify_zxil_v22()
+    summary["zxil_f16_modes_verified"] = verify_zxil_f16()
+
+    print("=== [3/6] SPEC-ZXF-HDR.md — ZXF2 Verification (Independent Python Pixel Decode + Standard Zstd + SHA-256) ===")
     zxf_sha, zxf_bytes = manifest["sample.zxf"]
     zxf_res = verify_zxf(fdir / "sample.zxf", expected_sha256=zxf_sha, expected_raw_bytes=zxf_bytes, decode_pixels=True)
     require(zxf_res.get("parity_verified") is True, "ZXF SHA-256 parity not verified")
+    summary["fixtures"]["sample.zxf"] = zxf_res  # type: ignore[index]
     print(f"  PASS {zxf_res}")
     if args.extra_zxf is not None and args.extra_zxf.is_file():
         extra_res = verify_zxf(args.extra_zxf.resolve(), decode_pixels=False)
         print(f"  PASS (extra) {extra_res}")
 
-    print("=== [2/4] SPEC-ZXRAW.md Verification (Full Independent Pure-Python Pixel Decode + SHA-256) ===")
+    print("=== [4/6] SPEC-ZXV1.md — ZXV1INT Verification (All Frames + ZXV1MSTR Tail + Standard Zstd + SHA-256) ===")
+    zxv1_sha, zxv1_bytes = manifest["sample.zxv1"]
+    zxv1_res = verify_zxv1(fdir / "sample.zxv1", expected_sha256=zxv1_sha, expected_raw_bytes=zxv1_bytes)
+    require(zxv1_res.get("parity_verified") is True, "ZXV1 SHA-256 parity not verified")
+    summary["fixtures"]["sample.zxv1"] = zxv1_res  # type: ignore[index]
+    print(f"  PASS {zxv1_res}")
+
+    print("=== [5/6] SPEC-ZXRAW.md — ZXRW Verification (Full Independent Pure-Python Pixel Decode + SHA-256) ===")
     raw_sha, raw_bytes = manifest["sample.zxraw"]
     raw_res = verify_zxraw(fdir / "sample.zxraw", expected_sha256=raw_sha, expected_raw_bytes=raw_bytes, decode_pixels=True)
     require(raw_res.get("parity_verified") is True, "ZXRAW SHA-256 parity not verified")
+    summary["fixtures"]["sample.zxraw"] = raw_res  # type: ignore[index]
     print(f"  PASS {raw_res}")
 
-    print("=== [3/4] SPEC-ZXV3D-Z3.md Verification (Header + 3-Tier CRC-32 + Full Independent Decode + SHA-256) ===")
+    print("=== [6/6] SPEC-ZXV3D-Z3.md — ZXV3D/Z3 Verification (Header + 3-Tier CRC-32 + Full Independent Decode + SHA-256) ===")
     for name in ("sample.zxv3d", "sample_b48root.zxv3d"):
         exp_sha, exp_bytes = manifest[name]
         z3_res = verify_z3(fdir / name, expected_sha256=exp_sha, expected_raw_bytes=exp_bytes)
         require(z3_res.get("parity_verified") is True, f"ZXV3D {name} SHA-256 parity not verified")
+        summary["fixtures"][name] = z3_res  # type: ignore[index]
         print(f"  PASS {z3_res}")
     verify_signed_z3()
     verify_z3_limits()
 
-    print("=== [4/4] SPEC-ZXI-ZXIL.md (Two-layer copies, metadata and tile CRCs) ===")
-    verify_zxil_v22()
+    print("=== [Conformance Vectors & Negative Rejection Across All 6 Formats] ===")
+    vector_results = verify_vectors_and_negatives(fdir, vdir)
+    summary["vectors_and_negatives"] = vector_results
+    summary["formats_verified"] = 6
+    summary["fixtures_verified"] = len(summary["fixtures"])  # type: ignore[arg-type]
 
-    print("ALL SPEC BIT-LEVEL & FULL PIXEL SHA-256 CHECKS PASSED.")
+    if args.json_out is not None:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote verification summary -> {args.json_out}")
+
+    print("PASS 6/6 formats, 7/7 manifest fixtures and negative rejection suite.")
+    status = vector_results["vectors_status"]
+    count = len(vector_results["vectors"])
+    print(f"{status} conformance vectors ({count}/{vector_results['vectors_expected']} verified)")
+    if status == "MISSING":
+        print("Missing vectors: " + ", ".join(vector_results["vectors_missing"]), file=sys.stderr)
+        return 2
     return 0
 
 
