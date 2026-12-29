@@ -12,34 +12,31 @@ namespace rw {
 struct BitReader {
     View source;
     size_t pos = 0;
-    uint64_t buffer = 0;
-    unsigned avail = 0;
-
-    void fill() {
-        if (avail <= 32 && source.size() - pos >= 4) {
-            uint32_t n;
-            std::memcpy(&n, source.data() + pos, 4);
-            buffer |= uint64_t(n) << avail;
-            avail += 32;
-            pos += 4;
-        } else {
-            while (avail <= 32 && pos < source.size()) {
-                buffer |= uint64_t(source[pos++]) << avail;
-                avail += 8;
-            }
-        }
-    }
+    unsigned bit = 0;
 
     uint32_t get(unsigned n) {
-        if (avail < n) fill();
-        need(avail >= n, "truncated residual bits");
-        uint32_t v = uint32_t(buffer) & ((1u << n) - 1);
-        buffer >>= n;
-        avail -= n;
+        // Token::length is at most 12, hence at most three source bytes
+        // including the partial first byte. Keep all tail loads bounded.
+        const size_t left = source.size() - pos;
+        uint32_t word = 0;
+        if (left >= 4) {
+            std::memcpy(&word, source.data() + pos, sizeof(word));
+        } else {
+            need(bit + n <= left * 8, "truncated residual bits");
+            for (size_t j = 0; j < left; ++j)
+                word |= uint32_t(source[pos + j]) << (8 * j);
+        }
+        const unsigned next = bit + n;
+        const unsigned v = (word >> bit) & ((1u << n) - 1);
+        pos += next >> 3;
+        bit = next & 7;
         return v;
     }
 
-    void end() { need(pos == source.size() && avail < 8 && buffer == 0, "trailing residual bits"); }
+    void end() {
+        need(bit ? source.size() - pos == 1 && (source[pos] >> bit) == 0
+                 : pos == source.size(), "trailing residual bits");
+    }
 };
 
 inline int unfold(unsigned u) { return int(u >> 1) ^ -int(u & 1); }
@@ -118,7 +115,18 @@ struct RansReader {
         unsigned at = x & (TOTAL - 1);
         unsigned s = lookup[slot[c]][at];
         x = d[c].freq[s] * (x >> SCALE) + at - d[c].start[s];
-        while (x < RANS_L) x = (x << 8) | stream.b();
+        // x >= RANS_L >> SCALE before refill. A second byte is
+        // needed exactly when x < RANS_L / 256.
+        if (stream.v.size() - stream.pos >= 2) {
+            const auto* p = stream.v.data() + stream.pos;
+            const unsigned one = x < RANS_L;
+            const unsigned two = x < (RANS_L >> 8);
+            stream.pos += one + two;
+            const unsigned next = (x << 8) | p[0];
+            x = two ? (next << 8) | p[1] : one ? next : x;
+        } else {
+            while (x < RANS_L) x = (x << 8) | stream.b();
+        }
         if (s < 16) return s;
         return Token::base(s) + extra.get(Token::length(s));
     }

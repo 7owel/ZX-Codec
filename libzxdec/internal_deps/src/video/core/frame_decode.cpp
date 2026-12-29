@@ -480,11 +480,21 @@ static void decode_into_impl(std::span<const Byte> payload, const std::vector<Pl
     }
 }
 
+#ifdef ZX_VIDEO_SELECT_AVX2
+// Keep all other packet types and layouts on the portable backend.
+static bool dispatch_avx2(std::span<const Byte> payload, const std::vector<Plane>& planes, unsigned bits) {
+    return bits == 16 && (planes.size() == 3 || planes.size() == 4) &&
+           payload.size() >= fixed_header + directory_entry * planes.size() &&
+           !std::memcmp(payload.data(), "ZIF1", 4) && payload[4] == planes.size() &&
+           payload[5] == bits && !payload[6] && !payload[7] && zx_simd_avx2();
+}
+#endif
+
 void decode_into(std::span<const Byte> payload, const std::vector<Plane>& planes, unsigned bits,
                  std::span<Byte> raw, unsigned plane_workers, DecodeStats* stats, bool stream_output,
                  ReaderDecodeScratch* reader_scratch) {
 #ifdef ZX_VIDEO_SELECT_AVX2
-    if (zx_simd_avx2()) return zxv1_avx2::decode_into(payload, planes, bits, raw, plane_workers, stats, stream_output, reader_scratch);
+    if (dispatch_avx2(payload, planes, bits)) return zxv1_avx2::decode_into(payload, planes, bits, raw, plane_workers, stats, stream_output, reader_scratch);
 #endif
     decode_into_impl(payload, planes, bits, raw, plane_workers, stats, stream_output, nullptr, reader_scratch);
 }
@@ -492,7 +502,7 @@ void decode_into(std::span<const Byte> payload, const std::vector<Plane>& planes
 void decode_into_worker(std::span<const Byte> payload, const std::vector<Plane>& planes,
                         unsigned bits, std::span<Byte> raw, FrameDecodeScratch& scratch) {
 #ifdef ZX_VIDEO_SELECT_AVX2
-    if (zx_simd_avx2()) return zxv1_avx2::decode_into_worker(payload, planes, bits, raw, scratch);
+    if (dispatch_avx2(payload, planes, bits)) return zxv1_avx2::decode_into_worker(payload, planes, bits, raw, scratch);
 #endif
     // Some malformed payloads can throw after a streaming store and before the
     // transform's ordinary exit fence. Order them before notifying the caller.

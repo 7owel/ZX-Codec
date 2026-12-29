@@ -4,7 +4,7 @@ Verify ZX-Codec's open-source Apache-2.0 `libzxdec` decoder on your own hardware
 
 ## Option A: Prebuilt Zero-Compile Kits (Fastest) or Build from Source
 
-Download `zxdec-repro-kit-2.2.0-win-x64.zip` (statically linked `/MT`, zero VC++ runtime install) or `zxdec-repro-kit-2.2.0-linux-x86_64.tar.gz` (fully static ELF) from the [v2.2.0 release](https://github.com/7owel/ZX-Codec/releases/tag/v2.2.0) and run `.\windows-x64\run_repro.ps1` or `./linux-x86_64/run_repro.sh` for 7/7 FIPS 180-4 SHA-256 verification with zero compiler required. Or build directly from source (Linux / macOS / Windows):
+Download `zxdec-repro-kit-2.2.1-win-x64.zip` (statically linked `/MT`, zero VC++ runtime install) or `zxdec-repro-kit-2.2.1-linux-x86_64.tar.gz` (fully static ELF) from the [v2.2.1 release](https://github.com/7owel/ZX-Codec/releases/tag/v2.2.1) and run `.\windows-x64\run_repro.ps1` or `./linux-x86_64/run_repro.sh` for 7/7 FIPS 180-4 SHA-256 verification with zero compiler required. Or build directly from source (Linux / macOS / Windows):
 
 ```bash
 git clone --depth 1 https://github.com/7owel/ZX-Codec.git

@@ -42,7 +42,7 @@ struct RansTable {
 // Runtime-dispatched AVX2 4-lane rANS plane decoder for public ZXV3D kind 1..4.
 void decode_plane_avx2(const RansTable& table, const uint8_t* payload, size_t payload_size,
                        uint16_t* dst, const uint16_t* root,
-                       uint32_t w, uint32_t h, uint32_t rows, Domain d);
+                       uint32_t w, uint32_t h, uint32_t rows, uint32_t cols, Domain d);
 #endif
 
 class VolumeReader {

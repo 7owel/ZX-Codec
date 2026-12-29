@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(libzxdec VERSION 2.2.0 LANGUAGES C CXX)
+project(libzxdec VERSION 2.2.1 LANGUAGES C CXX)
 
 # Determine whether we are building standalone (exported Apache-2.0 source tree)
 # or in-tree as a subdirectory of the parent source repository.
@@ -338,6 +338,9 @@ if(ZXDEC_ENABLE_X86_AVX2)
 endif()
 add_library(zxdec_video_obj OBJECT ${ZXDEC_VIDEO_SRCS})
 zxdec_configure_obj(zxdec_video_obj)
+if(ZXDEC_ENABLE_X86_AVX2)
+    target_compile_definitions(zxdec_video_obj PRIVATE ZX_VIDEO_RUNTIME_DISPATCH)
+endif()
 target_include_directories(zxdec_video_obj PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/common"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/internal_api"
@@ -409,6 +412,10 @@ if(ZXDEC_ENABLE_X86_AVX2)
 endif()
 add_library(zxdec_volume_obj OBJECT ${ZXDEC_VOL_SRCS})
 zxdec_configure_obj(zxdec_volume_obj)
+if(_zxdec_pclmul)
+    target_compile_definitions(zxdec_volume_obj PRIVATE ZXDEC_VOL_PCLMUL=1)
+    target_include_directories(zxdec_volume_obj PRIVATE "${ZXDEC_TILE_CORE}")
+endif()
 target_include_directories(zxdec_volume_obj PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/volume"

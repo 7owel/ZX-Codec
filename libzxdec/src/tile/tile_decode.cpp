@@ -65,10 +65,34 @@ template <class T, unsigned C> void interleave(const T* p, size_t n, Byte* out, 
             v[2] = _mm_add_epi16(v[2], v[1]);
         }
         Byte* dst = out + i * C * sizeof(T);
-        emit<T, C, 0>(dst, v);
-        emit<T, C, 1>(dst, v);
-        emit<T, C, 2>(dst, v);
-        if constexpr (C == 4) emit<T, C, 3>(dst, v);
+        if constexpr (C == 4) {
+            // Interleave RG and BA in pairs, then zip the pairs into RGBA.
+            // Only baseline unpack instructions are needed, including for alpha zero.
+            __m128i rg0, rg1, ba0, ba1;
+            if constexpr (sizeof(T) == 1) {
+                rg0 = _mm_unpacklo_epi8(v[0], v[1]);
+                rg1 = _mm_unpackhi_epi8(v[0], v[1]);
+                ba0 = _mm_unpacklo_epi8(v[2], v[3]);
+                ba1 = _mm_unpackhi_epi8(v[2], v[3]);
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst),      _mm_unpacklo_epi16(rg0, ba0));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + 16), _mm_unpackhi_epi16(rg0, ba0));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + 32), _mm_unpacklo_epi16(rg1, ba1));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + 48), _mm_unpackhi_epi16(rg1, ba1));
+            } else {
+                rg0 = _mm_unpacklo_epi16(v[0], v[1]);
+                rg1 = _mm_unpackhi_epi16(v[0], v[1]);
+                ba0 = _mm_unpacklo_epi16(v[2], v[3]);
+                ba1 = _mm_unpackhi_epi16(v[2], v[3]);
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst),      _mm_unpacklo_epi32(rg0, ba0));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + 16), _mm_unpackhi_epi32(rg0, ba0));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + 32), _mm_unpacklo_epi32(rg1, ba1));
+                _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + 48), _mm_unpackhi_epi32(rg1, ba1));
+            }
+        } else {
+            emit<T, C, 0>(dst, v);
+            emit<T, C, 1>(dst, v);
+            emit<T, C, 2>(dst, v);
+        }
     }
     for (; i < count; ++i) {
         const T green = p[n + i];

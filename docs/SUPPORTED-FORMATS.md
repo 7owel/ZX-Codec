@@ -1,7 +1,7 @@
 # ZX-Codec Supported Formats, Recovery Matrix, and `libzxdec` C11 ABI Contract
 
 **Publisher:** ZhenXiang (Wuxi) Technology Co., Ltd. (`帧象（无锡）科技有限公司`)  
-**Scope.** ZX-Codec `v2.2.0` documents the Apache-2.0 decoder (`libzxdec 2.2.x`, C11 ABI 1) and recovery with the standalone proprietary exporter under `EULA-2026.12-v7` §2.4. For earlier releases, follow the matrix and license supplied with that release.
+**Scope.** ZX-Codec `v2.2.1` documents the Apache-2.0 decoder (`libzxdec 2.2.x`, C11 ABI 1) and recovery with the standalone proprietary exporter under `EULA-2026.12-v7` §2.4. For earlier releases, follow the matrix and license supplied with that release.
 
 **Mandatory Notice:** This product includes DNG technology under license by Adobe. See the [Adobe DNG Specification Patent License](https://helpx.adobe.com/camera-raw/digital-negative.html). Its Essential Claims grant for DNG-compliant reading and writing excludes “(c) the implementation of file formats other than DNG”. The `.zxraw` format itself is outside this grant.
 

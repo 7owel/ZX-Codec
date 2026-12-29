@@ -4,6 +4,9 @@
 #include "zxdec_internal.hpp"
 #include "public_profile.hpp"
 #include "zx_simd_runtime.h"
+#if defined(ZXDEC_VOL_PCLMUL)
+#  include "v22_pclmul.hpp"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -79,6 +82,13 @@ struct Crc32 {
     u32 state = 0xffffffffu;
     void add(const void* ptr, size_t n) noexcept {
         const auto* bytes = static_cast<const Byte*>(ptr);
+#if defined(ZXDEC_VOL_PCLMUL)
+        // Reuse the tile reader's running IEEE CRC before final complement.
+        if (n >= 64 && (zx_simd_selected() & ZX_SIMD_PCLMUL)) {
+            state = zx_v22_avx2::crc32_pclmul(state, bytes, n);
+            return;
+        }
+#endif
         while (n >= 8) {
             u64 w = load_le<u64>(bytes) ^ state;
             state = kCrcTable[7][w & 255u] ^ kCrcTable[6][(w >> 8) & 255u] ^
@@ -142,7 +152,12 @@ struct Cursor {
 };
 
 inline int med(int west, int north, int nw) noexcept {
-    return std::clamp(west + north - nw, std::min(west, north), std::max(west, north));
+    // Keep the bounds and the result as values in the recurrence.
+    const int lo = west < north ? west : north;
+    const int hi = west < north ? north : west;
+    const int p = west + north - nw;
+    const int v = p < lo ? lo : p;
+    return v > hi ? hi : v;
 }
 
 inline u32 ctx_bucket(u32 north, u32 nw, u32 ne) noexcept {
@@ -173,7 +188,7 @@ void read_rans_table(Cursor& p, RansTable& table) {
 }
 
 void decode_plane_scalar(const RansTable& table, View payload, U16* dst, const U16* root,
-                         u32 w, u32 h, u32 rows, Domain d) {
+                         u32 w, u32 h, u32 rows, u32 cols, Domain d) {
     Cursor p{payload};
     need(p.input.size() >= 30u, "ZXV3D slice too short");
     std::array<u32, 4> states{};
@@ -255,7 +270,7 @@ void decode_plane_scalar(const RansTable& table, View payload, U16* dst, const U
             }
         }
         int nw = prev[0], west = nw;
-        for (u32 x = 0; x < w; ++x) {
+        for (u32 x = 0; x < cols; ++x) {
             const u32 i = y * w + x;
             const int north = prev[x];
             const int pred = med(west, north, nw);
@@ -274,14 +289,14 @@ void decode_plane_scalar(const RansTable& table, View payload, U16* dst, const U
 }
 
 void decode_plane_dispatch(const RansTable& table, View payload, U16* dst, const U16* root,
-                           u32 w, u32 h, u32 rows, Domain d) {
+                           u32 w, u32 h, u32 rows, u32 cols, Domain d) {
 #if defined(ZXDEC_ENABLE_X86_AVX2)
     if (zx_simd_avx2()) {
-        decode_plane_avx2(table, payload.data(), payload.size(), dst, root, w, h, rows, d);
+        decode_plane_avx2(table, payload.data(), payload.size(), dst, root, w, h, rows, cols, d);
         return;
     }
 #endif
-    decode_plane_scalar(table, payload, dst, root, w, h, rows, d);
+    decode_plane_scalar(table, payload, dst, root, w, h, rows, cols, d);
 }
 
 template <class Fn>
@@ -545,7 +560,7 @@ struct VolumeReader::Impl {
         u32 id;
         Geometry::Bounds b;
         std::span<const U16> hits;
-        u32 layers = 0, rows = 0;
+        u32 layers = 0, rows = 0, cols = 0;
     };
 
     struct Output {
@@ -561,6 +576,9 @@ struct VolumeReader::Impl {
                 const u32 first = std::max(q.z, b.z) - b.z;
                 const u32 last = std::min(q.z + q.depth, b.z + b.d) - b.z;
                 w.layers |= (1u << last) - (1u << first);
+                // Entropy needs full rows. MED only depends on the prefix
+                // ending at the rightmost output, including any root plane.
+                w.cols = std::max(w.cols, std::min(q.x + q.width, b.x + b.w) - b.x);
                 w.rows = std::max(w.rows, std::min(q.y + q.height, b.y + b.h) - b.y);
             }
             return w;
@@ -699,7 +717,7 @@ struct VolumeReader::Impl {
             if (!shared) read_rans_table(cur, local_table);
             U16* target = (s == 0 && packet.root) ? anchor.data() : tmp.data();
             decode_plane_dispatch(*table, cur.input, target, (packet.root && s) ? anchor.data() : nullptr,
-                                  b.w, b.h, w.rows, domain);
+                                  b.w, b.h, w.rows, w.cols, domain);
             if (requested) out.scatter(w, s, target);
         }
     }

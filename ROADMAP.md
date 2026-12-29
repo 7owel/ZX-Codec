@@ -2,10 +2,10 @@
 
 [README](README.md) · [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md)
 
-## Current v2.2.0 Baseline · 当前 v2.2.0 基线
+## Current v2.2.1 Baseline · 当前 v2.2.1 基线
 
-- **English**. The six-format Apache-2.0 decoder keeps C11 ABI 1 and adds three typed read functions for signed and unsigned volumes. Version `2.2.0` also upgrades vendored Zstandard to `1.6.0` and improves strip and tile reads, shared HDR anchors and native video callbacks. The Windows suite has 4 native creative host plug-ins (Photoshop, DaVinci Resolve, Blender and Cinema 4D) plus Windows Shell and QuickLook integration. See the [changelog](CHANGELOG.md) for version-specific scope.
-- **中文**。Apache-2.0 开源读库保留 6 种格式与 C11 ABI 1，新增 3 个带样本类型的体数据读取函数，支持有符号和无符号 16 位数据。`v2.2.0` 同时将内嵌 Zstandard 升级至 `1.6.0`，并改进条带与图块选区读取、HDR 锚点复用与原生视频回调。Windows 套件包含 Photoshop、DaVinci Resolve、Blender、Cinema 4D 共 4 款原生创意宿主插件，另有 Windows 外壳和 QuickLook 集成。各版本范围见[变更记录](CHANGELOG.md)。
+- **English**. The six-format Apache-2.0 decoder keeps C11 ABI 1 unchanged in `v2.2.1` (no new C functions added over `v2.2.0`, which introduced the three typed read functions for signed and unsigned 16-bit volumes, upgraded vendored Zstandard to `1.6.0`, and improved strip and tile reads, shared HDR anchors, and native video callbacks). The Windows suite has 4 native creative host plug-ins (Photoshop, DaVinci Resolve, Blender and Cinema 4D) plus Windows Shell and QuickLook integration. See the [changelog](CHANGELOG.md) for version-specific scope.
+- **中文**。Apache-2.0 开源读库在 `v2.2.1` 保持 6 种格式与 C11 ABI 1 接口集不变（本版相对 `v2.2.0` 无新增 C 函数，支持有符号和无符号 16 位体数据的 3 个带样本类型读取函数首发于 `v2.2.0`，该版同时将内嵌 Zstandard 升级至 `1.6.0`，并改进条带与图块选区读取、HDR 锚点复用与原生视频回调）。Windows 套件包含 Photoshop、DaVinci Resolve、Blender、Cinema 4D 共 4 款原生创意宿主插件，另有 Windows 外壳和 QuickLook 集成。各版本范围见[变更记录](CHANGELOG.md)。
 
 ## In Progress & Planned · 后续规划
 

@@ -62,7 +62,29 @@ inline Words z_read(const Shape& s, View in) {
     size_t stride = size_t(s.w) * s.ch * (s.bayer ? 2 : 1), n = sample_count(s.w, s.h, s.ch);
     auto bits = expand(in, 2 * n);
     Words a(n);
-    for (size_t i = 0; i < n; i++) a[i] = uint16_t(unfold(bits[i] | (bits[n + i] << 8)) + (i >= stride ? a[i - stride] : 0));
+    size_t i = 0;
+#if defined(__AVX2__)
+    // Each component depends only on the same position one predictor
+    // stride back. Never load across the initially unpredicted prefix.
+    const auto one = _mm256_set1_epi16(1);
+    for (size_t start = 0; start < n; start += stride) {
+        const size_t end = std::min(n, start + stride);
+        for (; i + 16 <= end; i += 16) {
+            const auto lo = _mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(bits.data() + i)));
+            const auto hi = _mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(bits.data() + n + i)));
+            const auto z = _mm256_or_si256(lo, _mm256_slli_epi16(hi, 8));
+            const auto sign = _mm256_sub_epi16(_mm256_setzero_si256(), _mm256_and_si256(z, one));
+            auto v = _mm256_xor_si256(_mm256_srli_epi16(z, 1), sign);
+            if (start) v = _mm256_add_epi16(v, _mm256_loadu_si256(reinterpret_cast<const __m256i*>(a.data() + i - stride)));
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(a.data() + i), v);
+        }
+        for (; i < end; ++i)
+            a[i] = uint16_t(unfold(bits[i] | (bits[n + i] << 8)) + (start ? a[i - stride] : 0));
+    }
+#else
+    for (; i < n; ++i)
+        a[i] = uint16_t(unfold(bits[i] | (bits[n + i] << 8)) + (i >= stride ? a[i - stride] : 0));
+#endif
     return a;
 }
 

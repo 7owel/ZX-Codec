@@ -23,7 +23,12 @@ inline T load_le(const uint8_t* p) noexcept {
 }
 
 inline int med(int west, int north, int nw) noexcept {
-    return std::clamp(west + north - nw, std::min(west, north), std::max(west, north));
+    // Keep the bounds and the result as values in the recurrence.
+    const int lo = west < north ? west : north;
+    const int hi = west < north ? north : west;
+    const int p = west + north - nw;
+    const int v = p < lo ? lo : p;
+    return v > hi ? hi : v;
 }
 
 inline uint32_t ctx_bucket(uint32_t north, uint32_t nw, uint32_t ne) noexcept {
@@ -36,6 +41,67 @@ inline __m128i load128(const void* q) noexcept {
 
 inline void store128(void* q, __m128i v) noexcept {
     _mm_storeu_si128(static_cast<__m128i*>(q), v);
+}
+
+// Rows are shifted right by their lane number. Column t of this
+// workspace holds (row r, x=t-r). North and west are both on t-1.
+using Band = std::array<std::array<int16_t, 56>, 8>;
+
+inline void transpose8(__m128i* a) noexcept {
+    __m128i b[8];
+    for (int i = 0; i < 4; ++i) {
+        b[2*i] = _mm_unpacklo_epi16(a[2*i], a[2*i+1]);
+        b[2*i+1] = _mm_unpackhi_epi16(a[2*i], a[2*i+1]);
+    }
+    for (int i : {0, 4}) {
+        a[i] = _mm_unpacklo_epi32(b[i], b[i+2]);
+        a[i+1] = _mm_unpackhi_epi32(b[i], b[i+2]);
+        a[i+2] = _mm_unpacklo_epi32(b[i+1], b[i+3]);
+        a[i+3] = _mm_unpackhi_epi32(b[i+1], b[i+3]);
+    }
+    for (int i = 0; i < 4; ++i) {
+        b[2*i] = _mm_unpacklo_epi64(a[i], a[i+4]);
+        b[2*i+1] = _mm_unpackhi_epi64(a[i], a[i+4]);
+    }
+    for (int i = 0; i < 8; ++i) a[i] = b[i];
+}
+
+// Only for k <= 16384. The MED intermediate is in [-16383,32766],
+// and the clamped prediction plus signed error is in [-8192,24574].
+inline void restore_band(Band& band, int16_t* top, uint16_t* dst, uint32_t n,
+                         uint32_t cols, Domain d) noexcept {
+    const auto zero = _mm_setzero_si128();
+    const auto k = _mm_set1_epi16(static_cast<short>(d.k));
+    const auto last = _mm_set1_epi16(static_cast<short>(d.k - 1));
+    auto west = zero, nw = zero;
+    for (uint32_t t = 0; t < cols + 7; t += 8) {
+        __m128i a[8];
+        for (int r = 0; r < 8; ++r) a[r] = load128(&band[r][t]);
+        transpose8(a);
+        for (int i = 0; i < 8; ++i) {
+            // Leading zero padding supplies west=nw=0 at x=0, so MED=north.
+            const auto north = _mm_insert_epi16(_mm_slli_si128(west, 2), top[t+i], 0);
+            const auto p = _mm_sub_epi16(_mm_add_epi16(west, north), nw);
+            const auto pred = _mm_min_epi16(_mm_max_epi16(west, north),
+                                            _mm_max_epi16(_mm_min_epi16(west, north), p));
+            const auto v = _mm_add_epi16(pred, a[i]);
+            const auto neg = _mm_and_si128(_mm_cmpgt_epi16(zero, v), k);
+            const auto pos = _mm_and_si128(_mm_cmpgt_epi16(v, last), k);
+            west = a[i] = _mm_add_epi16(v, _mm_sub_epi16(neg, pos));
+            nw = north;
+        }
+        transpose8(a);
+        for (int r = 0; r < 8; ++r) store128(&band[r][t], a[r]);
+    }
+    const auto lo = _mm_set1_epi16(static_cast<short>(d.lo));
+    const auto shift = _mm_cvtsi32_si128(static_cast<int>(d.shift));
+    for (uint32_t r = 0; r < n; ++r) {
+        for (uint32_t x = 0; x < cols; x += 8) {
+            auto v = load128(&band[r][x+r]);
+            store128(dst + r * 48 + x, _mm_add_epi16(lo, _mm_sll_epi16(v, shift)));
+        }
+    }
+    std::memcpy(top, &band[7][7], cols * sizeof(int16_t));
 }
 
 inline __m128i buckets4(const uint32_t* e) noexcept {
@@ -61,7 +127,7 @@ inline constexpr auto kPerm = [] {
 
 void decode_plane_avx2(const RansTable& table, const uint8_t* payload, size_t payload_size,
                        uint16_t* dst, const uint16_t* root,
-                       uint32_t w, uint32_t h, uint32_t rows, Domain d) {
+                       uint32_t w, uint32_t h, uint32_t rows, uint32_t cols, Domain d) {
     need(payload_size >= 30u, "ZXV3D slice too short");
     std::array<uint32_t, 4> states{};
     for (uint32_t i = 0; i < 4; ++i) {
@@ -78,6 +144,9 @@ void decode_plane_avx2(const RansTable& table, const uint8_t* payload, size_t pa
          (!(bits & 7u) || !(low[len - 1] >> (bits & 7u))),
          "ZXV3D padding");
 
+    const bool diagonal = !root && w == 48 && rows >= 8 && cols >= 16 && d.k <= 16384;
+    Band band{};
+    std::array<int16_t, 56> top{};
     std::array<int, 64> prev{}, delta{};
     std::array<uint32_t, 66> padded{};
     uint32_t* err = padded.data() + 1;
@@ -149,8 +218,20 @@ void decode_plane_avx2(const RansTable& table, const uint8_t* payload, size_t pa
                 err[x] = (z + 1u) / 2u;
             }
         }
+        if (diagonal) {
+            const uint32_t r = y & 7u;
+            for (uint32_t x = 0; x < 48; x += 8) {
+                auto v = _mm_packs_epi32(load128(&delta[x]), load128(&delta[x+4]));
+                store128(&band[r][x+r], v);
+            }
+            if (r == 7 || y + 1 == rows) {
+                restore_band(band, top.data(), dst + (y-r)*48, r+1, cols, d);
+                band = {};
+            }
+            continue;
+        }
         int nw = prev[0], west = nw;
-        for (uint32_t x = 0; x < w; ++x) {
+        for (uint32_t x = 0; x < cols; ++x) {
             const uint32_t i = y * w + x;
             const int north = prev[x];
             const int pred = med(west, north, nw);

@@ -1,5 +1,17 @@
 # ZX-Codec Change History · 版本记录
 
+## v2.2.1
+
+- **GitHub Release**: [v2.2.1 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.2.1) · [v2.2.1 PyPI (`zx-codec`)](https://pypi.org/project/zx-codec/2.2.1/) · [v0.2.1 PyPI (`pyzxdec`)](https://pypi.org/project/pyzxdec/0.2.1/)
+- **Pure-decode 3-in-1 acceleration (C11 ABI 1 unchanged, 47/47 exports, zero bitstream or encoder changes, with speedups below from non-exclusive per-patch development comparisons):**
+  - **16-bit 3/4-plane `ZIF1` video (`ZXV1`)**: Enables runtime-dispatched AVX2 decoding selectively for 16-bit 3- and 4-plane `ZIF1` packets across both single-packet (`zxdec_video_decode_packet`) and batch worker (`zxdec_video_batch_read`) paths while keeping all other layouts on the portable path (`7.90–9.54x` on 4K16 synthetic single-packet ZIF1 development checks, with `ZX_FORCE_SIMD=scalar` preserved).
+  - **Industrial CT `.z3` (`ZXV3D`)**: Adds diagonal 8-row SIMD band restoration for `w == 48` bricks (`k <= 16384`), column-prefix early-stop for MED prediction while still verifying full-slice CRC-32, and runtime-dispatched PCLMUL CRC-32 reuse (`1.76–2.87x` across 28 1T/4T battery CT non-exclusive development comparisons: 1T `1.84–2.87x`, 4T `1.76–2.85x`).
+  - **Layered `.zxil` and Camera `.zxraw`**: Vectorizes 4-channel RGBA 8/16-bit tile interleaving (preserving `alpha == 0` hidden RGB bit-exact) using baseline SSE2/SIMDe unpack ops (`2.27x` on 5-layer full-read 1T `.zxil`), and optimizes `ZXRAW` `BitReader` tail-bounded word reads, branch-reduced 0/1/2-byte rANS refills, and runtime-dispatched AVX2 mode-5 vertical predictor restoration (`1.47x` on mode-5 full-image 1T `.zxraw`, `1.16x` on 47MP full-image 1T `.zxraw`).
+- **纯读三合一提速维护版（C11 ABI 1 与 47 个导出函数、码流格式及许可边界均保持不变，以下倍率为分项回移非独占开发对照数据）：**
+  - **16 位 3/4 平面 `ZIF1` 视频（`ZXV1`）**：为单包与批读 worker 路径定向启用 16 位 3/4 平面 `ZIF1` 运行时 AVX2 解码分派，其余格式与布局维持便携路径（4K16 合成单包 ZIF1 开发对照提速 `7.90–9.54×`，完整保留 `ZX_FORCE_SIMD=scalar` 回退）。
+  - **工业 CT `.z3`（`ZXV3D`）**：新增 `w == 48`（`k <= 16384`）8 行斜向 SIMD 还原、MED 列前缀早停（仍强制校验整片 CRC-32）及复用运行时 PCLMUL 硬件 CRC-32（电池 CT 1T/4T 共 28 项非独占开发对照提速 `1.76–2.87×`，其中 1T `1.84–2.87×`、4T `1.76–2.85×`）。
+  - **多图层 `.zxil` 与相机 `.zxraw`**：使用基线 SSE2/SIMDe 向量化 4 通道 RGBA 8/16 位瓦片交织（`alpha == 0` 透明像素隐藏 RGB 逐位保留，5 层全读 1T `.zxil` 提速 `2.27×`），并优化 `ZXRAW` 边界受限 `BitReader`、0/1/2 字节 rANS 补字节路径与运行时 AVX2 模式 5 纵向预测还原（模式 5 全图 1T `.zxraw` 提速 `1.47×`，47MP 全图 1T 提速 `1.16×`）。
+
 ## v2.2.0
 
 - **GitHub Release**: [v2.2.0 GitHub Release](https://github.com/7owel/ZX-Codec/releases/tag/v2.2.0) · [v2.2.0 PyPI](https://pypi.org/project/zx-codec/2.2.0/)
