@@ -20,44 +20,53 @@
 
 <p align="center">
   <a href="https://github.com/7owel/ZX-Codec/releases/latest"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=090D16&color=357FFF&cacheSeconds=3600" alt="Latest Release" height="20"></a>
-  <a href="https://pypi.org/project/pyzxdec/0.2.0/">pyzxdec 0.2.0 · Apache-2.0</a> · <a href="https://pypi.org/project/zx-codec/2.2.2/">zx-codec 2.2.2 · EULA v7</a>
+  <a href="https://pypi.org/project/pyzxdec/0.2.0/"><img src="https://img.shields.io/badge/pyzxdec-0.2.0-469AFF?style=flat&logo=pypi&logoColor=white&labelColor=090D16&cacheSeconds=3600" alt="pyzxdec 0.2.0 on PyPI" height="20"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/libzxdec-Apache--2.0-B4FF39?style=flat&logo=apache&logoColor=white&labelColor=090D16&cacheSeconds=3600" alt="libzxdec Apache-2.0" height="20"></a>
   <a href="libzxdec/include/zxdec/zxdec.h"><img src="https://img.shields.io/badge/C%2B%2B20-C11%20ABI%201-4F46E5?style=flat&labelColor=090D16&cacheSeconds=3600" alt="C++20 C11 ABI 1" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/ci-cross-platform.yml?style=flat&logo=githubactions&logoColor=white&label=CI&labelColor=090D16&color=469AFF&cacheSeconds=3600" alt="Cross-Platform CI" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-libzxdec.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/fuzz-libzxdec.yml?style=flat&logo=githubactions&logoColor=white&label=Fuzz%20CI&labelColor=090D16&color=469AFF&cacheSeconds=3600" alt="libzxdec 持续模糊测试 CI" height="20"></a>
 </p>
 
-`libzxdec` 是支持六种无损格式的 C++20 解码库。本仓提供读库、[码流规范](docs/specs/README.md)及静图、图层、浮点 HDR、相机 RAW、视频和三维体数据的测试文件。编码器另行分发。
+**高位深图像、视频与三维体数据的无损压缩。**
 
-ZX-Codec 面向多通道浮点 HDR、三维体数据、16 位直通透明视频和相机 RAW。管线里反复读取占用时间多时，可试作本地缓存或工作存储。保留原件及适合素材的 OpenEXR、TIFF 或 Zarr 母版。网页交付继续用 PNG、JPEG 或 WebP。单机计时不能说明生态覆盖面。切换交换格式前，先验证接收方的软件能否读回。
+一张 14 通道 EXR 没什么。等到第一百次打开它，就有点烦了。要是你总在反复读同几帧，或在同一份 CT 体数据里来回切片，可以试试用 ZX 做本地高速工作副本。
 
-**Python 只读。** [pyzxdec 0.2.0](https://pypi.org/project/pyzxdec/0.2.0/) 内含 `libzxdec 2.2.0`，采用 Apache-2.0 许可，不含编码器。本仓[原生源码](libzxdec/README.md)为 `2.2.2`（C11 ABI 1）。开发阶段的分项测试见[版本记录](CHANGELOG.md)。
+**读取 ZX 文件。** [`libzxdec`](libzxdec/README.md) 是 C++20 解码器，提供稳定的 C11 接口（ABI 1）。本仓包含 `2.2.2` 版、六种公开格式的[位级规范](docs/specs/README.md)、测试文件和[实测基准](#项目方基准测试)。解码器按 Apache-2.0 开放，可商用。纯读 Python 包 [`pyzxdec 0.2.0`](https://pypi.org/project/pyzxdec/0.2.0/) 内置 `libzxdec 2.2.0`。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
-**Python 读写。** [zx-codec 2.2.2](https://pypi.org/project/zx-codec/2.2.2/) 是专有包，不提供 CT 写入。该包、桌面工具和插件适用 [EULA-2026.12-v7](docs/licenses/LICENSE-FREEWARE-EULA.zh-CN.txt)。个人、自由职业者和教学科研用户的免费使用条件见 §2.1–2.2，排除情形见 §4.1(3)–(5)。另见[评估与生产授权](COMMERCIAL.md)。
-
-Apache-2.0 解码器可从公开源码构建并核对解码样本。编码器闭源，只能用获授权的版本检查输出。符合条件的用户可按协议免费使用单机工具，商业 SDK 另行签约。一次往返只验证所用文件和版本，不能审计闭源编码实现。
+**编码工具与桌面套件。** 预编译编码包（PyPI [`zx-codec 2.2.2`](https://pypi.org/project/zx-codec/2.2.2/)，支持除 `.z3` 外的公开格式）、Windows 原生看图/播放器与 Photoshop、达芬奇、Blender、Cinema 4D 插件均已在[发行版](https://github.com/7owel/ZX-Codec/releases/latest)提供，个人、独立创作与教学科研免费起步，完整条款见文末[许可与合规](#许可与合规)。
 
 ## 快速上手
 
+免编译试读可从[最新发行版](https://github.com/7owel/ZX-Codec/releases/latest)下载 Windows 或 Linux 版 `zxdec-bench`。测试大文件可从 `v2.1.0` 下载 [4K 样片包](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-4K-Pro-Samples.zip)或[电池 CT 全卷](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3)。
+
+**构建并检查解码器。** 在仓库根目录使用 Bash、C++20 编译器、CMake 3.20 或更新版及单配置生成器。最后一条命令核对样片解码结果的 SHA-256。
+
 ```bash
-# 编译与测试（全 6 格式 + SHA-256 样片校验）Apache-2.0 libzxdec（CMake >= 3.20，单配置 shell）
-cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel
+cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-./build/zxdec-bench --threads auto --iters 5 --verify-sha256 --json --dir libzxdec/tests/fixtures
+./build/zxdec-bench --threads auto --iters 5 --verify-sha256 \
+  --json --dir libzxdec/tests/fixtures
 ```
 
-装 Python 只读包请运行 `python -m pip install pyzxdec==0.2.0`。两个 Python 包均提供 Windows 和 Linux（manylinux_2_28）的 x86-64 轮子。以下检查从仓库根目录运行。
+**Python 读取。** 两个 Python 包均提供 Windows 和 Linux（`manylinux_2_28`）的 x86-64 安装包。
 
 ```bash
-# 零 libzxdec 独立 Python 规范解码校验（ZXF2 需 Python 3.14+ 或可用 Python/系统 Zstd 后端）
-python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures
+python -m pip install pyzxdec==0.2.0
+```
 
-# 可选的专有写端往返测试（EULA v7）
+**独立核对规范。** 这份 Python 脚本无需安装上述两个包。ZXF2 需要 Python 3.14+ 或 Python、系统提供的 Zstd 后端。
+
+```bash
+python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures
+```
+
+**可选编码与往返测试。** 直接体验样例编码与读回（适用范围见文末[许可与合规](#许可与合规)）：
+
+```bash
 python -m pip install zx-codec==2.2.2 numpy
 python samples/benchmark_quick.py
 ```
-
-免编译 Windows/Linux 单文件 `zxdec-bench` 验证包位于 [最新发行版](https://github.com/7owel/ZX-Codec/releases/latest)，可选全分辨率大样片包（[`ZX-Codec-4K-Pro-Samples.zip`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-4K-Pro-Samples.zip) 与 [`ZX-Codec-Battery-CT-Full.z3`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3)）沿用 `v2.1.0` 固定直链免重传，浏览器零上传 WASM 逐像素验真见 [zxcodec.com/demo/?lang=zh](https://zxcodec.com/demo/?lang=zh)。
 
 <p align="center">
   <img src="assets/demos/zx-codec-v220-showcase.webp" alt="ZX-Codec 桌面实机演示：Windows 资源管理器原生缩略图、4K 16 位直通透明视频播放与 3D 工业 CT 三轴正交切面" width="100%">
@@ -79,7 +88,7 @@ python samples/benchmark_quick.py
 
 ### 一、对称纯 C++20 公平实测（`repro_fair_cpp/`，同进程紧致路径逐轮 SHA-256）
 
-`libzxdec 2.2.0`（内置 `Zstd 1.6.0`）、原生 C++ **OpenEXR 3.1.5**（`Imf::InputFile`）与原生 C **FFmpeg `libavcodec 60.31.102`**（预加载内存 `AVPacket`）在**同一 C++20 进程**内于空机 **AMD Ryzen 9 9950X3D（WSL2 Ubuntu 24.04，GCC `13.3.0`）** 正面对测，统一线程预算并在全部紧致输出路径逐轮执行 标准 SHA-256 核验（零拷贝原生 `AVFrame` 为免拷贝且免逐轮哈希的理论下界对照）。12 组原始 JSON 复现细节见 [`repro_fair_cpp/README.md`](repro_fair_cpp/README.md)。
+`libzxdec 2.2.0`（内置 `Zstd 1.6.0`）、原生 C++ **OpenEXR 3.1.5**（`Imf::InputFile`）与原生 C **FFmpeg `libavcodec 60.31.102`**（预加载内存 `AVPacket`）在**同一 C++20 进程**内于空机 **AMD Ryzen 9 9950X3D（WSL2 Ubuntu 24.04，GCC `13.3.0`）** 正面对测，统一线程预算并在全部紧致输出路径逐轮执行标准 SHA-256 核验（零拷贝原生 `AVFrame` 为免拷贝且免逐轮哈希的理论下界对照）。12 组原始 JSON 复现细节见 [`repro_fair_cpp/README.md`](repro_fair_cpp/README.md)。
 
 **单位。** 1 MB = 10^6 B（1,000,000 字节）。1 MiB/s = 2^20 B/s（每秒 1,048,576 字节）。解码吞吐量按未压缩数据的 MB 数 × 1,000,000 ÷ 1,048,576 ÷ 实测秒数计算。用表内舍入值复算会有小幅差异。
 
@@ -139,28 +148,26 @@ python samples/benchmark_quick.py
 - **C11 / C++20 读库（`libzxdec/`，`216` 文件 / `4.05 MB`）**。**冻结的 C ABI v1（47 个导出符号）**（`0` 编码符号，Linux `nm` 与 Windows `dumpbin` 实测静态符号零泄漏，macOS ARM64 `Mach-O` 符号零泄漏门禁已配置于 [macOS 工作流](.github/workflows/ci-macos.yml) 随推送验证），保留已有 44 个入口，新增 3 个 `zxdec_volume_read_*_typed` 函数以支持有符号 16 位（`0x101`）体数据。分配体数据缓冲区前请先读取 `zxdec_get_info` 返回的 `sample_type`。详见 [C11 头文件](libzxdec/include/zxdec/zxdec.h)、[C++20 封装](libzxdec/include/zxdec/zxdec.hpp)及[支持格式与缓冲区说明](docs/SUPPORTED-FORMATS.md)。支持 `find_package(libzxdec CONFIG REQUIRED)` 和 `pkg-config`，并可通过 `-DZXDEC_USE_SYSTEM_DEPS=ON` 强制改用系统 `libzstd`、`liblz4` 与 SIMDe 头文件。
 - **OpenImageIO / FFmpeg 参考契约适配器**：`libzxdec/examples/oiio_contract_adapter.cpp` 与 `ffmpeg_contract_adapter.cpp` 为参考契约示例（非上游已合并集成）。[上游 FFmpeg](https://ffmpeg.org/doxygen/trunk/md_LICENSE.html) 链接 Apache-2.0 `libzxdec` **必须**启用 `--enable-version3`。
 - [Python 规范校验](docs/specs/README.md)不调用 `libzxdec`，检查六种格式的七份清单样例和四份一致性向量。结果限于这些样例。其他测试记录见[历史覆盖范围](docs/FUZZING-AND-AUDIT.md)。
-
-- 六格式 libzxdec 历史测试共执行 287,053,606 次，覆盖完整解码等路径，未单列成功完成完整解码的次数。5,419 份精简输入未随仓分发。公开的 892 份属于另一套 C99 测试。C99 的 24,080,075,808 次执行中，23,563,312,749 次为帧头或封装探测。另 516,763,059 次包括全图、局部区域及回调测试，其中全图测试入口执行 110,796,143 次。
+- 六格式 `libzxdec` 历史模糊测试累计执行 287,053,606 次，覆盖完整解码与解析路径（未单列成功完成全图解码的次数，其 5,419 份精简输入未随仓分发）。公开的 892 份语料属于另一套 C99 参考测试（累计 24,080,075,808 次执行，含 23,563,312,749 次帧头封装探测与 516,763,059 次全图、局部区域及回调测试，其中 110,796,143 次执行以全图为测试目标）。
 - **Windows x64。** 桌面套件含看图器、播放器和由 ZX-Codec 提供的四款插件，适配 Photoshop（`ZXI.8bi`）、DaVinci Resolve（`ZXV1.dvcp`）、Blender 和 Cinema 4D。Windows 外壳和 QuickLook 集成另计。宿主名称只说明兼容性。独立离线导出器提供 Windows 和 Linux x86-64 版。[macOS 工作流](.github/workflows/ci-macos.yml)用于构建和测试。
 
-## 许可边界、合规声明与历史兼容
+## 许可与合规
 
-| 组件层级 | 适用协议 | 授权范围与必载义务 |
+| 组件层级 | 适用协议 | 可用范围 |
 | :--- | :--- | :--- |
-| **开源纯解码层**<br>`pyzxdec 0.2.0` / `libzxdec`、C99 参考、6 规范与向量 | **Apache-2.0**<br>（[LICENSE](LICENSE) · [NOTICE](NOTICE)） | 全球个人、开源项目及企业均可永久免费使用 `libzxdec`（已公开的 6 种格式范围）、`reference/zxi_c99`（支持的栅格子集）和公开规范，含商业产品、付费 SaaS、云端 API 与收费纯解码或读出转换服务。不含编码器及 `ZX-N1-BF16`。第三方与下游许可另行适用，包括 FFmpeg 的 `--enable-version3` 和 DNG 规范兼容功能的 Adobe 署名要求。 |
-| **预编译免费专有软件**<br>桌面套件、4 款宿主插件、系统集成、`zx-codec 2.2.2` | **免费专有软件**<br>（[EULA-2026.12-v7](docs/licenses/LICENSE-FREEWARE-EULA.zh-CN.txt)） | 符合条件的自然人、独立自由职业者（EULA §2.1，最多 2 台本人直接控制的设备）与非商业学校、高校、科研机构（EULA §2.2）可免费使用相应软件包支持的格式，不含 EULA §4.1(3)–(5) 特别受限商业用途。 |
-| **注册企业/组织生产与商业 SDK**<br>全 6 格式（**含 8 位 `.zxi`**）、`ZX-N1-BF16` | **30 日评估 / 付费书面授权**<br>（[COMMERCIAL.md](COMMERCIAL.md)） | 依 EULA §2.3，每个关联集团或无所属集团的单一被许可人，每个大版本系列享一次免费 **30 个自然日单机隔离非生产评估**。使用专有组件正式商业生产须**事先取得付费书面授权**。商业 SDK 需另行签约，多机验证见 `COMMERCIAL.md` §4。 |
-| **永久免费独立离线导出器（`R_exit`）**<br>Win x64 / Linux x86-64 绿色单文件 | **免费专有软件**<br>（EULA §2.4 · [SUPPORTED-FORMATS.md](docs/SUPPORTED-FORMATS.md)） | 永久免费离线导回**自有合法档案**为 PNG、TIFF、OpenEXR、DNG、MOV 或切片，含旧版 `v2.0.x` `.zxf` 归档。免激活、零遥测，不得用于面向第三方的收费加工服务。 |
+| **开源纯解码层**<br>`libzxdec`、`pyzxdec 0.2.0`、C99 参考实现（栅格子集）、6 规范与向量 | **Apache-2.0**<br>（[LICENSE](LICENSE) · [NOTICE](NOTICE)） | Apache-2.0 允许商用，包括云端 API 和收费解码。`libzxdec` 覆盖六个公开解码范围，C99 参考实现仅覆盖部分栅格格式。编码器与 `ZX-N1-BF16` 另计。上游 FFmpeg 链接该库须启用 `--enable-version3`。 |
+| **独立写端与桌面套件**<br>桌面套件、4 款宿主插件、系统集成、`zx-codec 2.2.2` | **免费专有软件**<br>（[EULA-2026.12-v7](docs/licenses/LICENSE-FREEWARE-EULA.zh-CN.txt)） | 以个人身份独立开展符合条件的个人项目，最多使用两台直接控制的设备。受托创作须在本人所有并直接控制的设备上独立完成实质创作并交付成品。获认可的学校、高校和非营利科研机构可用于教学及以发表为目的的非商业学术研究。商业研发、收费转码和数据处理服务不在上述免费范围内。完整条件见协议。 |
+| **企业评估、生产与商业 SDK**<br>全 6 格式、`ZX-N1-BF16`、OEM 与多机试验 | **30 日评估 / 商业授权**<br>（[COMMERCIAL.md](COMMERCIAL.md)） | 每个关联集团或无所属集团的独立被许可人，每个大版本系列可免费评估一次，限一台与生产隔离的内部机器，连续 30 个自然日。评估产物不得投入业务。延期或多机试验须事先取得书面同意。专有工具用于企业生产须事先取得付费书面许可。商业 SDK 另签。 |
+| **独立离线导出器（`R_exit`）**<br>Win x64 / Linux x86-64 绿色单文件 | **免费专有软件**<br>（[EULA](docs/licenses/LICENSE-FREEWARE-EULA.zh-CN.txt) · [SUPPORTED-FORMATS.md](docs/SUPPORTED-FORMATS.md)） | 个人和机构均可用合法取得的独立导出器免费离线恢复自己合法生成的历史档案，含受支持的旧版 `.zxf`。可恢复内容见对应版本格式表。仅限自有档案恢复，不得编码、接入流水线或提供第三方商业服务。 |
 
-> **必载法务与合规说明：**
-> 1. **工业与科研用途边界**。ZX-Codec 是通用存储工具，`.z3` 示例面向工业检测与科研。相关工具并非经注册、备案或认证的医疗器械。帧象另行分发的专有软件依 EULA 第 4.3 条，不得直接用于临床诊断或临床辅助决策，亦不得用于安全攸关系统。Apache-2.0 对独立开源发布的作品不附加使用领域限制。开源作品适用 [Apache-2.0 第 7、8 条](https://www.apache.org/licenses/LICENSE-2.0)规定的担保排除和责任限制，包括适用法律另有要求或各方另有书面约定时的例外。各方依法承担各自适用的合规义务。
-> 2. **Adobe 视频插件。** 考虑 Adobe 开发者条款第 6.17 条的地域限制，我们自 v2.1.0 起主动停止分发 Premiere Pro、After Effects 和 Media Encoder 插件。Adobe 没有要求下架。Photoshop 插件（`ZXI.8bi`）按独立协议保留。详见[地域范围和交换方式](docs/ADOBE-VIDEO-PLUGINS-NOTICE.md)。
-> 3. **This product includes DNG technology under license by Adobe.** 这句英文是 Adobe 公开、免版税的 [DNG 规范专利许可](https://helpx.adobe.com/camera-raw/digital-negative.html)要求在源码和文档中保留的署名。符合条件的实现者无需申请或审核即可使用该许可。帧象（无锡）科技有限公司与 Adobe 无关联或合作关系，未获 Adobe 赞助、认证或背书。产品不含 Adobe DNG SDK 源码或二进制文件。授权只涉及按 DNG 规范读写所必需的专利权利要求，第 (c) 项明确排除其他文件格式的实现。它不覆盖 `.zxraw` 格式本身，也不改变 `libzxdec` 的 Apache-2.0 许可。 分发 DNG 相关功能时请保留署名。详见[元数据、撤回和担保条款](COMMERCIAL.md)。
-> 4. **旧版 `v2.0.x` `.zxf` 兼容说明**：Apache-2.0 开源库 `libzxdec` 实现自 `v2.1.0` 起的统一公开 `ZXF2` 解码规范，遇到旧版隔离平面等被排除的 `v2.0.x` 布局时会明确返回 `ZXDEC_ERR_UNSUPPORTED`。旧版 `v2.0.x` `.zxf` 的自有合法档案可依 EULA §2.4 用独立的 **ZX-Codec Exporter** 永久免费离线恢复。桌面 Viewer 仍适用其相应许可。导出器可还原完整多通道 **OpenEXR**，或将主灰度/RGB/RGBA 通道导出为 **32 位浮点 TIFF**，拒绝无法表示的 `UINT` 通道，详见[支持格式](docs/SUPPORTED-FORMATS.md)。
+> **必要合规说明：**
+> 1. **通用存储工具（非医疗器械）**：ZX-Codec 与 `.z3` 是通用存储工具，均未作为医疗器械注册、备案或认证。专有软件依 EULA 排除临床诊断、临床辅助决策及安全攸关系统用途。Apache-2.0 对开源读库不设使用领域限制，依 [Apache-2.0 第 7、8 条](https://www.apache.org/licenses/LICENSE-2.0)按现状提供。
+> 2. **Adobe 视频插件**：鉴于 Adobe 开发者条款，我们从 v2.1.0 起主动停止分发 Premiere Pro、After Effects 与 Media Encoder 三款视频插件。Adobe 未要求下架。Photoshop 插件（`ZXI.8bi`）按独立条款继续提供。详见[插件说明](docs/ADOBE-VIDEO-PLUGINS-NOTICE.md)。
+> 3. **This product includes DNG technology under license by Adobe.** 该英文署名为 Adobe 公开免版税 [DNG 规范专利许可](https://helpx.adobe.com/camera-raw/digital-negative.html)所要求。帧象（无锡）科技有限公司与 Adobe 无关联、赞助、认证或合作关系，产品不含 Adobe DNG SDK 源码或二进制。该授权仅覆盖符合 DNG 规范的读写（不覆盖 `.zxraw` 本身），不影响 `libzxdec` 的 Apache-2.0 许可。
+> 4. **旧版 `v2.0.x` `.zxf` 兼容**：开源 `libzxdec` 实现 `v2.1.0+` 统一 `ZXF2` 规范，遇到已排除的 `v2.0.x` 布局会返回 `ZXDEC_ERR_UNSUPPORTED`。自有合法 `v2.0.x` `.zxf` 档案可通过独立 **ZX-Codec Exporter** 离线恢复为完整多通道 OpenEXR 或主通道 32 位浮点 TIFF，详见[支持格式](docs/SUPPORTED-FORMATS.md)。
 
 ---
 
-**发布主体**：帧象（无锡）科技有限公司 / ZhenXiang (Wuxi) Technology Co., Ltd. · DNG 规范署名 · This product includes DNG technology under license by Adobe.
+**发布主体**：帧象（无锡）科技有限公司 / ZhenXiang (Wuxi) Technology Co., Ltd. · This product includes DNG technology under license by Adobe.（依 Adobe 公开 DNG 规范专利许可标注，不代表 Adobe 官方背书或合作）。
 
-该署名是 Adobe 公开 DNG 规范专利许可要求的合规标注，不代表 Adobe 官方背书、认证或合作。
 [中文官网](https://zxcodec.com/?lang=zh) · [格式规范](docs/specs/README.md) · [支持格式与 ABI](docs/SUPPORTED-FORMATS.md) · [完整基准](docs/benchmarks.md) · [模糊测试与审计](docs/FUZZING-AND-AUDIT.md) · [Adobe 插件说明](docs/ADOBE-VIDEO-PLUGINS-NOTICE.md) · [商业授权](COMMERCIAL.md) · [专利政策](docs/legal/patent-policy.md) · [样片署名](CREDITS.md) · [business@zxcodec.com](mailto:business@zxcodec.com) · [legal@zxcodec.com](mailto:legal@zxcodec.com)

@@ -20,44 +20,53 @@
 
 <p align="center">
   <a href="https://github.com/7owel/ZX-Codec/releases/latest"><img src="https://img.shields.io/github/v/release/7owel/ZX-Codec?style=flat&logo=github&logoColor=white&label=Release&labelColor=090D16&color=357FFF&cacheSeconds=3600" alt="Latest Release" height="20"></a>
-  <a href="https://pypi.org/project/pyzxdec/0.2.0/">pyzxdec 0.2.0 · Apache-2.0</a> · <a href="https://pypi.org/project/zx-codec/2.2.2/">zx-codec 2.2.2 · EULA v7</a>
+  <a href="https://pypi.org/project/pyzxdec/0.2.0/"><img src="https://img.shields.io/badge/pyzxdec-0.2.0-469AFF?style=flat&logo=pypi&logoColor=white&labelColor=090D16&cacheSeconds=3600" alt="pyzxdec 0.2.0 on PyPI" height="20"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/libzxdec-Apache--2.0-B4FF39?style=flat&logo=apache&logoColor=white&labelColor=090D16&cacheSeconds=3600" alt="libzxdec Apache-2.0" height="20"></a>
   <a href="libzxdec/include/zxdec/zxdec.h"><img src="https://img.shields.io/badge/C%2B%2B20-C11%20ABI%201-4F46E5?style=flat&labelColor=090D16&cacheSeconds=3600" alt="C++20 C11 ABI 1" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/ci-cross-platform.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/ci-cross-platform.yml?style=flat&logo=githubactions&logoColor=white&label=CI&labelColor=090D16&color=469AFF&cacheSeconds=3600" alt="Cross-Platform CI" height="20"></a>
   <a href="https://github.com/7owel/ZX-Codec/actions/workflows/fuzz-libzxdec.yml"><img src="https://img.shields.io/github/actions/workflow/status/7owel/ZX-Codec/fuzz-libzxdec.yml?style=flat&logo=githubactions&logoColor=white&label=Fuzz%20CI&labelColor=090D16&color=469AFF&cacheSeconds=3600" alt="libzxdec Continuous Fuzzing CI" height="20"></a>
 </p>
 
-`libzxdec` is a C++20 decoder for six lossless formats. This repository includes the reader, [bitstream specifications](docs/specs/README.md) and test files for still images, layers, floating-point HDR, camera RAW, video and 3D volumes. The encoder ships separately.
+**Lossless compression for high-bit-depth images, video and 3D volumes.**
 
-Consider ZX-Codec for working storage in pipelines that repeatedly read multichannel float HDR, 3D volumes, 16-bit straight-alpha video or camera RAW. Test a local cache against your usual files. Keep the original and an OpenEXR, TIFF or Zarr master appropriate to the material. Keep PNG, JPEG or WebP for browser delivery. Check that the receiving application can read the files before changing an exchange format.
+A 14-channel EXR is fine. Opening it for the hundredth time gets old. If you keep reading the same frames or slicing the same CT volume, try a ZX local working copy.
 
-**Read in Python.** [pyzxdec 0.2.0](https://pypi.org/project/pyzxdec/0.2.0/) bundles `libzxdec 2.2.0` under Apache-2.0. It has no encoder. The [native source](libzxdec/README.md) here is `2.2.2` (C11 ABI 1). See the [change log](CHANGELOG.md) for individual development measurements.
+**Reading ZX files.** [`libzxdec`](libzxdec/README.md) is a C++20 decoder with a stable C11 interface (ABI 1). This repo includes version 2.2.2, [specs](docs/specs/README.md) for all six public formats, test files and [benchmarks](#project-benchmarks). The decoder is available under Apache-2.0, including for commercial use. The read-only Python package [`pyzxdec 0.2.0`](https://pypi.org/project/pyzxdec/0.2.0/) bundles `libzxdec 2.2.0`. See the [changelog](CHANGELOG.md).
 
-**Read and write in Python.** [zx-codec 2.2.2](https://pypi.org/project/zx-codec/2.2.2/) is proprietary and has no CT writer. This package, the desktop tools and the plug-ins use [EULA-2026.12-v7](docs/licenses/LICENSE-FREEWARE-EULA.en.txt). Free personal, freelance and academic use depends on §§2.1–2.2 and the exclusions in §4.1(3)–(5). See [evaluation and production terms](COMMERCIAL.md).
-
-You can build the Apache-2.0 decoder from public source and compare decoded samples. The encoder is closed source. Test its output with an authorized build. Eligible users can run the standalone tools free of charge within the EULA limits. Commercial SDKs require a separate agreement. A round trip tests the files and builds used. It cannot verify the private encoder implementation.
+**Encoder & Desktop Suite.** Prebuilt encoders ([`zx-codec 2.2.2`](https://pypi.org/project/zx-codec/2.2.2/) on PyPI for supported 2D/video/HDR formats, excluding `.z3` volumes), the Windows Viewer/Player, and host plug-ins for Photoshop, DaVinci Resolve, Blender, and Cinema 4D ship in [Releases](https://github.com/7owel/ZX-Codec/releases/latest), free to start for personal, creator, and academic work (see [Licensing & Notices](#licensing--notices) below).
 
 ## Quick Start
 
+To try the decoder without a compiler, get `zxdec-bench` for Windows or Linux from the [latest release](https://github.com/7owel/ZX-Codec/releases/latest). For larger tests, download the [4K samples](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-4K-Pro-Samples.zip) or the [battery CT volume](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3) from v2.1.0.
+
+**Build and check the decoder.** From the repo root, use Bash, a C++20 compiler and CMake 3.20 or later with a single-config generator. The last command checks the decoded fixtures against their SHA-256 hashes.
+
 ```bash
-# Build and test (all 6 formats + SHA-256 fixture checks) Apache-2.0 libzxdec (CMake >= 3.20, single-config shell)
-cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel
+cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-./build/zxdec-bench --threads auto --iters 5 --verify-sha256 --json --dir libzxdec/tests/fixtures
+./build/zxdec-bench --threads auto --iters 5 --verify-sha256 \
+  --json --dir libzxdec/tests/fixtures
 ```
 
-For the read-only Python package, run `python -m pip install pyzxdec==0.2.0`. Both Python distributions provide x86-64 wheels for Windows and Linux (manylinux_2_28). The checks below use the repository checkout.
+**Read files in Python.** Both Python packages have x86-64 wheels for Windows and Linux (`manylinux_2_28`).
 
 ```bash
-# Independent zero-libzxdec Python spec decoder (ZXF2 needs Python 3.14+ or a Python/system Zstd backend)
-python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures
+python -m pip install pyzxdec==0.2.0
+```
 
-# Optional round trip with the proprietary writer (EULA v7)
+**Check the specs independently.** This Python script needs neither package. For ZXF2, use Python 3.14+ or a Python or system Zstd backend.
+
+```bash
+python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures
+```
+
+**Optional encode & round trip.** Encode a sample and read it back (see [Licensing & Notices](#licensing--notices)):
+
+```bash
 python -m pip install zx-codec==2.2.2 numpy
 python samples/benchmark_quick.py
 ```
-
-Zero-build Windows/Linux `zxdec-bench` verification bundles ship on [Latest Release](https://github.com/7owel/ZX-Codec/releases/latest), while the optional full-resolution sample packs ([`ZX-Codec-4K-Pro-Samples.zip`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-4K-Pro-Samples.zip) and [`ZX-Codec-Battery-CT-Full.z3`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3)) use permanent `v2.1.0` Release links. Live in-browser WASM verification runs at [zxcodec.com/demo/?lang=en](https://zxcodec.com/demo/?lang=en).
 
 <p align="center">
   <img src="assets/demos/zx-codec-v220-showcase.webp" alt="ZX-Codec desktop showcase: Windows Explorer native thumbnails, 4K 16-bit straight-alpha playback, and 3D industrial CT tri-axis slicing" width="100%">
@@ -139,28 +148,26 @@ Measured on an idle **Ryzen 9 9950X3D (16T, Windows 11, warm OS cache, per-round
 - **C11 / C++20 library (`libzxdec/`, `216` files / `4.05 MB`).** The **frozen C ABI v1 (47 exported symbols)** retains binary compatibility (`0` encoder symbols, `0` static third-party symbol leaks verified on Linux `nm` and Windows `dumpbin`, with macOS ARM64 `Mach-O` symbol-leak gates configured in the [macOS workflow](.github/workflows/ci-macos.yml) to run on push). All 44 previous entry points remain, with three new `zxdec_volume_read_*_typed` functions for signed 16-bit (`0x101`) volumes. Read the `sample_type` returned by `zxdec_get_info` before allocating a volume buffer. The [C11 header](libzxdec/include/zxdec/zxdec.h), [C++20 wrapper](libzxdec/include/zxdec/zxdec.hpp) and [format matrix](docs/SUPPORTED-FORMATS.md) document buffer sizes, status codes and integrity checks. Both `find_package(libzxdec CONFIG REQUIRED)` and `pkg-config` are supported, and `-DZXDEC_USE_SYSTEM_DEPS=ON` links against system `libzstd`, `liblz4`, and SIMDe headers without building vendored `third_party/` copies.
 - **OpenImageIO & FFmpeg reference adapters**: `libzxdec/examples/oiio_contract_adapter.cpp` and `ffmpeg_contract_adapter.cpp` are reference contract adapters (not upstream merged integrations). [Upstream FFmpeg](https://ffmpeg.org/doxygen/trunk/md_LICENSE.html) builds linking Apache-2.0 `libzxdec` **must** pass `--enable-version3`.
 - [Python specification checks](docs/specs/README.md) cover seven manifest fixtures across six formats and four conformance vectors without calling `libzxdec`. They test these examples. See [historical test coverage](docs/FUZZING-AND-AUDIT.md) for separate test runs.
-
-- The historical six-format libzxdec test recorded 287,053,606 executions. It exercised full decoding as well as other paths. The number of completed full decodes was not reported. Its 5,419 minimized inputs are not distributed. The 892 public inputs belong to a separate C99 test. Of 24,080,075,808 C99 executions, 23,563,312,749 were header or framing probes. The other 516,763,059 covered full-image, region and callback tests. Only the full-image group targeted a complete image (110,796,143 executions).
+- The historical six-format `libzxdec` fuzz baseline recorded 287,053,606 executions covering full decode and parser paths (exact completed full-decode count was not split out, and its 5,419 minimized inputs are not distributed). The 892 public corpus inputs belong to a separate C99 reference test (24,080,075,808 total executions: 23,563,312,749 header/framing probes and 516,763,059 full-image, region, and callback runs. 110,796,143 executions targeted full images).
 - **Windows x64.** The desktop suite includes Viewer, Player and four plug-ins from ZX-Codec for Photoshop (`ZXI.8bi`), DaVinci Resolve (`ZXV1.dvcp`), Blender and Cinema 4D. Windows Shell and QuickLook are separate integrations. Host names describe compatibility only. The offline Exporter ships separately for Windows and Linux x86-64. The [macOS workflow](.github/workflows/ci-macos.yml) covers build and test jobs.
 
-## Licensing, Compliance & Legacy Compatibility
+## Licensing & Notices
 
-| Tier | License | Permitted Scope & Key Obligations |
+| Layer | License | What You Can Do |
 | :--- | :--- | :--- |
-| **Open-Source Pure Decoder**<br>`pyzxdec 0.2.0` / `libzxdec`, C99 ref, 6 specs, vectors | **Apache-2.0**<br>([LICENSE](LICENSE) · [NOTICE](NOTICE)) | Permanently free worldwide for personal, open-source and commercial use of `libzxdec` (six documented public profiles), `reference/zxi_c99` (supported raster subset) and the public specifications. This includes paid SaaS, cloud APIs and paid decoding or read-side conversion. Encoders and `ZX-N1-BF16` are excluded. Separate terms apply to third-party components such as FFmpeg (`--enable-version3`) and to DNG-compliant functionality (Adobe attribution). |
-| **Proprietary Freeware**<br>Desktop suite, 4 host plug-ins, Shell/QuickLook, `zx-codec 2.2.2` | **Proprietary Freeware**<br>([EULA-2026.12-v7](docs/licenses/LICENSE-FREEWARE-EULA.en.txt)) | Free use within each package’s supported formats for eligible **natural persons / independent freelancers** (EULA §2.1, up to 2 directly controlled devices) and **non-commercial schools, universities, and research labs** (EULA §2.2), outside EULA §4.1(3)–(5) restricted activities. |
-| **Enterprise / Org Production & SDKs**<br>All 6 formats (**incl. 8-bit `.zxi`**), `ZX-N1-BF16` | **30-Day Eval / Paid License**<br>([COMMERCIAL.md](COMMERCIAL.md)) | EULA §2.3 allows one free **30-calendar-day isolated single-machine non-production evaluation** per affiliated group or independent licensee per major release series. Formal production with proprietary tools requires a **prior paid written license**. Commercial SDKs require a separate agreement. For a multi-machine proof of concept, see `COMMERCIAL.md` §4. |
-| **Perpetual Free Offline Exporter (`R_exit`)**<br>Portable Win x64 / Linux x86-64 binaries | **Proprietary Freeware**<br>(EULA §2.4 · [SUPPORTED-FORMATS.md](docs/SUPPORTED-FORMATS.md)) | Permanently free offline recovery of **your own lawful archives** to PNG, TIFF, OpenEXR, DNG, MOV or slices, including legacy `v2.0.x` `.zxf` archives. No activation or telemetry. Paid third-party processing services are excluded. |
+| **Open-Source Pure Decoder**<br>`libzxdec`, `pyzxdec 0.2.0`, C99 reference (raster subset), 6 specs & vectors | **Apache-2.0**<br>([LICENSE](LICENSE) · [NOTICE](NOTICE)) | Apache-2.0 permits commercial use, including cloud APIs and paid decoding. `libzxdec` covers six public profiles. The C99 reference covers a raster subset. Encoders and `ZX-N1-BF16` are separate. Upstream FFmpeg builds linking `libzxdec` require `--enable-version3`. |
+| **Standalone Tools & Writer**<br>Desktop suite, 4 host plug-ins, Shell/QuickLook, `zx-codec 2.2.2` | **Proprietary Freeware**<br>([EULA-2026.12-v7](docs/licenses/LICENSE-FREEWARE-EULA.en.txt)) | Individuals working alone may use up to two directly controlled devices for eligible personal projects. Commissions qualify only for substantial independent creative work delivered as finished pieces and made on personally owned and controlled devices. Recognized schools, universities and nonprofit research institutions qualify for teaching and publication-oriented noncommercial research. Commercial R&D, paid conversion and data processing services fall outside these grants. See the EULA for all conditions. |
+| **Enterprise Evaluation, Production & Commercial SDKs**<br>All 6 formats, `ZX-N1-BF16`, OEM & multi-machine trials | **30-Day Eval / Commercial**<br>([COMMERCIAL.md](COMMERCIAL.md)) | Each affiliated group or unaffiliated licensee gets one free evaluation per major version series, for 30 consecutive calendar days on one internal machine isolated from production. Keep evaluation outputs out of business use. Extensions and multi-machine trials need prior written consent. Enterprise production with proprietary tools requires a paid written license in advance. Commercial SDKs require a separate agreement. |
+| **Offline Archive Exporter (`R_exit`)**<br>Portable Win x64 / Linux x86-64 binaries | **Proprietary Freeware**<br>([EULA](docs/licenses/LICENSE-FREEWARE-EULA.en.txt) · [SUPPORTED-FORMATS.md](docs/SUPPORTED-FORMATS.md)) | Individuals and organizations can use a lawfully obtained standalone exporter offline for free to recover their own lawfully created archives, including supported `v2.0.x` `.zxf` files. See the release’s format matrix for recovery options. Use it only for your own archives. Encoding, pipeline integration and commercial services for others are excluded. |
 
-> **Mandatory Legal Notices:**
-> 1. **Industrial and research use.** ZX-Codec is designed for general-purpose storage. The `.z3` examples concern industrial inspection and research. These tools are not registered, filed or certified medical devices. For ZhenXiang’s separately distributed proprietary software, direct use for clinical diagnosis or clinical decision support and use in safety-critical systems are excluded under EULA §4.3. Apache-2.0 imposes no field-of-use restrictions on the separately licensed open-source works. The warranty disclaimer and limitation of liability in [Apache-2.0 Sections 7 and 8](https://www.apache.org/licenses/LICENSE-2.0) apply, including the exceptions where applicable law requires otherwise or the parties agree otherwise in writing. Each party remains responsible for its own obligations under applicable law.
-> 2. **Adobe video plug-ins.** From v2.1.0 we voluntarily discontinued the Premiere Pro, After Effects and Media Encoder plug-ins in light of Adobe Developer Terms §6.17. Adobe did not request removal. Photoshop (`ZXI.8bi`) remains included under separate terms. See [regional scope and interchange](docs/ADOBE-VIDEO-PLUGINS-NOTICE.md).
-> 3. **This product includes DNG technology under license by Adobe.** This attribution is required in source and documentation under Adobe’s public, royalty-free [DNG Specification Patent License](https://helpx.adobe.com/camera-raw/digital-negative.html). Any compliant implementer can use that license without application or review. ZhenXiang (Wuxi) Technology Co., Ltd. has no affiliation or partnership with Adobe. Adobe does not sponsor, certify or endorse us. This product includes no Adobe DNG SDK source or binaries. The grant covers only Essential Claims for DNG-compliant reading or writing. It expressly excludes “(c) the implementation of file formats other than DNG”. It does not cover `.zxraw` itself or change the Apache-2.0 license for `libzxdec`. Keep the attribution with DNG functionality. See [metadata, revocation and warranty terms](COMMERCIAL.md).
-> 4. **Legacy `v2.0.x` `.zxf` Compatibility:** Apache-2.0 `libzxdec` implements the unified public `ZXF2` profile introduced in `v2.1.0` and explicitly returns `ZXDEC_ERR_UNSUPPORTED` on excluded legacy `v2.0.x` layouts (such as isolated per-plane coding). Your own lawful legacy `v2.0.x` `.zxf` archives remain recoverable offline through the standalone **ZX-Codec Exporter** under EULA §2.4. Desktop Viewer access remains subject to its applicable license. The Exporter supports full multi-channel **OpenEXR** and **32-bit float TIFF** for primary Gray/RGB/RGBA channels only, rejecting unrepresentable `UINT` channels. See [supported formats](docs/SUPPORTED-FORMATS.md).
+> **Important Notices:**
+> 1. **General-purpose storage (non-medical):** ZX-Codec and `.z3` are general-purpose storage tools. Neither is registered, filed or certified as a medical device. Proprietary software excludes clinical diagnosis, clinical decision support, and safety-critical use under the EULA. Apache-2.0 imposes no field-of-use restrictions on the separately licensed open-source code and is provided AS IS under [Apache-2.0 Sections 7–8](https://www.apache.org/licenses/LICENSE-2.0).
+> 2. **Adobe video plug-ins:** Starting with v2.1.0, we voluntarily stopped shipping the Premiere Pro, After Effects and Media Encoder plug-ins in light of Adobe’s Developer Terms. Adobe did not ask us to remove them. We still ship the Photoshop plug-in (`ZXI.8bi`) under separate terms. See [ADOBE-VIDEO-PLUGINS-NOTICE.md](docs/ADOBE-VIDEO-PLUGINS-NOTICE.md).
+> 3. **This product includes DNG technology under license by Adobe.** Required attribution under Adobe's public, royalty-free [DNG Specification Patent License](https://helpx.adobe.com/camera-raw/digital-negative.html). ZhenXiang (Wuxi) Technology Co., Ltd. has no affiliation, endorsement, certification, or partnership with Adobe, and ships no Adobe DNG SDK code or binaries. The grant covers DNG-compliant I/O only (not `.zxraw` itself) and does not alter `libzxdec`'s Apache-2.0 license.
+> 4. **Legacy `v2.0.x` `.zxf` files:** Open-source `libzxdec` implements the unified `ZXF2` profile (`v2.1.0+`) and returns `ZXDEC_ERR_UNSUPPORTED` on excluded `v2.0.x` layouts. Your own lawful `v2.0.x` `.zxf` archives remain recoverable offline via the standalone **ZX-Codec Exporter** (to full multi-channel OpenEXR or primary-channel 32-bit float TIFF; see [SUPPORTED-FORMATS.md](docs/SUPPORTED-FORMATS.md)).
 
 ---
 
-**Publisher:** ZhenXiang (Wuxi) Technology Co., Ltd. (`帧象（无锡）科技有限公司`) · DNG specification attribution · This product includes DNG technology under license by Adobe.
+**Publisher:** ZhenXiang (Wuxi) Technology Co., Ltd. (`帧象（无锡）科技有限公司`) · This product includes DNG technology under license by Adobe. (Required under Adobe's public DNG Specification Patent License, implying no Adobe endorsement or partnership.)
 
-Adobe’s public DNG Specification Patent License requires this attribution. It implies no Adobe endorsement, certification or partnership.
 [Website (EN)](https://zxcodec.com/?lang=en) · [Specs](docs/specs/README.md) · [Supported Formats & ABI](docs/SUPPORTED-FORMATS.md) · [Full Benchmarks](docs/benchmarks.md) · [Fuzzing & Audit](docs/FUZZING-AND-AUDIT.md) · [Adobe Plug-ins Notice](docs/ADOBE-VIDEO-PLUGINS-NOTICE.md) · [Commercial](COMMERCIAL.md) · [Patent Policy](docs/legal/patent-policy.md) · [Credits](CREDITS.md) · [business@zxcodec.com](mailto:business@zxcodec.com) · [legal@zxcodec.com](mailto:legal@zxcodec.com)
