@@ -1,8 +1,8 @@
 # Public `libzxdec` Multi-Core SIMD Decoder Fuzzing Summary
 
-> Historical campaign. The 5,419 minimized inputs are not distributed with this tree. The 892 inputs in the public C99 kit belong to a separate decoder. These totals record the `de0f4f11` baseline campaign and do not represent a separate `v2.2.0` rerun.
+> The historical six-format libzxdec test recorded 287,053,606 executions. It exercised full decoding as well as other paths. The number of completed full decodes was not reported. Its 5,419 minimized inputs are not distributed. The 892 public inputs belong to a separate C99 test. The results describe the historical `de0f4f11` baseline only. Individual later changes were not measured by this run.
 >
-> 此处为历史实测，5,419 份精简输入未随仓库分发。公开复现包中的 892 份输入用于另一套 C99 解码器。本页数据对应 `de0f4f11` 历史基线，不代表 `v2.2.0` 增量代码的单独重跑结果。
+> 六格式 libzxdec 历史测试共执行 287,053,606 次，覆盖完整解码等路径，未单列成功完成完整解码的次数。5,419 份精简输入未随仓分发。公开的 892 份属于另一套 C99 测试。本页记录 `de0f4f11` 历史基线，不能据此判断后来各项改动的表现。
 
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.** (`帧象（无锡）科技有限公司`)
 
@@ -24,7 +24,7 @@ All numbers below come strictly from the public standalone `libzxdec` source tre
 
 ---
 
-## 2. Six-Format Campaign Breakdown (`287,053,606` Executions, `0` Faults)
+## 2. Recorded executions by format
 
 Each format bucket starts strictly from the published official fixtures for that format (`libzxdec/tests/fixtures/` and `samples/vectors/`), runs 12 parallel libFuzzer workers, minimizes discovered inputs with `-merge=1`, and replays the minimized set under `-runs=0` with ASan + UBSan + LSan active.
 
@@ -41,7 +41,7 @@ Each format bucket starts strictly from the published official fixtures for that
 ### Methodology & Boundary Notes
 
 - **Deduplicated Union Coverage**: Because `fuzz_libzxdec_all6.cpp` always exercises stateless `zxdec_probe_bytes` and small-payload `zxdec_video_decode_packet` alongside magic-dispatched container decoding, individual format buckets share common parsing edges. Global cross-format coverage is therefore reported from a single `-runs=0` union replay over all `5,419` minimized inputs (`cov: 5,137`, `ft: 13,243`, exit code `0`, `0` sanitizer alerts).
-- **Separate Accounting from C99 Reference**: This campaign exercises the production C++20 SIMD `libzxdec` library and is accounted independently from the `24.08B`-execution pure-scalar C99 reference campaign documented in [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
+- **Separate Accounting from C99 Reference**: This campaign exercises the production C++20 SIMD `libzxdec` library and is accounted independently from the C99 campaign (23,563,312,749 header probes and 516,763,059 other executions) documented in [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
 - **Scope Limitations**: Executed on x86-64 Linux (AVX2/AVX-512 runtime paths) with Clang 18 ASan + full UBSan + LSan. MemorySanitizer (`MSan`, which requires an instrumented `libc++`) and ARM64 NEON hardware fuzzing are not included in this run.
 
 ---

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ZXCodecOpenDecoder VERSION 2.2.1 LANGUAGES C CXX)
+project(ZXCodecOpenDecoder VERSION 2.2.2 LANGUAGES C CXX)
 enable_testing()
 option(ZX_BUILD_LIBZXDEC "Build multi-core 6-format Apache-2.0 libzxdec" ON)
 option(ZX_BUILD_REFERENCE_C99 "Build pure-scalar C99 ZXI reference decoder" ON)

@@ -516,6 +516,9 @@ def bench_libzxdec_z3(
     rd_cold = measure_verified(cold_full, check_full, rounds, warmups)
     rd_hot = measure_verified(hot_full, check_full, rounds, warmups, setup=lambda: np.bitwise_not(vol, out=prealloc))
 
+    # Orthogonal slices: libzxdec writes into a reused preallocated slice buffer (hot_handle_reuse),
+    # whereas Zarr 3 indexes az[b] and allocates a fresh output array per round (hot_handle_alloc).
+    # Both sides preallocate on hot full-volume reads.
     axis_map = {"xy": 0, "xz": 1, "yz": 2}
     ortho_out = {}
     for oname, ax, sidx, q in ortho_qs:
@@ -710,6 +713,14 @@ def main() -> int:
             f"threads={args.threads} read_sync={read_sync_ok} run_class={args.run_class}"
         )
         print(COLD_HANDLE_POLICY)
+        print(
+            "Boundary note: hot orthogonal slices use preallocated buffer reuse for libzxdec (hot_handle_reuse) "
+            "vs per-round output allocation for Zarr 3 (hot_handle_alloc); random 16-ROI batch compares 1 native C11 "
+            "batch call vs 16 sequential Python Zarr calls (hot_sequential_alloc) alongside the "
+            f"{args.threads}-worker synchronous FusedCodecPipeline.read_sync pipeline "
+            f"(16 ROI requests executed with threads={args.threads}; "
+            "do not attribute batch-scheduling gains solely to entropy decoding)."
+        )
 
         ortho_qs = [
             ("XY_axial", "xy", z // 2, (z // 2, 0, 0, 1, h, w)),
@@ -851,6 +862,8 @@ def main() -> int:
                         finally:
                             a.store.close()
 
+                    # Zarr 3 hot orthogonal slices allocate a fresh output array per round via az[b] (hot_handle_alloc),
+                    # whereas libzxdec reuses a preallocated slice buffer (hot_handle_reuse).
                     cs = measure_verified(run_cold_s, verify_s, args.rounds, args.warmups)
                     hs = measure_verified(lambda az=arr_z, b=bq: az[b], verify_s, args.rounds, args.warmups)
                     ortho_out[oname] = {
@@ -1071,6 +1084,18 @@ def main() -> int:
                 "roi_size": rs,
                 "roi_schedules": roi_groups,
                 "cold_handle_cache_policy": COLD_HANDLE_POLICY,
+                "ortho_slice_allocation_boundary": (
+                    "Hot orthogonal slices reuse a preallocated output slice buffer in libzxdec (hot_handle_reuse), "
+                    "whereas Zarr 3 allocates a fresh output array per round via az[b] (hot_handle_alloc). "
+                    "Hot full-volume reads preallocate output buffers on both sides."
+                ),
+                "roi_scheduling_boundary": (
+                    "Standard random 16-ROI batch (hot_sequential_alloc) compares 1 native C11 batch read in libzxdec "
+                    "against 16 sequential Python Zarr 3 indexing calls. Compare alongside fused_read_sync "
+                    f"({args.threads}-worker synchronous FusedCodecPipeline.read_sync with preallocated output; "
+                    f"16 ROI requests executed with threads={args.threads}) so batch-scheduling "
+                    "differences are not attributed solely to entropy decoding."
+                ),
                 "cold_roi_handle_boundary": (
                     "Primary cold control is symmetric single-handle open->16xROI->close for both libzxdec and Zarr 3 "
                     "(cold_single_handle_*). Legacy asymmetric Zarr 3 16-open loop is kept separately as "

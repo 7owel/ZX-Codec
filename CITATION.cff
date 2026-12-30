@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: "Please cite the version or commit you used. For a benchmark, also link the relevant result and describe the comparison settings."
-title: "ZX-Codec"
+message: "Cite the decoder version or commit used. For timing results, include the input, thread count and allocation policy."
+title: "ZX-Codec decoder and format specifications"
 type: software
 authors:
   - name: "ZhenXiang (Wuxi) Technology Co., Ltd."
 repository-code: "https://github.com/7owel/ZX-Codec"
 url: "https://github.com/7owel/ZX-Codec"
-version: "2.2.1"
-# Apache-2.0 applies to the public source code, format specifications, and reference decoder in this repository. Prebuilt desktop suites and SDKs use separate licenses (see COMMERCIAL.md and docs/licenses/).
+version: "2.2.2"
+# Scope: open decoder and specifications. See COMMERCIAL.md for separately distributed tools.
 license: "Apache-2.0"

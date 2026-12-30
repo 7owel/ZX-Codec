@@ -19,19 +19,20 @@ All normative bit-level format specifications in this directory are published un
 
 ### Independent Spec Verification & Reference Decoding (`verify_specs.py`)
 
-`docs/specs/verify_specs.py` is a standalone Python verifier and independent reference decoder with **zero `libzxdec` calls**. Beyond checking headers, offsets, directory extents, and 3-tier CRC-32 checksums, it performs **full independent bit-level pixel and voxel decoding** and asserts exact FIPS 180-4 SHA-256 parity against `libzxdec/tests/fixtures/expected_manifest.txt` across **4 bundled public fixtures covering 3 formats**:
+`verify_specs.py` checks decoded data against `libzxdec/tests/fixtures/expected_manifest.txt` without calling `libzxdec`. The seven fixtures cover six formats. The checks are specific to the test inputs and use a standard Zstandard backend where needed.
 
 1. **`SPEC-ZXF-HDR.md`** (`sample.zxf`, 5ch `HALF`/`FLOAT`): independent Python pixel reconstruction using standard RFC 8878 Zstandard decompression (Python 3.14+ stdlib `compression.zstd`, with fallback to `zstandard` or system `libzstd`) + SHA-256 parity.
 2. **`SPEC-ZXRAW.md`** (`sample.zxraw`, 14-bit Bayer, modes `3` and `7`): full pure-Python sensor-strip decode + SHA-256 parity.
 3. **`SPEC-ZXV3D-Z3.md`** (`sample.zxv3d` `kind=1 B48` and `sample_b48root.zxv3d` `kind=4 B48root`): full pure-Python brick/slice decode + 3-tier CRC-32 + SHA-256 parity.
+4. `sample.zxi`, `sample.zxil` and `sample.zxv1` cover raster pixels, layers and a video packet.
 
-Additional in-memory vectors cover ZXIL v2.2 two-layer RGB8 and Gray16 copies, optional display and CRC fields, and Z3 geometry limits.
+The script also checks four conformance vectors and rejection cases. Extra cases include two-layer copies, optional display data, CRCs and Z3 geometry limits.
 
 ```bash
 python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures
 ```
 
-独立规范校验脚本 `docs/specs/verify_specs.py`（零 `libzxdec` 调用）不仅核对文件头、偏移、目录边界与三级 CRC-32，还会独立完成像素与体素全量解码，并逐字节比对 `libzxdec/tests/fixtures/expected_manifest.txt` 的 FIPS 180-4 SHA-256，覆盖 3 种格式的 4 份公开样例（`sample.zxf`、`sample.zxraw`、`sample.zxv3d`、`sample_b48root.zxv3d`）。配合独立 C99 参考解码器 `reference/zxi_c99`（覆盖 `ZXI`），全系 6 种公开格式中已有 4 种具备不依赖 `libzxdec` 的独立参考解码校验（`ZXI`、`ZXF2`、`ZXRAW`、`ZXV3D`），脚本另用内置向量验证 ZXIL v2.2 双层复制、灰度、显示记录及 CRC，并检查 Z3 几何上限。`ZXIL` 与 `ZXV1` 的完整样例由 `libzxdec` 多核 SIMD 与 `ZX_FORCE_SIMD=scalar` 纯标量 CTest 双路 SHA-256 一致性断言验证。
+`verify_specs.py` 不调用 `libzxdec`，按需使用标准 Zstandard 后端。它按 `expected_manifest.txt` 核对七份样例的解码结果，覆盖六种格式。除浮点 HDR、相机 RAW 和两份体数据外，还检查静图、图层和视频包。另有四份一致性向量和拒绝用例，附加检查包括双层复制、可选显示信息、CRC 和 Z3 几何上限。结果仅适用于这些输入。
 
 ## 2. Standalone Historical / Extended Lossy Draft (Outside `libzxdec`)
 

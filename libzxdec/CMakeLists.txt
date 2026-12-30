@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(libzxdec VERSION 2.2.1 LANGUAGES C CXX)
+project(libzxdec VERSION 2.2.2 LANGUAGES C CXX)
 
 # Determine whether we are building standalone (exported Apache-2.0 source tree)
 # or in-tree as a subdirectory of the parent source repository.
@@ -15,9 +15,6 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/host_reader")
     set(ZXDEC_VIDEO_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/src/video")
     set(ZXDEC_ZSTD_DIR     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/zstd")
     set(ZXDEC_LZ4_DIR      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lz4")
-    # SIMD emulation is required by the portable video and RAW objects.
-    find_path(ZXDEC_SIMDE_DIR simde/x86/avx2.h
-        HINTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/simde" REQUIRED)
     set(ZXDEC_PCLMUL_CPP   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libdeflate/v22_pclmul.cpp")
     set(ZXDEC_RASTER_NEON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/internal_deps/raster_neon")
 endif()
@@ -28,8 +25,55 @@ option(ZXDEC_BUILD_TOOLS "Build zxdec-bench CLI tool" ON)
 option(ZXDEC_BUILD_EXAMPLES "Build OIIO and FFmpeg contract examples" ON)
 option(ZXDEC_BUILD_TESTS "Build libzxdec unit and contract tests" ON)
 option(ZXDEC_INSTALL "Install libzxdec libraries, headers, CMake config, and pkg-config files" ${ZXDEC_STANDALONE})
+option(ZXDEC_USE_SYSTEM_DEPS "Use system libzstd, liblz4, and SIMDe instead of vendored third_party copies" OFF)
 option(ZXDEC_USE_SYSTEM_ZSTD "Link against system libzstd instead of the vendored decompressor" OFF)
 option(ZXDEC_USE_SYSTEM_LZ4 "Link against system liblz4 instead of the vendored decompressor" OFF)
+
+function(_zxdec_reject_vendored_path label candidate)
+    if(NOT ZXDEC_USE_SYSTEM_DEPS OR NOT candidate)
+        return()
+    endif()
+    file(REAL_PATH "${candidate}" _cand_real)
+    file(REAL_PATH "${CMAKE_CURRENT_SOURCE_DIR}" _src_real)
+    set(_is_in_tree FALSE)
+    if(_cand_real STREQUAL _src_real)
+        set(_is_in_tree TRUE)
+    else()
+        string(FIND "${_cand_real}" "${_src_real}/" _pos)
+        if(_pos EQUAL 0)
+            set(_is_in_tree TRUE)
+        endif()
+    endif()
+    if(_is_in_tree)
+        message(FATAL_ERROR
+            "ZXDEC_USE_SYSTEM_DEPS=ON requires external ${label}; "
+            "in-tree/vendored path '${candidate}' (resolved '${_cand_real}') is not allowed.")
+    endif()
+endfunction()
+
+if(ZXDEC_USE_SYSTEM_DEPS)
+    set(ZXDEC_USE_SYSTEM_ZSTD ON)
+    set(ZXDEC_USE_SYSTEM_LZ4 ON)
+endif()
+
+if(ZXDEC_STANDALONE)
+    set(_zxdec_vendored_simde "${CMAKE_CURRENT_SOURCE_DIR}/third_party/simde")
+    if(ZXDEC_USE_SYSTEM_DEPS)
+        if(DEFINED ZXDEC_SIMDE_DIR AND ZXDEC_SIMDE_DIR AND EXISTS "${_zxdec_vendored_simde}")
+            file(REAL_PATH "${ZXDEC_SIMDE_DIR}" _zxdec_simde_real)
+            file(REAL_PATH "${_zxdec_vendored_simde}" _zxdec_vendored_simde_real)
+            if(_zxdec_simde_real STREQUAL _zxdec_vendored_simde_real)
+                unset(ZXDEC_SIMDE_DIR CACHE)
+            endif()
+        endif()
+        find_path(ZXDEC_SIMDE_DIR simde/x86/avx2.h REQUIRED)
+        _zxdec_reject_vendored_path("SIMDe headers (ZXDEC_SIMDE_DIR)" "${ZXDEC_SIMDE_DIR}")
+    else()
+        # SIMD emulation is required by the portable video and RAW objects.
+        find_path(ZXDEC_SIMDE_DIR simde/x86/avx2.h
+            HINTS "${_zxdec_vendored_simde}" REQUIRED)
+    endif()
+endif()
 
 # Detect x86_64 vs ARM64 for runtime SIMD dispatch.
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|x64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "^(x64|X64)$")
@@ -59,6 +103,7 @@ set(_zxdec_pc_requires_private)
 
 if(ZXDEC_USE_SYSTEM_ZSTD)
     find_path(ZXDEC_SYSTEM_ZSTD_INCLUDE_DIR zstd.h REQUIRED)
+    _zxdec_reject_vendored_path("zstd.h (ZXDEC_SYSTEM_ZSTD_INCLUDE_DIR)" "${ZXDEC_SYSTEM_ZSTD_INCLUDE_DIR}")
     set(ZXDEC_ZSTD_INC_ACTIVE "${ZXDEC_SYSTEM_ZSTD_INCLUDE_DIR}")
     list(APPEND _zxdec_system_names zstd)
     list(APPEND _zxdec_pc_requires_private "libzstd")
@@ -68,6 +113,7 @@ endif()
 
 if(ZXDEC_USE_SYSTEM_LZ4)
     find_path(ZXDEC_SYSTEM_LZ4_INCLUDE_DIR lz4.h REQUIRED)
+    _zxdec_reject_vendored_path("lz4.h (ZXDEC_SYSTEM_LZ4_INCLUDE_DIR)" "${ZXDEC_SYSTEM_LZ4_INCLUDE_DIR}")
     set(ZXDEC_LZ4_INC_ACTIVE "${ZXDEC_SYSTEM_LZ4_INCLUDE_DIR}")
     list(APPEND _zxdec_system_names lz4)
     list(APPEND _zxdec_pc_requires_private "liblz4")
@@ -79,6 +125,7 @@ endif()
 foreach(_name IN LISTS _zxdec_system_names)
     string(TOUPPER "${_name}" _upper)
     find_library(ZXDEC_SYSTEM_${_upper}_LIBRARY NAMES ${_name} ${_name}_static lib${_name} REQUIRED)
+    _zxdec_reject_vendored_path("system ${_name} library (ZXDEC_SYSTEM_${_upper}_LIBRARY)" "${ZXDEC_SYSTEM_${_upper}_LIBRARY}")
     add_library(libzxdec::system_${_name} UNKNOWN IMPORTED)
     set_target_properties(libzxdec::system_${_name} PROPERTIES
         IMPORTED_LOCATION "${ZXDEC_SYSTEM_${_upper}_LIBRARY}")
@@ -624,6 +671,7 @@ if(ZXDEC_BUILD_TESTS)
     target_compile_features(test_hdr_batch PRIVATE cxx_std_20)
     target_link_libraries(test_hdr_batch PRIVATE ${_zxdec_link_target} Threads::Threads)
     add_test(NAME libzxdec_hdr_batch COMMAND test_hdr_batch)
+    add_test(NAME libzxdec_hdr_pool_threads COMMAND test_hdr_batch --pool-threads)
 
     add_executable(test_oiio_contract
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/oiio_contract_adapter.cpp"
@@ -717,7 +765,7 @@ if(ZXDEC_BUILD_TESTS)
     add_test(NAME libzxdec_oiio_contract COMMAND test_oiio_contract "${_fixture_dir}")
     add_test(NAME libzxdec_ffmpeg_contract COMMAND test_ffmpeg_contract "${_fixture_dir}")
     set(_zxdec_std_tests libzxdec_capi libzxdec_all6 libzxdec_all6_scalar libzxdec_oiio_contract libzxdec_ffmpeg_contract)
-    list(APPEND _zxdec_std_tests libzxdec_streaming libzxdec_hdr_batch libzxdec_raw_roi
+    list(APPEND _zxdec_std_tests libzxdec_streaming libzxdec_hdr_batch libzxdec_hdr_pool_threads libzxdec_raw_roi
         libzxdec_dedup libzxdec_read_workload libzxdec_volume_types libzxdec_volume_types_scalar
         libzxdec_raw_callback_io libzxdec_tile_callback_io libzxdec_volume_staging)
     if(NOT ZXDEC_USE_SYSTEM_ZSTD)

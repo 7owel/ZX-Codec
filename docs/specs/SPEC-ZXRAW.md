@@ -3,6 +3,7 @@
 English normative text · Apache-2.0
 
 This product includes DNG technology under license by Adobe.
+Adobe’s public DNG Specification Patent License requires this attribution. It implies no Adobe endorsement, certification or partnership.
 For the scope of optional DNG companion interoperability and the exclusion of other file formats, see [NOTICE](../../NOTICE).
 
 This document specifies the public `ZXRW` (v1, v2, and v3) lossless camera sensor RAW format decoded by the Apache-2.0 standalone library `libzxdec`, including container framing, ADC code maps, whitelisted strip decoding modes, optional DNG companion metadata, linearization, black/white normalization, and RGB8 preview rendering. File extensions are advisory, and compliant readers identify the format by header signature.

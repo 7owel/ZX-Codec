@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -15,6 +16,8 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -305,10 +308,278 @@ bool decode_all(zxdec_reader* r, uint32_t threads, std::vector<uint8_t>& out, st
     }
 }
 
-bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t iters, bool verify_hash,
-               bool json_mode, const std::string& cpu_brand, const std::string& git_sha) {
+struct ExpectedDigest {
+    std::string sha256;
+    std::optional<uint64_t> raw_bytes;
+    std::string source;
+};
+
+bool is_hex64(const std::string& s) {
+    if (s.size() != 64u) return false;
+    for (unsigned char c : s) {
+        if (!std::isxdigit(c)) return false;
+    }
+    return true;
+}
+
+std::string lower_ascii(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+class MiniJsonParser {
+    const std::string& src_;
+    size_t pos_ = 0;
+
+    void skip_ws() {
+        while (pos_ < src_.size() && std::isspace(static_cast<unsigned char>(src_[pos_]))) ++pos_;
+    }
+
+public:
+    explicit MiniJsonParser(const std::string& s) : src_(s) {
+        if (src_.size() >= 3 &&
+            static_cast<unsigned char>(src_[0]) == 0xEF &&
+            static_cast<unsigned char>(src_[1]) == 0xBB &&
+            static_cast<unsigned char>(src_[2]) == 0xBF) {
+            pos_ = 3;
+        }
+    }
+
+    char peek() {
+        skip_ws();
+        return pos_ < src_.size() ? src_[pos_] : '\0';
+    }
+
+    bool consume(char ch) {
+        skip_ws();
+        if (pos_ < src_.size() && src_[pos_] == ch) {
+            ++pos_;
+            return true;
+        }
+        return false;
+    }
+
+    void expect(char ch) {
+        if (!consume(ch)) throw std::runtime_error(std::string("JSON manifest syntax error: expected '") + ch + "'");
+    }
+
+    std::string parse_string() {
+        expect('"');
+        std::string out;
+        while (pos_ < src_.size()) {
+            char c = src_[pos_++];
+            if (c == '"') return out;
+            if (c == '\\') {
+                if (pos_ >= src_.size()) throw std::runtime_error("JSON manifest truncated escape");
+                char e = src_[pos_++];
+                switch (e) {
+                case '"': out.push_back('"'); break;
+                case '\\': out.push_back('\\'); break;
+                case '/': out.push_back('/'); break;
+                case 'b': out.push_back('\b'); break;
+                case 'f': out.push_back('\f'); break;
+                case 'n': out.push_back('\n'); break;
+                case 'r': out.push_back('\r'); break;
+                case 't': out.push_back('\t'); break;
+                case 'u': {
+                    if (pos_ + 4 > src_.size()) throw std::runtime_error("JSON manifest truncated \\u escape");
+                    unsigned code = std::stoul(src_.substr(pos_, 4), nullptr, 16);
+                    pos_ += 4;
+                    if (code < 0x80) out.push_back(static_cast<char>(code));
+                    else out.push_back('?');
+                    break;
+                }
+                default: out.push_back(e); break;
+                }
+            } else {
+                out.push_back(c);
+            }
+        }
+        throw std::runtime_error("JSON manifest unterminated string");
+    }
+
+    uint64_t parse_u64() {
+        skip_ws();
+        const size_t start = pos_;
+        while (pos_ < src_.size() && std::isdigit(static_cast<unsigned char>(src_[pos_]))) ++pos_;
+        if (pos_ == start) throw std::runtime_error("JSON manifest expected unsigned integer");
+        return std::stoull(src_.substr(start, pos_ - start));
+    }
+
+    void skip_value() {
+        const char c = peek();
+        if (c == '"') {
+            (void)parse_string();
+        } else if (c == '{') {
+            expect('{');
+            if (!consume('}')) {
+                for (;;) {
+                    (void)parse_string();
+                    expect(':');
+                    skip_value();
+                    if (consume('}')) break;
+                    expect(',');
+                }
+            }
+        } else if (c == '[') {
+            expect('[');
+            if (!consume(']')) {
+                for (;;) {
+                    skip_value();
+                    if (consume(']')) break;
+                    expect(',');
+                }
+            }
+        } else if (c == '-' || std::isdigit(static_cast<unsigned char>(c))) {
+            while (pos_ < src_.size() &&
+                   (std::isalnum(static_cast<unsigned char>(src_[pos_])) ||
+                    src_[pos_] == '+' || src_[pos_] == '-' || src_[pos_] == '.')) {
+                ++pos_;
+            }
+        } else if (src_.compare(pos_, 4, "true") == 0) {
+            pos_ += 4;
+        } else if (src_.compare(pos_, 5, "false") == 0) {
+            pos_ += 5;
+        } else if (src_.compare(pos_, 4, "null") == 0) {
+            pos_ += 4;
+        } else {
+            throw std::runtime_error("JSON manifest unexpected token");
+        }
+    }
+
+    ExpectedDigest parse_entry_object(const std::string& source_label, std::string* file_out = nullptr) {
+        ExpectedDigest e;
+        e.source = source_label;
+        expect('{');
+        if (!consume('}')) {
+            for (;;) {
+                const std::string k = parse_string();
+                expect(':');
+                if ((k == "sha256" || k == "expected_sha256" || k == "decoded_sha256") && peek() == '"') {
+                    e.sha256 = lower_ascii(parse_string());
+                } else if ((k == "raw_bytes" || k == "decoded_bytes" || k == "bytes") &&
+                           std::isdigit(static_cast<unsigned char>(peek()))) {
+                    e.raw_bytes = parse_u64();
+                } else if ((k == "file" || k == "name" || k == "filename") && peek() == '"') {
+                    const std::string fn = parse_string();
+                    if (file_out) *file_out = fn;
+                } else {
+                    skip_value();
+                }
+                if (consume('}')) break;
+                expect(',');
+            }
+        }
+        return e;
+    }
+
+    void parse_map_object(std::map<std::string, ExpectedDigest>& out, const std::string& source_label) {
+        expect('{');
+        if (consume('}')) return;
+        for (;;) {
+            const std::string key = parse_string();
+            expect(':');
+            const char vch = peek();
+            if ((key == "fixtures" || key == "files" || key == "entries") && vch == '{') {
+                parse_map_object(out, source_label);
+            } else if ((key == "fixtures" || key == "files" || key == "entries") && vch == '[') {
+                parse_array(out, source_label);
+            } else if (vch == '"') {
+                const std::string val = lower_ascii(parse_string());
+                if (is_hex64(val)) {
+                    out[key] = ExpectedDigest{val, std::nullopt, source_label};
+                }
+            } else if (vch == '{') {
+                ExpectedDigest e = parse_entry_object(source_label);
+                if (!is_hex64(e.sha256)) {
+                    throw std::runtime_error("JSON manifest entry for '" + key + "' missing valid 64-hex sha256");
+                }
+                out[key] = std::move(e);
+            } else {
+                skip_value();
+            }
+            if (consume('}')) break;
+            expect(',');
+        }
+    }
+
+    void parse_array(std::map<std::string, ExpectedDigest>& out, const std::string& source_label) {
+        expect('[');
+        if (consume(']')) return;
+        for (;;) {
+            std::string fname;
+            ExpectedDigest e = parse_entry_object(source_label, &fname);
+            if (fname.empty() || !is_hex64(e.sha256)) {
+                throw std::runtime_error("JSON manifest array item missing valid file or 64-hex sha256");
+            }
+            out[fname] = std::move(e);
+            if (consume(']')) break;
+            expect(',');
+        }
+    }
+};
+
+std::map<std::string, ExpectedDigest> load_manifest_file(const std::filesystem::path& mpath) {
+    std::ifstream ifs(mpath, std::ios::binary);
+    if (!ifs) throw std::runtime_error("Cannot open manifest file: " + mpath.string());
+    std::ostringstream ss;
+    ss << ifs.rdbuf();
+    const std::string content = ss.str();
+    const auto u8 = mpath.u8string();
+    const std::string source_label(reinterpret_cast<const char*>(u8.data()), u8.size());
+
+    std::map<std::string, ExpectedDigest> out;
+    size_t i = 0;
+    if (content.size() >= 3 &&
+        static_cast<unsigned char>(content[0]) == 0xEF &&
+        static_cast<unsigned char>(content[1]) == 0xBB &&
+        static_cast<unsigned char>(content[2]) == 0xBF) {
+        i = 3;
+    }
+    while (i < content.size() && std::isspace(static_cast<unsigned char>(content[i]))) ++i;
+    if (i < content.size() && (content[i] == '{' || content[i] == '[')) {
+        MiniJsonParser parser(content);
+        if (content[i] == '{') parser.parse_map_object(out, source_label);
+        else parser.parse_array(out, source_label);
+        if (out.empty()) throw std::runtime_error("JSON manifest contains no valid entries: " + source_label);
+        return out;
+    }
+
+    std::istringstream lines(content);
+    std::string line;
+    while (std::getline(lines, line)) {
+        const std::string t = trim_spaces(line);
+        if (t.empty() || t[0] == '#') continue;
+        std::istringstream ls(t);
+        std::string name, hex;
+        if (!(ls >> name >> hex)) {
+            throw std::runtime_error("Invalid text manifest line in " + source_label + ": " + t);
+        }
+        hex = lower_ascii(hex);
+        if (!is_hex64(hex)) {
+            throw std::runtime_error("Invalid SHA-256 in manifest " + source_label + " for " + name);
+        }
+        ExpectedDigest e{hex, std::nullopt, source_label};
+        uint64_t rb = 0;
+        if (ls >> rb) e.raw_bytes = rb;
+        out[name] = std::move(e);
+    }
+    if (out.empty()) throw std::runtime_error("Text manifest contains no valid entries: " + source_label);
+    return out;
+}
+
+bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t iters,
+               bool verify_hash, bool require_authoritative, bool self_check_only,
+               const ExpectedDigest* expected, bool json_mode,
+               const std::string& cpu_brand, const std::string& git_sha) {
     const auto u8 = path.u8string();
     const std::string utf8(reinterpret_cast<const char*>(u8.data()), u8.size());
+    if (verify_hash && require_authoritative && !expected && !self_check_only) {
+        std::cerr << "FAIL verify-sha256 " << utf8
+                  << ": no authoritative expected SHA-256 found (supply --manifest, --expected-sha256, "
+                     "place manifest.json/expected_manifest.txt alongside fixtures, or pass --self-check-only)\n";
+        return false;
+    }
     zxdec_reader* r = nullptr;
     if (zxdec_open_file(utf8.c_str(), &r) != ZXDEC_OK) {
         std::cerr << "FAIL open " << utf8 << ": " << zxdec_last_error() << "\n";
@@ -334,6 +605,20 @@ bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t ite
         return false;
     }
     const std::string digest = zxdec_sha256::hex_digest(buf.data(), buf.size());
+    if (verify_hash && expected) {
+        if (expected->raw_bytes.has_value() && buf.size() != *expected->raw_bytes) {
+            std::cerr << "FAIL raw_bytes mismatch on " << utf8 << " (warmup): got " << buf.size()
+                      << " B, expected " << *expected->raw_bytes << " B (from " << expected->source << ")\n";
+            zxdec_close(r);
+            return false;
+        }
+        if (digest != expected->sha256) {
+            std::cerr << "FAIL expected sha256 mismatch on " << utf8 << " (warmup): got " << digest
+                      << ", expected " << expected->sha256 << " (from " << expected->source << ")\n";
+            zxdec_close(r);
+            return false;
+        }
+    }
 
     std::vector<double> times_ms;
     times_ms.reserve(size_t(iters));
@@ -348,8 +633,16 @@ bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t ite
         times_ms.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
         if (verify_hash) {
             const std::string iter_digest = zxdec_sha256::hex_digest(buf.data(), buf.size());
-            if (iter_digest != digest) {
-                std::cerr << "FAIL sha256 drift on " << utf8 << " iter " << it << "\n";
+            const std::string& target = expected ? expected->sha256 : digest;
+            if (iter_digest != target) {
+                std::cerr << "FAIL sha256 mismatch on " << utf8 << " iter " << it
+                          << ": got " << iter_digest << ", expected " << target << "\n";
+                zxdec_close(r);
+                return false;
+            }
+            if (expected && expected->raw_bytes.has_value() && buf.size() != *expected->raw_bytes) {
+                std::cerr << "FAIL raw_bytes mismatch on " << utf8 << " iter " << it
+                          << ": got " << buf.size() << " B, expected " << *expected->raw_bytes << " B\n";
                 zxdec_close(r);
                 return false;
             }
@@ -359,6 +652,7 @@ bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t ite
     const double p95_ms = compute_percentile(times_ms, 0.95);
     const double min_ms = compute_percentile(times_ms, 0.0);
     const double mib_s = p50_ms > 0.0 ? (double(buf.size()) / (1024.0 * 1024.0)) / (p50_ms / 1000.0) : 0.0;
+    const char* verify_mode = !verify_hash ? "none" : (expected ? "authoritative" : "self_repeatability");
 
     if (json_mode) {
         const auto fn_u8 = path.filename().u8string();
@@ -386,6 +680,7 @@ bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t ite
            << ",\"p95_ms\":" << std::setprecision(3) << p95_ms
            << ",\"mib_s\":" << std::setprecision(1) << mib_s
            << ",\"sha256\":\"" << digest << "\""
+           << ",\"verify_mode\":\"" << verify_mode << "\""
            << ",\"git_sha\":\"" << json_escape(git_sha) << "\""
            << "}\n";
         std::cout << js.str();
@@ -396,7 +691,8 @@ bool bench_one(const std::filesystem::path& path, uint32_t threads, uint32_t ite
                   << " | threads=" << effective_threads
                   << " | median=" << std::fixed << std::setprecision(3) << p50_ms << "ms"
                   << " | " << std::setprecision(1) << mib_s << "MiB/s"
-                  << " | sha256=" << digest.substr(0, 16);
+                  << " | sha256=" << digest.substr(0, 16)
+                  << " | verify=" << verify_mode;
         if (effective_threads != threads) {
             std::cout << " | requested_threads=" << threads;
         }
@@ -414,7 +710,12 @@ int main(int argc, char** argv) {
         uint32_t threads = zxdec_default_threads();
         uint32_t iters = 3u;
         bool verify_hash = true;
+        bool explicit_verify = false;
+        bool self_check_only = false;
         bool json_mode = false;
+        std::optional<std::filesystem::path> explicit_manifest;
+        std::optional<std::string> explicit_expected_sha;
+        std::vector<std::filesystem::path> dirs;
         std::vector<std::filesystem::path> files;
 
         for (int i = 1; i < argc; ++i) {
@@ -449,8 +750,33 @@ int main(int argc, char** argv) {
                 iters = parsed;
             } else if (arg == "--verify-sha256") {
                 verify_hash = true;
+                explicit_verify = true;
             } else if (arg == "--no-sha256") {
                 verify_hash = false;
+                explicit_verify = false;
+            } else if (arg == "--self-check-only") {
+                self_check_only = true;
+            } else if (arg == "--manifest") {
+                if (i + 1 >= argc) {
+                    std::cerr << "ERROR: --manifest requires a file path\n";
+                    return 2;
+                }
+                explicit_manifest = std::filesystem::path(argv[++i]);
+                verify_hash = true;
+                explicit_verify = true;
+            } else if (arg == "--expected-sha256") {
+                if (i + 1 >= argc) {
+                    std::cerr << "ERROR: --expected-sha256 requires a 64-character hex SHA-256\n";
+                    return 2;
+                }
+                const std::string hex = lower_ascii(argv[++i]);
+                if (!is_hex64(hex)) {
+                    std::cerr << "ERROR: invalid --expected-sha256 value (expected 64 hex chars)\n";
+                    return 2;
+                }
+                explicit_expected_sha = hex;
+                verify_hash = true;
+                explicit_verify = true;
             } else if (arg == "--json") {
                 json_mode = true;
             } else if (arg == "--dir") {
@@ -464,6 +790,7 @@ int main(int argc, char** argv) {
                     std::cerr << "ERROR: --dir path is not an accessible directory: " << dir.string() << "\n";
                     return 1;
                 }
+                dirs.push_back(dir);
                 for (const auto& e : std::filesystem::directory_iterator(dir)) {
                     if (!e.is_regular_file(ec) || ec) continue;
                     const auto ext = e.path().extension().string();
@@ -473,7 +800,9 @@ int main(int argc, char** argv) {
                     }
                 }
             } else if (arg == "--help" || arg == "-h") {
-                std::cout << "Usage: zxdec-bench [--threads auto|1..64] [--iters N] [--verify-sha256|--no-sha256] [--json] [--dir DIR] [files...]\n";
+                std::cout << "Usage: zxdec-bench [--threads auto|1..64] [--iters N] "
+                             "[--verify-sha256|--no-sha256] [--manifest FILE] [--expected-sha256 HEX] "
+                             "[--self-check-only] [--json] [--dir DIR] [files...]\n";
                 return 0;
             } else if (!arg.empty() && arg[0] == '-') {
                 std::cerr << "ERROR: unknown option '" << arg << "'\n";
@@ -489,7 +818,39 @@ int main(int argc, char** argv) {
             std::cerr << "No input files specified. Pass --dir <dir> or file paths.\n";
             return 2;
         }
+        if (explicit_expected_sha.has_value() && files.size() != 1u) {
+            std::cerr << "ERROR: --expected-sha256 can only be used with a single input file\n";
+            return 2;
+        }
         std::sort(files.begin(), files.end());
+
+        std::map<std::string, ExpectedDigest> explicit_map;
+        if (explicit_manifest.has_value()) {
+            explicit_map = load_manifest_file(*explicit_manifest);
+        }
+        std::map<std::string, std::map<std::string, ExpectedDigest>> dir_manifest_cache;
+        auto lookup_dir_manifest = [&](const std::filesystem::path& dir) -> const std::map<std::string, ExpectedDigest>* {
+            const auto key_u8 = dir.u8string();
+            const std::string key(reinterpret_cast<const char*>(key_u8.data()), key_u8.size());
+            auto it = dir_manifest_cache.find(key);
+            if (it != dir_manifest_cache.end()) return it->second.empty() ? nullptr : &it->second;
+            std::error_code ec;
+            const auto jpath = dir / "manifest.json";
+            const auto tpath = dir / "expected_manifest.txt";
+            if (std::filesystem::is_regular_file(jpath, ec) && !ec) {
+                auto loaded = load_manifest_file(jpath);
+                auto [ins, _] = dir_manifest_cache.emplace(key, std::move(loaded));
+                return &ins->second;
+            }
+            if (std::filesystem::is_regular_file(tpath, ec) && !ec) {
+                auto loaded = load_manifest_file(tpath);
+                auto [ins, _] = dir_manifest_cache.emplace(key, std::move(loaded));
+                return &ins->second;
+            }
+            dir_manifest_cache.emplace(key, std::map<std::string, ExpectedDigest>{});
+            return nullptr;
+        };
+
         const std::string cpu_brand = json_mode ? detect_cpu_brand() : std::string();
         const std::string git_sha = json_mode ? detect_git_sha() : std::string();
         if (!json_mode) {
@@ -500,7 +861,27 @@ int main(int argc, char** argv) {
 
         bool ok = true;
         for (const auto& f : files) {
-            if (!bench_one(f, threads, iters, verify_hash, json_mode, cpu_brand, git_sha)) ok = false;
+            ExpectedDigest single_override;
+            const ExpectedDigest* expected = nullptr;
+            const auto fn_u8 = f.filename().u8string();
+            const std::string fname(reinterpret_cast<const char*>(fn_u8.data()), fn_u8.size());
+            if (explicit_expected_sha.has_value()) {
+                single_override = ExpectedDigest{*explicit_expected_sha, std::nullopt, "--expected-sha256"};
+                expected = &single_override;
+            } else if (explicit_manifest.has_value()) {
+                auto it = explicit_map.find(fname);
+                if (it != explicit_map.end()) expected = &it->second;
+            } else {
+                const auto parent = f.has_parent_path() ? f.parent_path() : std::filesystem::path(".");
+                if (const auto* dm = lookup_dir_manifest(parent)) {
+                    auto it = dm->find(fname);
+                    if (it != dm->end()) expected = &it->second;
+                }
+            }
+            if (!bench_one(f, threads, iters, verify_hash, explicit_verify, self_check_only,
+                           expected, json_mode, cpu_brand, git_sha)) {
+                ok = false;
+            }
         }
         return ok ? 0 : 1;
     } catch (const std::filesystem::filesystem_error& e) {

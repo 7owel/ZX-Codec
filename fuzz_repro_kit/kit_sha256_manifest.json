@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-27T11:20:06+08:00",
   "file_count": 905,
-  "total_bytes": 1132183,
+  "total_bytes": 1132802,
   "leak_scan_hits": [],
   "files": [
     {
@@ -16,8 +16,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 950,
-      "sha256": "277d0b779cca9bc5090a050080d89229ce35566228384f0834d1754f64ba57df"
+      "bytes": 1301,
+      "sha256": "bb9792f23323dff2add4091344acdb86b59a8e311f4786c79bcd1a86c9f9b464"
     },
     {
       "path": "corpus/fuzz_decode_full/00d2f2354696af8b22660d08f42a327b8f8d7d9d",
@@ -4511,8 +4511,8 @@
     },
     {
       "path": "libzxdec/README.md",
-      "bytes": 1482,
-      "sha256": "83b8ee8f13b75a6218e4bc6215823c8b39f855bbab37dd76a3301f5fe95b0453"
+      "bytes": 1750,
+      "sha256": "590b05e0d10d7229c1e6c89bb5dfbd22df0eb57a9d5d02985b83cb1060d7b08e"
     },
     {
       "path": "libzxdec/fuzz_libzxdec_all6.cpp",

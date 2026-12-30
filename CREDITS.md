@@ -2,7 +2,7 @@
 
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.** (`帧象（无锡）科技有限公司`)
 
-All 7 bundled samples shipped inside `ZX-Codec-Setup-2.2.0-win-x64.exe` are either original works by ZhenXiang (Wuxi) Technology Co., Ltd. or derived from open-licensed public works listed below.
+For the v2.2.0 installer, the seven samples shipped inside `ZX-Codec-Setup-2.2.0-win-x64.exe` are either original works by ZhenXiang (Wuxi) Technology Co., Ltd. or derived from open-licensed public works listed below.
 
 ## Bundled Samples
 
@@ -22,6 +22,7 @@ All 7 bundled samples shipped inside `ZX-Codec-Setup-2.2.0-win-x64.exe` are eith
    - Source: Leica SL2 47 MP (`8424 × 5632`, 14-bit), **[raw.pixls.us](https://raw.pixls.us/) #7872**, dedicated under **CC0 1.0**.
    - Sanitized copy with GPS, serial numbers, MakerNote, XMP, artist, and owner tags stripped. Byte-exact DNG recovery preserves camera model, lens profile, exposure parameters, and recorded timestamp (`ISO 100`, `75 mm`, `f/2.8`, `1/200 s`).
    - **Adobe DNG Notice:** This product includes DNG technology under license by Adobe. (`本产品经 Adobe 许可使用 DNG 技术。`)
+   - Adobe’s public DNG Specification Patent License requires this attribution. It implies no Adobe endorsement, certification or partnership. 该署名是 Adobe 公开 DNG 规范专利许可要求的合规标注，不代表 Adobe 官方背书、认证或合作。
 
 5. **`05_Cave_Lion_1080p.zxv1` (`05_洞狮电影短片_1080p.zxv1`)**
    - Source: *Cave Lion*, **Blender Open Movies / Splash** ([blender.org/download/demo-files](https://www.blender.org/download/demo-files/)), licensed under **CC BY 4.0**.

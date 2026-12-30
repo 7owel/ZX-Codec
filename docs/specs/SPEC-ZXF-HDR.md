@@ -29,10 +29,10 @@ Every offset, count, extent, and allocation product MUST be range-checked before
 
 `libzxdec` implements the public `ZXF2` decoding profile and MUST reject the following non-public or legacy constructs with `ZXDEC_ERR_UNSUPPORTED`:
 
-- **Legacy `ZXF1` container signature** (`5a 58 46 31` at offset 0). Historical `ZXF1` archives remain readable via the free offline `ZX-Codec-Exporter`.
-- **Channel type `3`** (non-public 16-bit low-precision float channel type) and **channel packet `kind = 6`**.
-- **Legacy `v2.0.x` per-plane isolated coding**: `kind = 1` and anchored `kind = 3` with `submode` in `1..4`. Historical `v2.0.x` `.zxf` archives encoded with isolated per-plane blocks remain readable via the free offline `ZX-Codec-Exporter`.
-- **Zero-order floating-point prediction**: any floating-point channel (`HALF` or `FLOAT`) coded with `predictor = 0` under `kind = 4`, `kind = 7` (`layout = 0` or `1`), or anchored `kind = 3` (`submode = 5`).
+- **Legacy `ZXF1` container signature** (`5a 58 46 31` at offset 0, rejected at `open()`). Historical `ZXF1` archives remain recoverable offline via `ZX-Codec-Exporter` to OpenEXR (`--hdr-format exr`).
+- **Channel type `3`** (non-public 16-bit low-precision float channel type, rejected at `open()`) and **channel packet `kind = 6`** (rejected at `read()`).
+- **Legacy `v2.0.x` per-plane isolated coding**: `kind = 1` and anchored `kind = 3` with `submode` in `1..4`. Because `ZXF2` headers do not pre-declare per-stripe packet kinds and `zxdec_open_callbacks()` avoids pre-scanning stripes (preserving zero-preread streaming), these excluded packets are rejected with `ZXDEC_ERR_UNSUPPORTED` at `read()` time. C11 ABI 1 binary compatibility covers `libzxdec` library symbols and struct layouts across `2.x`, separately from this `v2.1.0+` unified single-stream wire whitelist. Historical `v2.0.x` `.zxf` archives remain recoverable offline via `ZX-Codec-Exporter`: use **OpenEXR** (`--hdr-format exr`) for complete multi-channel recovery (RGBZ, UINT, and AOVs), while 32-bit float TIFF (`--hdr-format tiff32f`) applies to primary Gray/RGB/RGBA channels only.
+- **Zero-order floating-point prediction**: any floating-point channel (`HALF` or `FLOAT`) coded with `predictor = 0` under `kind = 4`, `kind = 7` (`layout = 0` or `1`), or anchored `kind = 3` (`submode = 5`), rejected at `read()`.
 
 ### 1.2 Container Integrity
 

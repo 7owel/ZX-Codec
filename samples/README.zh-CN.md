@@ -7,9 +7,9 @@
 
 不依赖任何第三方包的独立位级一致性测试向量，每次提交均由 GitHub Actions 使用 Python 3.14 标准库自动校验像素、透明隐藏色、图层目录与时间戳。
 
-### 10 秒本机同口径实测脚本（`benchmark_quick.py`）
+### 本机往返测试（`benchmark_quick.py`）
 
-安装 `pip install zx-codec numpy` 后，无需下载任何大体积样片，10 秒内即可在本机独立复跑对比与逐位无损核验：
+本例使用专有读写包 `zx-codec`，适用 [EULA v7](../docs/licenses/LICENSE-FREEWARE-EULA.zh-CN.txt)。只读包 `pyzxdec` 无法编码。运行 `python -m pip install zx-codec==2.2.2 numpy` 后，在仓库根目录执行下列命令。
 
 ```sh
 python -B samples/benchmark_quick.py

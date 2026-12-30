@@ -6,27 +6,21 @@
 
 ## English Notice
 
-Starting with `v2.1.0`, the public ZX-Codec installer and release packages no longer include native plug-ins for **Adobe Premiere Pro, After Effects, or Media Encoder** (formerly `ZXMediaCore.prm`, `ZXMediaCoreExport.prm`, and `ZX_AEIO.aex`).
+Since `v2.1.0`, public installers and release packages no longer include the Premiere Pro, After Effects and Media Encoder plug-ins (formerly `ZXMediaCore.prm`, `ZXMediaCoreExport.prm` and `ZX_AEIO.aex`). ZhenXiang (Wuxi) Technology Co., Ltd., a mainland China developer, chose to stop distributing them. Adobe did not request their removal.
 
-This change reflects strict adherence to third-party SDK licensing boundaries and prudent stewardship of our independent intellectual property. Those video SDKs are governed by the **Adobe Developer Terms of Use (last updated June 18, 2024)**. Under Section 6.17 (*Regional Service Limitations*), unless specifically authorized by Adobe, developers are not permitted to use the Developer Tools in a Restricted Country—expressly defined to include mainland China—or to enable users in a Restricted Country to use the Developer Software. In addition, Section 6.12 (*Non-Blocking of Adobe Development*) imposes a broad intellectual-property non-assertion covenant covering the Developer Software as a whole, which survives termination under Section 14.4. To respect those contractual territorial restrictions and safeguard ZhenXiang's independent core codec intellectual property, we have elected to discontinue distribution of those three Adobe video plug-ins starting in `v2.1.0`.
+Under [Adobe Developer Terms of Use, June 18, 2024, §6.17](https://wwwimages2.adobe.com/content/dam/cc/en/legal/servicetou/Developer-Terms-en_US-20240618.pdf#page=6), mainland China is a restricted country. Without specific Adobe authorization, developers may neither use the covered Developer Tools there nor enable users there to use the Developer Software. We chose to discontinue these releases in the absence of specific written authorization. Eligible developers may distribute compiled plug-ins outside Adobe marketplaces where their terms permit, without redistributing SDK headers or source. The separate [China RSL 2024v1](https://www.adobe.com/legal/terms/enterprise-licensing/rsl-ww.html), effective May 15, 2024, concerns a limited set of enterprise on-demand services. It provides regional context and imposes no removal order on ZX-Codec.
 
-### Unchanged Native Host Support & Recommended Workflows
-
-- **Adobe Photoshop (`ZXI.8bi`) remains fully supported**: The Adobe Photoshop SDK is distributed under its own separate *Adobe Photoshop SDK License Agreement*, which contains no mainland China territorial restriction and scopes its patent non-assertion clause specifically to patents arising out of or in connection with that SDK or modifications made thereto.
-- **All other native hosts and tools remain intact**: Native plug-ins for **DaVinci Resolve** (`ZXV1.dvcp`), **Blender**, and **Cinema 4D**, Windows Shell/QuickLook integration, the standalone **ZX-Codec Player** and **Viewer**, the Apache-2.0 open-source decoder library **`libzxdec`**, and the free standalone **ZX-Codec Exporter** (providing lossless export and `.mov`, PNG/TIFF sequence, and OpenEXR interchange with any post-production suite) remain fully included.
+Photoshop’s `ZXI.8bi` remains included under the separate Adobe Photoshop SDK License Agreement. For interchange, use the standalone `ZX-Codec-Exporter` within its license and [format matrix](SUPPORTED-FORMATS.md). Use OpenEXR for supported multichannel images or PNG/TIFF sequences where supported. For 16-bit straight alpha, keep the PNG sequence and timing manifest together. Rewrapping ZXV1 in `.mov` still requires a compatible decoder.
 
 ---
 
 ## 简体中文说明
 
-自 `v2.1.0` 版本起，ZX-Codec 公开安装包与发行包不再包含面向 **Adobe Premiere Pro、After Effects 及 Media Encoder** 的原生插件（原 `ZXMediaCore.prm`、`ZXMediaCoreExport.prm` 与 `ZX_AEIO.aex`）。
+从 `v2.1.0` 起，公开安装包和发行包停止分发 Premiere Pro、After Effects 和 Media Encoder 插件（原 `ZXMediaCore.prm`、`ZXMediaCoreExport.prm` 和 `ZX_AEIO.aex`）。这是位于中国大陆的帧象（无锡）科技有限公司主动决定的，Adobe 没有要求下架。
 
-作出这一调整完全出于对第三方 SDK 许可协议边界的严格尊重与公司自身知识产权合规管理。上述视频宿主开发工具包适用 **Adobe Developer Terms of Use（2024 年 6 月 18 日更新版）**，该条款第 6.17 条（Regional Service Limitations）规定，未经 Adobe 特别授权，不得在包括中国大陆在内的受限地区使用相关开发工具，亦不得向受限地区用户提供对应开发者软件。同时，该条款第 6.12 条（Non-Blocking of Adobe Development）包含覆盖整个开发者软件的宽泛知识产权不主张约定，且该约定在协议终止后仍持续有效。为避免触碰第三方区域许可限制并审慎保护帧象自主核心编解码知识产权，我们决定自 `v2.1.0` 起停止分发上述 3 款 Adobe 视频插件。
+[Adobe 开发者使用条款 2024 年 6 月 18 日版第 6.17 条](https://wwwimages2.adobe.com/content/dam/cc/en/legal/servicetou/Developer-Terms-en_US-20240618.pdf#page=6)将中国大陆列入受限地区。未经 Adobe 特别授权，开发者不能在当地使用条款涵盖的开发工具，也不能让当地用户使用相应的开发者软件。在没有专项书面授权的情况下，我们主动停发了这三款插件。符合条件的开发者仍可在适用条款允许时通过 Adobe 市场以外的渠道分发编译好的插件，不随包分发 SDK 头文件或源代码。另行适用的[中国大陆 RSL 2024v1](https://www.adobe.com/legal/terms/enterprise-licensing/rsl-ww.html)自 2024 年 5 月 15 日生效，只涉及部分企业按需服务。它提供地域许可背景，没有要求 ZX-Codec 下架插件。
 
-### 完整保留的原生宿主与替代工作流
-
-- **Adobe Photoshop 原生插件（`ZXI.8bi`）完整保留**：Adobe Photoshop SDK 适用其独立的《Adobe Photoshop SDK License Agreement》，不含上述中国大陆地域限制条款，且其专利不主张范围仅限于该 SDK 本身及其修改。
-- **其余原生创作宿主与工具链完整保留**：**DaVinci Resolve** 原生视频读写插件（`ZXV1.dvcp`）、**Blender** 插件、**Cinema 4D** 插件、Windows 系统外壳与 QuickLook 集成、独立 **ZX-Codec 播放器与看图器**、开源纯解码库 **`libzxdec`**（Apache-2.0）以及免费独立离线导出工具 **ZX-Codec Exporter**（支持一键无损导出或重封装标准 `.mov`、PNG / TIFF 序列与 OpenEXR，无缝衔接各类后期软件）均保持完整支持。
+Photoshop 插件 `ZXI.8bi` 依单独的 Photoshop SDK 许可协议继续随包提供。使用独立的 `ZX-Codec-Exporter` 交换文件时，请遵守许可和[格式支持表](SUPPORTED-FORMATS.md)。受支持的多通道图像可导出 OpenEXR，适用时也可用 PNG 或 TIFF 序列。16 位直通透明视频请把 PNG 序列和时序清单放在一起。将 ZXV1 重封装进 `.mov` 后仍需兼容解码器。
 
 ---
 

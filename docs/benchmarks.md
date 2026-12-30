@@ -1,25 +1,33 @@
 # ZX-Codec Benchmarks and Methodology · `v2.2.0` (`Zstd 1.6.0`) Exclusive Baseline
 
 Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.**  
-Release baseline: **`v2.2.0`** (`libzxdec 2.2.0`, `C11 ABI 1`, `simd_caps=0x3f`, vendored **Zstd `1.6.0`** + **LZ4 `1.12.0`**). Section 1 leads with the **same-process symmetric pure C++20 head-to-head suite** ([`repro_fair_cpp/`](../repro_fair_cpp/README.md)) comparing `libzxdec 2.2.0` against native C++ `OpenEXR 3.1.5` and native C `FFmpeg libavcodec 60.31.102` under identical memory boundaries, thread budgets, and per-round FIPS 180-4 SHA-256 verification on every tight-output path (with a separate zero-copy raw `AVFrame` FFmpeg lower-bound control). Section 2 reports the `3.005 GB` industrial 3D CT evaluation (`.z3` vs `Zarr 3.4.2` `Blosc1`, including an optimized synchronous 16-worker Zarr 3 pipeline and overlapping ROI deduplication, plus signed `int16 0x101` 16T brick-pool scaling). Section 3 documents the full 6-format Windows 11 cleanroom suite (explicitly labeling cross-tool boundaries and regional `.zxv1` encoder build profiles) and verifies `v2.2.0` streaming and anchor-reuse upgrades against post-`v2.1.1` main snapshot `c4bf3169`. Section 4 preserves historical `v2.0.0 / v2.0.1` extended workloads (four-tier physical cold-disk storage, cloud NVIDIA A100 PyTorch DataLoader, and 19-camera Bayer DNG suites) separately. Section 5 summarizes crash-safety fuzzing by target and high-load contention verification.
+Release baseline: **`v2.2.0`** (`libzxdec 2.2.0`, `C11 ABI 1`, `simd_caps=0x3f`, vendored **Zstd `1.6.0`** + **LZ4 `1.12.0`**). Section 1 leads with the **same-process symmetric pure C++20 head-to-head suite** ([`repro_fair_cpp/`](../repro_fair_cpp/README.md)) comparing `libzxdec 2.2.0` against native C++ `OpenEXR 3.1.5` and native C `FFmpeg libavcodec 60.31.102` under identical memory boundaries, thread budgets, and per-round standard SHA-256 verification on every tight-output path (with a separate zero-copy raw `AVFrame` FFmpeg lower-bound control). Section 2 reports the `3.005 GB` industrial 3D CT evaluation (`.z3` vs `Zarr 3.4.2` `Blosc1`, including an optimized synchronous 16-worker Zarr 3 pipeline and overlapping ROI deduplication, plus signed `int16 0x101` 16T brick-pool scaling). Section 3 documents the full 6-format Windows 11 cleanroom suite (explicitly labeling cross-tool boundaries and regional `.zxv1` encoder build profiles) and verifies `v2.2.0` streaming and anchor-reuse upgrades against post-`v2.1.1` main snapshot `c4bf3169`. Section 4 preserves historical `v2.0.0 / v2.0.1` extended workloads (cold reads on four drives, cloud NVIDIA A100 PyTorch DataLoader, and 19-camera Bayer DNG suites) separately. Section 5 summarizes crash-safety fuzzing by target and high-load contention verification.
 
-> **Version & Idle-Host Provenance (`v2.2.0` + `Zstd 1.6.0`):** Every measurement in Sections 1–3 was executed on an idle **AMD Ryzen 9 9950X3D** (`0.6%–5.2%` pre-run Windows CPU across all segments, `14.56–19.07 GiB` free RAM) running **`libzxdec 2.2.0`** (`C11 ABI 1`, `47` exported C functions, vendored `Zstd 1.6.0` verified at compile and runtime via `ZSTD_versionString() == "1.6.0"`). Every decoded output passed per-round FIPS 180-4 SHA-256 bit-exact parity outside the timed window.
+> **Version & Idle-Host Provenance (`v2.2.0` + `Zstd 1.6.0`):** Every measurement in Sections 1–3 was executed on an idle **AMD Ryzen 9 9950X3D** (`0.6%–5.2%` pre-run Windows CPU across all segments, `14.56–19.07 GiB` free RAM) running **`libzxdec 2.2.0`** (`C11 ABI 1`, `47` exported C functions, vendored `Zstd 1.6.0` verified at compile and runtime via `ZSTD_versionString() == "1.6.0"`). The tight-output comparisons use standard SHA-256 checks outside the timed window. The raw AVFrame control omits the planar copy and per-round hash.
 >
-> **Self-Contained Local Verification:** Build Apache-2.0 `libzxdec` from source via CMake and run `./build/zxdec-bench --threads 16 --iters 5 --verify-sha256 --dir libzxdec/tests/fixtures` (or benchmark the public `1.912 GB` `ZX-Codec-Battery-CT-Full.z3` sample directly via `./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 /path/to/ZX-Codec-Battery-CT-Full.z3`). For quick local Python round-trip checks without large downloads, install `pip install zx-codec numpy` and run [`python samples/benchmark_quick.py`](../samples/benchmark_quick.py). For the public C99 reference decoder fuzzing audit and reproduction commands, see [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
+> **Self-Contained Local Verification:** Build Apache-2.0 `libzxdec` from source via CMake and run `./build/zxdec-bench --threads 16 --iters 5 --verify-sha256 --dir libzxdec/tests/fixtures` (or benchmark the public `1.912 GB` `ZX-Codec-Battery-CT-Full.z3` sample directly via `./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 --expected-sha256 5429b807b0552468b58ef0fd41940f91872c9f571735bffaebf4ed68a45adfd7 /path/to/ZX-Codec-Battery-CT-Full.z3`, or pass `--self-check-only` for arbitrary user-supplied files without a manifest or expected decoded digest). For the optional proprietary Python round trip ([EULA v7](licenses/LICENSE-FREEWARE-EULA.en.txt)), install `python -m pip install zx-codec==2.2.2 numpy` and run [`python samples/benchmark_quick.py`](../samples/benchmark_quick.py). For the public C99 reference decoder fuzzing audit and reproduction commands, see [docs/c99-fuzz-summary.md](c99-fuzz-summary.md).
+
+**Reproducibility.** You can build the Apache-2.0 decoder from public source and compare decoded samples. The encoder is closed source. Test its output with an authorized build. Eligible users can run the standalone tools free of charge within the EULA limits. Commercial SDKs require a separate agreement. A round trip tests the files and builds used. It cannot verify the private encoder implementation. Results here are project measurements, including historical camera and GPU runs. They do not measure adoption or cross-application support.
 
 ---
 
 ## 1. Symmetric Pure C++20 Head-to-Head Verification (`repro_fair_cpp/`, Primary Table)
 
-To eliminate cross-language binding overhead, CLI process spawning, and demuxer timing differences, [`repro_fair_cpp/`](../repro_fair_cpp/README.md) benchmarks Apache-2.0 `libzxdec 2.2.0` inside the **same C++20 process** against native C++ **OpenEXR** (`Imf::InputFile` + `Imf::setGlobalThreadCount`) and native C **FFmpeg `libavcodec`** (preloaded in-memory `AVPacket`s, zero CLI spawn, zero demux overhead), with identical thread budgets, identical planar output layouts, and per-round FIPS 180-4 SHA-256 bit-exact checks on every tight-output decode path (the zero-copy raw `AVFrame` FFmpeg lower-bound control omits per-round planar copy and SHA hashing by design).
+With a reused handle the decoder writes to a preallocated buffer. A fresh open includes opening the in-memory input, allocating output, decoding and closing. First writes may incur page faults. The timing difference combines these costs and does not isolate page faults or measure cold disk I/O.
+
+To eliminate cross-language binding overhead, CLI process spawning, and demuxer timing differences, [`repro_fair_cpp/`](../repro_fair_cpp/README.md) benchmarks Apache-2.0 `libzxdec 2.2.0` inside the **same C++20 process** against native C++ **OpenEXR** (`Imf::InputFile` + `Imf::setGlobalThreadCount`) and native C **FFmpeg `libavcodec`** (preloaded in-memory `AVPacket`s, zero CLI spawn, zero demux overhead), with identical thread budgets, identical planar output layouts, and per-round standard SHA-256 bit-exact checks on every tight-output decode path (the zero-copy raw `AVFrame` FFmpeg lower-bound control omits per-round planar copy and SHA hashing by design).
 
 - **Environment & provenance:** AMD Ryzen 9 9950X3D (16C/32T), WSL2 Ubuntu 24.04 (`Linux 6.18.58.1-microsoft-standard-WSL2`, local ext4 staging, zero 9P overhead), GCC `13.3.0` (`-O3`), **`libzxdec 2.2.0`** (`C11 ABI 1`, `simd_caps=0x3f`, vendored **Zstd `1.6.0`**), `OpenEXR 3.1.5`, `FFmpeg Lavc60.31.102`. All 12 raw JSON records are summarized in [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md).
 
+**Units.** 1 MB = 10^6 B (1,000,000 bytes). 1 MiB/s = 2^20 B/s (1,048,576 bytes per second). For decoded throughput use raw MB × 1,000,000 ÷ 1,048,576 ÷ elapsed seconds. Rounded values may differ slightly.
+
+For example, the [14-channel record](../repro_fair_cpp/results/hdr_lone_monk_4k_14ch_16T.json) contains 315,187,200 raw bytes. The table rounds the two medians to 14.07 ms with a reused handle and 100.37 ms fresh open. The corresponding rates round to 21,363 and 2,995 MiB/s. The stored file size is a different quantity.
+
 | Workload & Symmetric Boundary (16T unless noted) | `libzxdec 2.2.0` P50 (P99) | Native C/C++ Baseline P50 (P99) | `libzxdec` Ratio & Parity |
 | :--- |---:|---:| :--- |
-| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **14.07 ms** (`15.07`, `21,363 MiB/s`) | OpenEXR ZIP **`70.89 ms`** (`75.41`) / PIZ **`82.92 ms`** (`94.41`) | **`5.04x`** vs ZIP, **`5.89x`** vs PIZ (`162.99` vs `206.69 / 202.45 MB`, `BIT-EXACT`) |
+| **4K 14ch *The Lone Monk* (`315.19 MB`) · Mem Prealloc Reuse (16T)** | **14.07 ms** reused handle (`15.07`, `21,363 MiB/s`) · 100.37 ms fresh open | OpenEXR ZIP **`70.89 ms`** (`75.41`) / PIZ **`82.92 ms`** (`94.41`) | **`5.04x`** vs ZIP, **`5.89x`** vs PIZ (`162.99` vs `206.69 / 202.45 MB`, `BIT-EXACT`) |
 | **4K 14ch *The Lone Monk* · Mem Prealloc Reuse (1T)** | **130.24 ms** (`132.37`, `2,308 MiB/s`) | OpenEXR ZIP `880.18 ms` (`891.12`) / PIZ `901.46 ms` (`913.96`) | **`6.76x`** vs ZIP, **`6.92x`** vs PIZ (`BIT-EXACT` per-round SHA-256) |
-| **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (16T)** | **100.37 ms** (`103.38`, `2,995 MiB/s`) | OpenEXR ZIP `174.48 ms` / PIZ `201.58 ms` | **`1.74x`** vs ZIP, **`2.01x`** vs PIZ (`~86–119 ms` fresh-vs-reuse delta covering open, alloc, page-fault, and close) |
+| **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (16T)** | **100.37 ms** (`103.38`, `2,995 MiB/s`) | OpenEXR ZIP `174.48 ms` / PIZ `201.58 ms` | **`1.74x`** vs ZIP, **`2.01x`** vs PIZ |
 | **4K 14ch *The Lone Monk* · Mem Fresh Open + Fresh Alloc (1T)** | **218.13 ms** (`219.56`, `1,378 MiB/s`) | OpenEXR ZIP `974.53 ms` / PIZ `994.09 ms` | **`4.47x`** vs ZIP, **`4.56x`** vs PIZ (`BIT-EXACT` per-round SHA-256) |
 | **4K 16-bit Straight-Alpha 30f (`1,990.66 MB`) · Mem Packet Reuse (16T)** | **128.98 ms** (`133.88`, `232.60 fps`, `14,719 MiB/s`) | FFV1 tight **`1,094.62 ms`** (`27.41 fps`) / raw `AVFrame` **`1,053.29 ms`** | **`8.49x`** tight (`BIT-EXACT` per-round SHA-256), **`8.17x`** zero-copy `AVFrame` lower bound (standalone 30f FFV1 `226.55 MB` vs ZXV1 `261.74 MB`, `13.4%` smaller) |
 | **4K 16-bit Straight-Alpha 30f · Mem Packet Reuse (1T)** | **755.14 ms** (`757.16`, `39.73 fps`, `2,514 MiB/s`) | FFV1 tight `12,438.52 ms` (`2.41 fps`) / raw `AVFrame` `12,298.35 ms` | **`16.47x`** tight (`BIT-EXACT` per-round SHA-256), **`16.29x`** zero-copy `AVFrame` lower bound |
@@ -27,8 +35,8 @@ To eliminate cross-language binding overhead, CLI process spawning, and demuxer 
 | **1080p 8-bit 4:2:0 Dashcam 180f (`yuv420p`, `559.87 MB`) · 16T** | `797.86 ms` (`225.60 fps`, `174.09 MB`) | **FFV1** tight **`658.70 ms`** (`273.26 fps`) / raw `665.66 ms` (`140.27 MB`) | **`0.83x`** — **FFV1 wins** (`1.21x` faster, `19.4%` smaller, at 1T: `11,591.10` vs `8,620.62 ms`, `0.74x`) |
 
 - **What this proves and where baselines win:**
-  - Under strict symmetric preallocated reuse on 4K 14-channel production HDR, `libzxdec 2.2.0` reaches **`5.04x`** vs native C++ OpenEXR `ZIP` and **`5.89x`** vs `PIZ` at 16T (`21,363` vs `4,240` / `3,625 MiB/s`), and **`1.74x` / `2.01x`** under symmetric fresh open + fresh allocation where `~86–119 ms` of open, allocation/first-touch, and close overhead applies to both codecs. On the tiny `96x64` 5ch fixture (`73.7 KB`), OpenEXR wins at 16T reuse (`0.059` / `0.083 ms` vs `0.116 ms`) due to lower thread-pool dispatch tax on tiny work, while `libzxdec` leads `11.55x / 4.52x` at 1T (`0.019 ms`).
-  - On 4K 16-bit straight-alpha VFX/compositing (`gbrap16le`), removing CLI spawn and MKV demux still leaves `libzxdec 2.2.0` **`8.49x`** faster at 16T on the tight planar path (per-round FIPS 180-4 SHA-256 verified) and **`8.17x`** faster against the zero-copy raw `AVFrame` lower-bound control, and **`16.47x`** / **`16.29x`** faster at 1T. For this 30-frame speed run, `libzxdec` decodes the first 30 frames of the `1,059.93 MB` 120-frame master, while standalone 30-frame sizes (`261.74 MB` ZXV1 vs `226.55 MB` FFV1, FFV1 `13.4%` smaller) are compared in Section 3.3.
+  - For the 4K 14-channel frame, the fresh-open medians exceed the reused-handle medians by 86.30 ms for ZX, 103.59 ms for ZIP and 118.66 ms for PIZ, using the displayed values. These are differences between two test setups. On the smaller 96 × 64 five-channel fixture, ZIP and PIZ took 0.059 and 0.083 ms at 16T with reuse, compared with 0.116 ms for ZX. At 1T the same fixture took 0.019 ms for ZX (11.55× and 4.52× relative to ZIP and PIZ).
+  - On 4K 16-bit straight-alpha VFX/compositing (`gbrap16le`), removing CLI spawn and MKV demux still leaves `libzxdec 2.2.0` **`8.49x`** faster at 16T on the tight planar path (per-round standard SHA-256 verified) and **`8.17x`** faster against the zero-copy raw `AVFrame` lower-bound control, and **`16.47x`** / **`16.29x`** faster at 1T. For this 30-frame speed run, `libzxdec` decodes the first 30 frames of the `1,059.93 MB` 120-frame master, while standalone 30-frame sizes (`261.74 MB` ZXV1 vs `226.55 MB` FFV1, FFV1 `13.4%` smaller) are compared in Section 3.3.
   - On standard 8-bit/10-bit live-action YUV (`yuv420p` and `yuv444p10le`), native in-memory `FFV1` beats `libzxdec` in both file size (`19.4%–21.9%` smaller) and decode speed (`1.21x–1.57x` faster at 16T). On the tiny 3-frame `96x64` fixture, native `FFV1` decodes faster (`0.508 ms` vs `0.696 ms` at 16T, `1.039 ms` vs `1.544 ms` at 1T), while `ZXV1` stores a smaller file (`13,647 B` vs `37,904 B`).
 - **Zero-proprietary-tool build & reproduction:** See [`repro_fair_cpp/README.md`](../repro_fair_cpp/README.md) (`bench_exr_vs_zxf` and `bench_ffv1_vs_zxv1` include built-in open-source exporters to derive bit-exact OpenEXR and FFV1 baselines directly from public `.zxf` / `.zxv1` files).
 
@@ -36,14 +44,23 @@ To eliminate cross-language binding overhead, CLI process spawning, and demuxer 
 
 ## 2. `3.005 GB` Industrial 3D CT (`.z3` vs `Zarr 3.4.2` `Blosc1`) & Signed `int16` (`0x101`) Scaling
 
-- **Dataset & cache state:** Public industrial lithium-battery CT `Li_Fe_S2` (Zenodo `17010124`, CC BY 4.0), `1,152 x 1,142 x 1,142 uint16` (`3,004,793,856 B = 3,004.79 MB = 3.005 GB` raw voxels across `1,152` source TIFFs totaling `3.01 GB`, SHA-256 `5429b807...adfd7`). All Section 2 timings run on **Windows 11 under warm OS page cache** (per-round SHA-256) — "Fresh-Handle" rows measure re-opening handles under warm OS page cache, not unbuffered cold physical disk I/O (see Section 4.1 for unbuffered `FILE_FLAG_NO_BUFFERING` cold-disk tests).
+**Units.** 1 MB = 10^6 B (1,000,000 bytes). 1 MiB/s = 2^20 B/s (1,048,576 bytes per second). For decoded throughput use raw MB × 1,000,000 ÷ 1,048,576 ÷ elapsed seconds. Rounded values may differ slightly. For the volume tests both reopening and reusing the handle use a warm OS page cache.
+
+- **Dataset & cache state:** Public industrial lithium-battery CT `Li_Fe_S2` (Zenodo `17010124`, CC BY 4.0), `1,152 x 1,142 x 1,142 uint16` (`3,004,793,856 B = 3,004.79 MB = 3.005 GB` raw voxels across `1,152` source TIFFs totaling `3.01 GB`, authoritative **decoded raw-voxel SHA-256** `5429b807b0552468b58ef0fd41940f91872c9f571735bffaebf4ed68a45adfd7`, distinct from the **compressed `.z3` download SHA-256** `dd6cb1554694c098da600d4d8ecce10f194d858a5bf9dfc07d9504dc708166ad` listed in `SHA256SUMS.txt` / `PUBLIC_RELEASE_SHA256SUMS.txt`). All Section 2 timings run on **Windows 11 under warm OS page cache** (per-round SHA-256) — "Fresh-Handle" rows measure re-opening handles under warm OS page cache, not unbuffered cold physical disk I/O (see Section 4.1 for unbuffered `FILE_FLAG_NO_BUFFERING` cold-disk tests).
 - **Zarr 3 stack & fair synchronous comparison:** `zarr 3.4.2` + `numcodecs 0.17.1` + `Blosc 1.21.7.dev` (**Blosc1 C library**, `blosc2` Python package not installed and not claimed, `blosc.use_threads = False`, Zarr worker pool locked to `16`). In addition to standard sequential Zarr 3 indexing, Section 2.2 evaluates a fair **synchronous optimized Zarr 3 path** (preallocated output buffer, persistent `async_array` handle, 16-worker `ThreadPoolExecutor`, and internal `FusedCodecPipeline.read_sync` bypassing Python `asyncio` event-loop overhead), cutting Zarr 3 ROI latency roughly in half.
-- **Direct open-source decode reproduction:** Download [`ZX-Codec-Battery-CT-Full.z3`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3) (`1.912 GB`, permanent `v2.1.0` sample link) and run:
+- **Direct open-source decode reproduction:** Download [`ZX-Codec-Battery-CT-Full.z3`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3) (`1.912 GB`, permanent `v2.1.0` sample link, and verify its compressed file SHA-256 `dd6cb1554694c098da600d4d8ecce10f194d858a5bf9dfc07d9504dc708166ad` first) and pass the authoritative decoded raw-voxel SHA-256 to `--verify-sha256` (or pass `--self-check-only` when testing arbitrary user-supplied files without a manifest or expected decoded digest):
 
 ```bash
 cmake -S libzxdec -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
-./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 /path/to/ZX-Codec-Battery-CT-Full.z3
+
+# Verify against the authoritative decoded raw-voxel SHA-256 (3,004,793,856 B)
+./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 \
+  --expected-sha256 5429b807b0552468b58ef0fd41940f91872c9f571735bffaebf4ed68a45adfd7 \
+  /path/to/ZX-Codec-Battery-CT-Full.z3
+
+# Arbitrary user-supplied file without an external manifest or expected decoded digest:
+./build/zxdec-bench --threads 16 --iters 3 --verify-sha256 --self-check-only /path/to/custom.z3
 ```
 
 ### 2.1 Full-Volume Write, Decode, and Orthogonal Slicing (`16T`, Warm OS Page Cache, P50)
@@ -70,13 +87,18 @@ cmake --build build --parallel
 | Zarr 3 Sharded FineChunk Zstd3 | `124.75 ms` | `99.35 ms` (B48 `7.05x`) | `41.89 / 45.05 ms` (`382.0 p/s`, B48 **`2.97x`**) | `47.02 / 50.95 ms` (`340.3 p/s`, B48 **`14.74x`**) |
 | Zarr 3 Unsharded Zstd3 (`2,917` files) | `68.84 ms` | `55.06 ms` (B48 `3.90x`) | `30.56 / 32.62 ms` (`523.6 p/s`, B48 **`2.17x`**) | `32.92 / 34.53 ms` (`486.0 p/s`, B48 **`10.32x`**) |
 
-- **Core `libzxdec 2.2.0` 1T vs 16T full-volume decode scaling:** `ZXV3D B48` scales **`15.11x`** (`11,521.9 ms` at 1T to **`762.3 ms`** at 16T, **`3,759 MiB/s`**). `ZXV3D B64` scales **`15.18x`** (`11,584.8 ms` at 1T to **`762.9 ms`** at 16T, **`3,756 MiB/s`**).
+- **Allocation & scheduling boundary disclosures (Section 2.1–2.2):**
+  1. **Hot orthogonal slices (`Slices XY / XZ / YZ Hot`):** In [`repro/bench_zarr3_ct3d.py`](../repro/bench_zarr3_ct3d.py), `libzxdec` writes into a reused preallocated slice buffer (`hot_handle_reuse`), whereas Zarr 3 indexes `az[b]` and allocates a fresh output array per round (`hot_handle_alloc`). Both sides preallocate on hot full-volume reads.
+  2. **Random `16 x 96^3` ROI scheduling:** The `14.10` vs `70.62 ms` (`5.01x`) ratio compares one native C11 batch read against 16 sequential Python Zarr 3 indexing calls (`hot_sequential_alloc`). Against the synchronous 16-worker Zarr 3 pipeline (`FusedCodecPipeline.read_sync` with preallocated output), the same sharded Zstd3 Shuffle layout takes `38.80 ms` (`2.75x`) and the unsharded layout takes `30.56 ms` (`2.17x`). Do not attribute batch-scheduling overhead solely to entropy decoding.
+- **Core `libzxdec 2.2.0` 1T vs 16T full-volume decode scaling on 16 physical cores:** `ZXV3D B48` scales **`15.11x`** (`11,521.9 ms` at 1T to **`762.3 ms`** at 16T, **`3,759 MiB/s`**). `ZXV3D B64` scales **`15.18x`** (`11,584.8 ms` at 1T to **`762.9 ms`** at 16T, **`3,756 MiB/s`**).
 - **Where Zarr 3 wins (disclosed side by side):**
   1. **End-to-end write throughput:** 4 of the 5 tested Zarr 3 configurations write faster (`2,337.9–3,170.3 ms` E2E, `1,563.4–2,518.6 ms` RAM-to-Zarr) by holding the full `3.005 GB` volume in RAM, whereas `FineChunk` (`6,290.8 ms` E2E / `5,667.0 ms` RAM-to-Zarr) is slower than `.z3` streaming encode (`5,801.6 ms` `B48` / `5,817.2 ms` `B64` inside **`23.81–26.30 MiB`** peak RAM).
   2. **Fresh-open full-volume read on unsharded stores:** Unsharded `2,917`-file Zarr 3 edges `.z3` on fresh-open full-volume read (`984.9 ms` vs `.z3` B48 `1,172.1 ms` and B64 `1,325.4 ms`), while hot-handle full-volume decode favors `.z3` (`762.3 / 762.9 ms` vs `892.8 ms`).
 - **Scope disclaimer:** `.z3` is a general-purpose lossless volumetric storage engine for industrial and research data and is **not intended for clinical or diagnostic medical use**.
 
 ### 2.3 New in `v2.2.0`: Signed `int16` (`0x101`) 16T Brick Pool & `uint16` Regression Check (Win11 MSVC)
+
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
 
 | Dataset / Version / Threads | Size | Full Hot P50 / P99 (`MiB/s`) | XY Mid | XZ Mid | YZ Mid | `64^3` ROI | `batch12` ROI |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -99,8 +121,8 @@ All five `Zarr 3.4.2` + `numcodecs.blosc 1.21.7.dev` (Blosc1 C library, `blosc.u
 | `Zarr3_Unsharded_Blosc1_Zstd3` | `None` (unsharded) | `(32, 128, 128)` | `cname="zstd", clevel=3, shuffle="shuffle", typesize=2` | `2,917` |
 
 - **Locked Zarr 3 worker pool (`--threads 16`)**: `numcodecs.blosc.use_threads = False` and `zarr.config.set({"async.concurrency": 16, "threading.max_workers": 16, "codec_pipeline.max_workers": 16})`.
-- **Deterministic query schedule (`np.random.default_rng(20261217)`)**: orthogonal slices `XY` (`z = 576`), `XZ` (`y = 571`), `YZ` (`x = 571`), plus 16 random `96 x 96 x 96` cubic ROIs (and, in the extended benchmark harness used for Section 2.2, 16 clustered overlapping `96 x 96 x 96` ROIs plus a synchronous `FusedCodecPipeline.read_sync` path). Every timed round is readback-verified with FIPS 180-4 SHA-256 outside the timer.
-- **Public baseline reproduction script**: [`repro/bench_zarr3_ct3d.py`](../repro/bench_zarr3_ct3d.py) reproduces all 5 Zarr 3 baseline configurations, orthogonal slices, and standard sequential random ROI reads (with optional side-by-side `libzxdec` timing via `--z3-file` and `--libzxdec`). The separate synchronous `FusedCodecPipeline.read_sync` column and overlapping ROI schedule in Section 2.2 are not built into `repro/bench_zarr3_ct3d.py`.
+- **Deterministic query schedule (`np.random.default_rng(20261217)`)**: orthogonal slices `XY` (`z = 576`), `XZ` (`y = 571`), `YZ` (`x = 571`), plus 16 random `96 x 96 x 96` cubic ROIs (and, in the extended benchmark harness used for Section 2.2, 16 clustered overlapping `96 x 96 x 96` ROIs plus a synchronous `FusedCodecPipeline.read_sync` path). Every timed round is readback-verified with standard SHA-256 outside the timer.
+- **Public reproduction script**: [`repro/bench_zarr3_ct3d.py`](../repro/bench_zarr3_ct3d.py) reproduces all 5 Zarr 3 configurations, orthogonal slices, standard random ROI reads, the synchronous `FusedCodecPipeline.read_sync` worker pool, the deterministic overlapping `16×` ROI schedule, symmetric cold-handle controls, and per-round SHA-256 verification (with optional side-by-side `libzxdec` timing via `--z3-file` and `--libzxdec`).
 
 ```bash
 pip install "zarr==3.4.2" "numcodecs>=0.15" numpy tifffile
@@ -125,14 +147,16 @@ The tables in this section report the full 6-format Windows 11 cleanroom suite (
 ### 3.1 Hardware, Standalone Source Tree Snapshot, and Timing Boundaries
 
 - **Primary desktop host:** AMD Ryzen 9 9950X3D (16C/32T, benchmarked at `1T` and `16T`), `30.99 GiB` usable RAM, Windows 11 Pro (`10.0.26300`), MSVC `19.51.36260.0` (`/O2 /std:c++20`), warm OS page cache.
-- **Standalone pure-decoder tree (`v2.2.0`):** `libzxdec/` contains **`215` files / `4.01 MB`** (`4,006,745 B` in Git LF tree: `170` first-party files, `36` vendored decode-only files with `Zstd 1.6.0` + `LZ4 1.12.0`, and `9` fixtures), exporting **`47` C11 ABI 1 functions** (`0` encoder symbols, `0` static third-party symbol leaks verified on Linux `nm` and Windows `dumpbin`).
+- **Standalone pure-decoder tree (`v2.2.1`):** `libzxdec/` contains **`216` files / `4.05 MB`** (`4,052,225 B` in Git LF tree: `170` first-party files, `36` vendored decode-only files with `Zstd 1.6.0` + `LZ4 1.12.0`, and `10` fixture files), exporting **`47` C11 ABI 1 functions** (`0` encoder symbols, `0` static third-party symbol leaks verified on Linux `nm` and Windows `dumpbin`).
 - **macOS ARM64 & NEON:** The [macOS workflow](../.github/workflows/ci-macos.yml) configures Apple Silicon builds, CTest, and `Mach-O` export and static symbol-leak gates to run on GitHub Actions upon push. Bare-metal Apple Silicon throughput has not been published yet.
 - **Offline Exporter size (`R_exit`):** Portable Windows archive `2.37 MiB` (unpacked `4.57 MiB`), portable Linux archive `2.38 MiB` (unpacked `4.98 MiB`).
-- **Units convention:** Raw pixel/voxel inputs and stored file sizes use decimal `MB` (`10^6 B`) / `GB` (`10^9 B`), throughput uses binary `MiB/s` (`2^20 B/s`), and peak working set uses binary `MiB`.
+- **Units.** 1 MB = 10^6 B (1,000,000 bytes). 1 MiB/s = 2^20 B/s (1,048,576 bytes per second). For decoded throughput use raw MB × 1,000,000 ÷ 1,048,576 ÷ elapsed seconds. Rounded values may differ slightly. 1 GB = 10^9 bytes. Peak working set uses binary MiB.
 
 ### 3.2 Multi-Channel Float HDR (`.zxf`, `libzxdec 2.2.0` Decode + In-Memory Fast Encode + CLI Encode)
 
-All `.zxf` files use the unified public `ZXF2` single-stream profile and passed per-round `diff=0` bit-exact verification. For same-process C++ OpenEXR `ZIP` / `PIZ` comparisons, see Section 1 (`14.07 ms / 21,363 MiB/s`, `5.04x` vs ZIP, `5.89x` vs PIZ).
+The `.zxf` files use the public `ZXF2` single-stream profile and passed per-round `diff=0` verification. In Section 1, the 4K 14-channel image took 14.07 ms with a reused handle (21,363 MiB/s) and 100.37 ms fresh open at 16T. ZIP took 70.89 and 174.48 ms respectively, PIZ 82.92 and 201.58 ms.
+
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
 
 | Dataset (Raw Size) | Tier | Stored Size (Bytes) | Decode 1T P50 / P99 (`MiB/s`) | Decode 16T P50 / P99 (`MiB/s`) | In-Mem Encode 16T P50 (`MiB/s`) | CLI `zxihdr` 16T P50 |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -157,6 +181,8 @@ Pixel format: `3840x2160` RGBA16 (`gbrap16le`, `8 B/px`, straight alpha). Every 
 
 > **Regional Build Boundary Disclosure (`ZX_US_SAFE_FTO`):** The proprietary `.zxv1` encoder supports two compile-time compliance profiles. The **CN/EU default profile (`ZX_US_SAFE_FTO=OFF`)** encodes `120f` CG straight-alpha at up to `10.08x` (`790.02 MB`) and decodes at **`251.44–291.96 fps`** (`15,911–18,475 MiB/s` at 16T). The **US FTO-gated profile (`ZX_US_SAFE_FTO=ON`)** disables 16-bit byte-row packing and falls back to vertical prediction: encoding is faster (`59.52–75.91 fps`), but 4-plane 16-bit decoding falls back off the 3-plane fast path to **`46.86–47.41 fps`** at 16T (`5.3x–6.2x` slower than CN/EU default). Both profiles are reported separately below and must never be conflated.
 
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
+
 | Profile / Clip | Build Profile (`ZX_US_SAFE_FTO`) | Stored Size (Ratio) | 16T Disk Encode P50 (`fps` / `MiB/s`) | Peak RAM | Decode 16T P50 / P99 (`fps` / `MiB/s`) | Decode 1T (`fps`) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
 | 120f `camera` (`7,962.62 MB` raw) | **CN/EU Default (`OFF`)** | `1,054.51 MB` (`7.55x`) | `2,590.38 ms` (`46.33 fps` / `2,932`) | `128.76 MiB` | `477.26 / 485.44 ms` (**251.44 fps** / `15,911`) | `28.40 fps` |
@@ -176,6 +202,8 @@ Pixel format: `3840x2160` RGBA16 (`gbrap16le`, `8 B/px`, straight alpha). Every 
 
 Dataset: `3840x2160 x 5 layers x 4 channels uint16` (`331.78 MB` raw, `496 B` Display P3 ICC profile, public whitelist modes only).
 
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
+
 | Operation / Mode | Stored Size (Ratio) | 16T Encode P50 (`MiB/s`) | Decode 1T P50 (`MiB/s`) | Decode 16T P50 / P99 (`MiB/s`) |
 | :--- | :--- | ---: | ---: | ---: |
 | **Full 5-Layer Decode (Compact, no preview)** | **36.09 MB** (`9.19x`) | `279.67 ms` (`1,131`) | `193.91 ms` (`1,632`) | **28.99 ms** (**10,914**) |
@@ -186,6 +214,8 @@ Dataset: `3840x2160 x 5 layers x 4 channels uint16` (`331.78 MB` raw, `496 B` Di
 
 ### 3.5 Camera Bayer RAW (`.zxraw`)
 
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
+
 | Camera Sensor & Tier | Raw Sensor Size | Stored Size (Ratio vs Sensor) | 16T Encode P50 / P99 (`MiB/s`) | Decode 1T P50 / P99 (`MiB/s`) | Decode 16T P50 / P99 (`MiB/s`) |
 | :--- | ---: | :--- | ---: | ---: | ---: |
 | **Sigma fp L 61MP · Fast** | `120.99 MB` (`120,992,768 B`) | **72.17 MB** (`1.68x`) | `286.32 / 309.44 ms` (`403`) | `60.61 / 61.17 ms` (`1,904`) | **16.13 / 17.04 ms** (**7,153**) |
@@ -194,6 +224,8 @@ Dataset: `3840x2160 x 5 layers x 4 channels uint16` (`331.78 MB` raw, `496 B` Di
 | **Leica SL2 47MP · Compact** | `94.89 MB` (`94,887,936 B`) | **52.09 MB** (`1.82x`) | `505.51 / 515.99 ms` (`179`) | `938.30 / 941.22 ms` (`96`) | `78.22 / 78.82 ms` (`1,157`) |
 
 ### 3.6 Single-Layer Stills (`.zxi` vs `libjxl 0.13.0` & `R_ref` C99 Scalar — 47MP 16-Bit Regression Resolved)
+
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
 
 | Image & Format | Raw Size | Stored Size (Ratio) | 16T Encode P50 (`MiB/s`) | Decode 1T P50 / P99 (`MiB/s`) | Decode 16T P50 / P99 (`MiB/s`) | Same-Host `R_ref` C99 1T & Notes |
 | :--- | ---: | :--- | ---: | ---: | ---: | :--- |
@@ -236,7 +268,9 @@ Two files inside the optional `1.43 GB` public sample pack (`ZX-Codec-4K-Pro-Sam
 
 The tables in Section 4 preserve prior `v2.0.0 / v2.0.1` multi-tier physical storage, cloud NVIDIA A100 GPU DataLoader, and 19-camera Bayer DNG suites recorded before the `v2.1.0` `libzxdec` standalone split. They are retained separately for architectural reference and are not mixed with the `v2.2.0` 16T cleanroom numbers above.
 
-### 4.1 Four-Tier Physical Storage Cold-Read Matrix (`v2.0.0`, Win32 `FILE_FLAG_NO_BUFFERING`)
+### 4.1 Cold reads on four drives (`v2.0.0`, Win32 `FILE_FLAG_NO_BUFFERING`)
+
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. Disk rates use bytes transferred divided by 1,048,576 and by elapsed seconds.
 
 - **Physical drives tested (`1,024 MiB` unbuffered sequential probe, 3-round P50):**
   - `C:` PCIe 5.0 NVMe SSD (Lexar SSD ARES PRO 1TB): `8,420.5 MiB/s` read, `6,261.2 MiB/s` write
@@ -274,6 +308,8 @@ Node: NVIDIA A100-SXM4-40GB (CUDA `13.0`), 12 vCPU Intel Xeon @ 2.20 GHz, PyTorc
 
 Suite: 19 camera DNGs (`832.32 MB` original DNGs / `1,247.3 MiB` raw sensor across Canon, Leica, Hasselblad, Pentax, Ricoh, Sigma, and Blackmagic, 5 uncompressed + 14 pre-compressed source DNGs):
 
+1 MB = 10^6 B. 1 MiB/s = 2^20 B/s. For throughput, divide the uncompressed byte count by 1,048,576 and by elapsed seconds.
+
 | Format / Mode | Stored Size (MB) | Saved vs Orig DNG | Notes |
 | :--- | ---: | ---: | :--- |
 | Original DNG Baseline | `832.32` | `0.0%` | 5 uncompressed + 14 pre-compressed DNGs |
@@ -286,12 +322,14 @@ Suite: 19 camera DNGs (`832.32 MB` original DNGs / `1,247.3 MiB` raw sensor acro
 
 ## 5. Fuzzing Accounting (By Target) and High-Load Stability Verification
 
-Full source-exact accounting, all 4 standalone public C99 fuzz harnesses plus 2 helper tools (`replay_target_main.c` corpus replayer and `seed_gen.cpp` seed generator), 892-file minimized corpus counts, and independent local reproduction commands are published in [Public C99 Reference Decoder Offline Fuzzing Summary](c99-fuzz-summary.md). The historical 6-format public `libzxdec` SIMD fuzzing audit (`287,053,606` executions, `5,419` minimized inputs, not distributed here, `0` crashes) is published in [Public `libzxdec` 6-Format SIMD Fuzzing Summary](libzxdec-fuzz-summary.md).
+The historical six-format libzxdec test recorded 287,053,606 executions. It exercised full decoding as well as other paths. The number of completed full decodes was not reported. Its 5,419 minimized inputs are not distributed. The 892 public inputs belong to a separate C99 test. Of 24,080,075,808 C99 executions, 23,563,312,749 were header or framing probes. The other 516,763,059 covered full-image, region and callback tests. Only the full-image group targeted a complete image (110,796,143 executions).
+
+See the [C99 counts](c99-fuzz-summary.md) and [six-format results](libzxdec-fuzz-summary.md). Zero recorded crashes describes these runs only. Historical results are separate from CI job counts.
 
 | Verification Target | License / Scope | Campaigns & Breakdown | Total Executions | Observed Crashes |
 | :--- | :--- | :--- | ---: | :---: |
-| **Historical public `libzxdec` 6-format SIMD run (`libzxdec/`)** | Apache-2.0 | Public WSL2 Clang-18 `ASan + UBSan + LSan` `libFuzzer` across all 6 formats (`zxi`, `zxf`, `zxraw`, `zxil`, `zxv1`, `zxv3d`), edge coverage `2,698 -> 5,137` (`+90.4%`), `5,419` minimized inputs ([`libzxdec-fuzz-summary.md`](libzxdec-fuzz-summary.md)) | **287.05 million** (`287,053,606`) | **0** |
-| **Public ZXI C99 Reference Decoder (`reference/zxi_c99`)** | Apache-2.0 | Audited Windows MSVC ASan + WSL2 Clang ASan/UBSan/LSan + extended same-source MSVC ASan (`516.8M` deep full/ROI/Zstd decodes + `23.56B` header probes) | **24.08 billion** (`24,080,075,808`) | **0** |
+| **Historical public `libzxdec` 6-format SIMD run (`libzxdec/`)** | Apache-2.0 | Public WSL2 Clang-18 `ASan + UBSan + LSan` `libFuzzer` across all 6 formats (`zxi`, `zxf`, `zxraw`, `zxil`, `zxv1`, `zxv3d`), edge coverage `2,698 -> 5,137` (`+90.4%`), `5,419` minimized inputs (not distributed) ([`libzxdec-fuzz-summary.md`](libzxdec-fuzz-summary.md)) | **287.05 million** (`287,053,606`) | **0** |
+| **Public ZXI C99 Reference Decoder (`reference/zxi_c99`)** | Apache-2.0 | Audited Windows MSVC ASan + WSL2 Clang ASan/UBSan/LSan + extended same-source MSVC ASan (`516.8M` deep full/ROI/Zstd decodes + `23.56B` header probes, 97.85% of executions) | **24.08 billion** (`24,080,075,808`) | **0** |
 | **Proprietary 5-Engine SIMD Decoders** | Proprietary (internal record, not externally reproducible) | Offline WSL2 Clang 18 ASan/UBSan/LSan across ZXI/ZXIL, ZXF, ZXV3D, ZXRAW, ZXV1 + `3,120 / 3,120` malformed corpus replays | **36.71 million** (`36,713,565`) + `3,120` replays | **0** |
 | **Standalone `libzxdec` C11 ABI Gate** | Apache-2.0 | Full CTest conformance across all 6 formats (including signed `int16 0x101`), scalar fallback parity, malformed/rejected non-public profile negative tests, and 50-cycle Windows dynamic load/unload checks | Continuous CTest pass | **0** |
 

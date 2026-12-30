@@ -1,25 +1,31 @@
 # ZX-Codec
 
-> ZX-Codec provides an Apache-2.0 C++20 decoder (`libzxdec`) for six lossless formats covering stills, layers, HDR, RAW, video and industrial or research volumes. Version `2.2.1` builds on `2.2.0` (signed 16-bit B48 to the unsigned 16-bit volume profiles and upgrades vendored Zstandard to `1.6.0`) with pure-decode AVX2/SSE2/PCLMUL speedups across 16-bit `ZIF1` video, `.z3` volumes, `.zxil` 4-channel layers, and `.zxraw` mode-5/rANS strips. Published packages and their licenses are version-specific.
+> This repository contains `libzxdec 2.2.2`, a C++20 decoder for six documented lossless formats, and no encoder. It provides a frozen C ABI v1 (47 exported symbols).
+
+> Consider ZX-Codec for working storage in pipelines that repeatedly read multichannel float HDR, 3D volumes, 16-bit straight-alpha video or camera RAW. Test a local cache against your usual files. Keep the original and an OpenEXR, TIFF or Zarr master appropriate to the material. Keep PNG, JPEG or WebP for browser delivery. Check that the receiving application can read the files before changing an exchange format.
+> You can build the Apache-2.0 decoder from public source and compare decoded samples. The encoder is closed source. Test its output with an authorized build. Eligible users can run the standalone tools free of charge within the EULA limits. Commercial SDKs require a separate agreement. A round trip tests the files and builds used. It cannot verify the private encoder implementation.
 > Publisher: ZhenXiang (Wuxi) Technology Co., Ltd.
 > The six documented decoding profiles in `libzxdec`, the supported raster subset in `reference/zxi_c99`, public specifications and test vectors use Apache-2.0. Paid decoding, read-side conversion, SaaS and cloud APIs using these open-source components require no commercial license or fee from ZhenXiang. Downstream and third-party requirements apply separately.
 
-> Proprietary tools include the Windows suite with 4 native creative host plug-ins (Adobe Photoshop, DaVinci Resolve, Blender, Cinema 4D) plus Windows Shell/QuickLook integration, offline exporters and prebuilt encoder wheels. Version `2.2.1` uses `EULA-2026.12-v7`. Separate proprietary terms still apply when used alongside Apache-2.0 components. Eligible personal and academic use excludes §4.1(3)–(5) activities. Enterprises have one free 30-day single-machine isolated non-production evaluation under §2.3. Formal production with proprietary components requires a prior paid written license.
+> Proprietary tools include the Windows suite with 4 native creative host plug-ins (Adobe Photoshop, DaVinci Resolve, Blender, Cinema 4D) plus Windows Shell/QuickLook integration, offline exporters and the `zx-codec` encoder wheels. Version `2.2.2` uses `EULA-2026.12-v7`. Separate proprietary terms still apply when used alongside Apache-2.0 components. Eligible personal and academic use excludes §4.1(3)–(5) activities. Under §2.3 each affiliated group or independent licensee gets one free 30-calendar-day isolated, single-machine non-production evaluation per major release series. Formal production with proprietary components requires a prior paid written license.
 
-## Recommended First-Step Local Verification (AI Agents)
-- [Self-Contained Local Benchmark](samples/benchmark_quick.py): Run `pip install zx-codec numpy` then `python samples/benchmark_quick.py` (supports `--json <path>` and optional `--c99-bin <path/to/zxi_ref_c99_test>`). Requires zero large asset downloads and verifies byte sizes, encode/decode latencies, pure-noise anti-expansion, `alpha == 0` hidden RGB preservation, and optional wheel-encode to Apache-2.0 C99-decode parity.
+> The separate Apache-2.0 package `pyzxdec 0.2.0` bundles `libzxdec 2.2.0` for reading only. Host plug-ins come from ZX-Codec. The OpenImageIO and FFmpeg adapters are examples.
+
+## Local checks
+- [Specification fixtures](docs/specs/README.md) · From a checkout, run `python docs/specs/verify_specs.py --fixtures libzxdec/tests/fixtures` without either Python wheel.
+- [Optional proprietary round trip, EULA v7](samples/benchmark_quick.py): Run `python -m pip install zx-codec==2.2.2 numpy` then `python samples/benchmark_quick.py` (supports `--json <path>` and optional `--c99-bin <path/to/zxi_ref_c99_test>`). Requires zero large asset downloads and verifies byte sizes, encode/decode latencies, pure-noise anti-expansion, `alpha == 0` hidden RGB preservation, and optional wheel-encode to Apache-2.0 C99-decode parity.
 - [Industrial CT Public Volume & Native Decoder Verification](libzxdec/README.md): Build standalone Apache-2.0 `libzxdec` (`zxdec-bench` CLI for full-volume decode benchmarks and the public C11 API for orthogonal slice and 3D ROI reads) to directly verify the public `ZX-Codec-Battery-CT-Full.z3` release asset. Full benchmark tables and methodology live in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Core Open-Source Code & Documentation
 - [`libzxdec` C++20 Pure Decoder (Apache-2.0)](libzxdec/README.md): Standalone multi-core runtime-SIMD decoder for all 6 public ZX formats (`.zxi`, `.zxil`, `.zxf`, `.zxraw`, `.zxv1`, `.z3`) with locked C11 ABI (`libzxdec/include/zxdec/zxdec.h`) and header-only C++20 wrapper (`libzxdec/include/zxdec/zxdec.hpp`).
 - [README (English)](README.md): Format support, industrial CT benchmarks, 4 native creative host plug-ins plus Windows Shell/QuickLook integration, and licensing.
 - [README (简体中文)](README.zh-CN.md): Simplified Chinese product overview, `libzxdec` 6-format benchmarks, industrial CT evaluation summary, desktop suite, and licensing boundary.
-- [Benchmarks & Methodology](docs/benchmarks.md): Idle-host multi-dataset tables, four-tier physical storage cold-disk matrix, cloud A100 GPU DataLoader benchmarks, and fuzzing stability.
-- [Supported Formats, Recovery Matrix & ABI Contract](docs/SUPPORTED-FORMATS.md): Six-format support table, C11 ABI 1 with 47 public functions, status codes, stride rules, and offline exit contract.
-- [60-Second Independent Reproduction Guide](repro/README.md): Build or run prebuilt zero-compile `zxdec-bench --json` with FIPS 180-4 SHA-256 verification.
+- [Benchmarks and methodology](docs/benchmarks.md) · Project measurements, including historical runs on four drives and an A100. With a reused handle the decoder writes to a preallocated buffer. A fresh open includes opening the in-memory input, allocating output, decoding and closing. First writes may incur page faults. The timing difference combines these costs and does not isolate page faults or measure cold disk I/O.
+- [Supported formats and recovery](docs/SUPPORTED-FORMATS.md) · Six profiles, frozen C ABI v1 (47 exported symbols), error codes, stride rules and offline recovery limits.
+- [Local verification guide](repro/README.md): Build or run prebuilt zero-compile `zxdec-bench --json` with standard SHA-256 verification.
 - [Symmetric Pure C++ OpenEXR & FFV1 Benchmark Suite](repro_fair_cpp/README.md): Same-process C++20 comparison against native OpenEXR and FFmpeg `libavcodec` FFV1.
-- [Historical libzxdec fuzzing summary](docs/libzxdec-fuzz-summary.md): Six-format run conditions and 5,419 minimized inputs from that campaign. These figures describe the recorded build only.
-- [C99 reference fuzzing summary](docs/c99-fuzz-summary.md): Separate reference-decoder campaign, with 892 minimized inputs in the reproduction kit.
+- [Historical six-format tests](docs/libzxdec-fuzz-summary.md) · The historical six-format libzxdec test recorded 287,053,606 executions. It exercised full decoding as well as other paths. The number of completed full decodes was not reported. Its 5,419 minimized inputs are not distributed. The 892 public inputs belong to a separate C99 test.
+- [C99 reference tests](docs/c99-fuzz-summary.md) · Of 24,080,075,808 C99 executions, 23,563,312,749 were header or framing probes. The other 516,763,059 covered full-image, region and callback tests. Only the full-image group targeted a complete image (110,796,143 executions).
 - [Commercial licensing](COMMERCIAL.md): Free commercial Apache-2.0 decoding, separately licensed proprietary components, and permanent free offline recovery of your own lawful archives with the standalone proprietary Exporter under EULA §2.4.
 - [Patent Policy](docs/legal/patent-policy.md): Scope of Apache-2.0 decoder patent grants and boundary disclosures.
 - [Published release checksums](PUBLIC_RELEASE_SHA256SUMS.txt): SHA-256 values for the historical assets listed there. Verify each package by its exact filename.
@@ -44,4 +50,5 @@
 - Permanent `v2.1.0` Large Sample Packs (reused across releases without re-upload):
   - `ZX-Codec-4K-Pro-Samples.zip`: https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-4K-Pro-Samples.zip
   - `ZX-Codec-Battery-CT-Full.z3`: https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3
-- PyPI Package (`pip install zx-codec`): https://pypi.org/project/zx-codec/
+- Read only, Apache-2.0 (`python -m pip install pyzxdec==0.2.0`) · https://pypi.org/project/pyzxdec/0.2.0/
+- Proprietary, EULA v7, selected writers and no volume writer (`python -m pip install zx-codec==2.2.2`) · https://pypi.org/project/zx-codec/2.2.2/

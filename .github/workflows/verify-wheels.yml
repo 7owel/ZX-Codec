@@ -10,12 +10,12 @@ on:
         description: Release tag containing the wheel assets
         required: true
         type: string
-        default: 'v2.2.1'
+        default: 'v2.2.2'
       wheel_version:
         description: Version in the wheel filenames
         required: true
         type: string
-        default: '2.2.1'
+        default: '2.2.2'
 
 permissions:
   contents: read

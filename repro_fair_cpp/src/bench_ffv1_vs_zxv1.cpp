@@ -571,7 +571,7 @@ int main(int argc, char** argv) {
             } else {
                 js << "    \"ratio\": " << std::fixed << std::setprecision(4) << (double(total_raw) / double(zxv1_bytes.size())) << ",\n";
             }
-            js << "    \"warm_p50_fps\": " << std::setprecision(2) << zxv1_fps << ",\n"
+            js << std::fixed << "    \"warm_p50_fps\": " << std::setprecision(2) << zxv1_fps << ",\n"
                << "    \"mem_prealloc_reuse\": " << fair_bench::timing_to_json(zxv1_stats) << "\n"
                << "  },\n"
                << "  \"ffv1\": {\n"
@@ -584,7 +584,7 @@ int main(int argc, char** argv) {
             } else {
                 js << "    \"ratio\": " << std::fixed << std::setprecision(4) << (double(total_raw) / double(ffv1_pre.file_bytes)) << ",\n";
             }
-            js << "    \"warm_p50_fps_tight_copy\": " << std::setprecision(2) << ffv1_tight_fps << ",\n"
+            js << std::fixed << "    \"warm_p50_fps_tight_copy\": " << std::setprecision(2) << ffv1_tight_fps << ",\n"
                << "    \"warm_p50_fps_raw_avframe\": " << std::setprecision(2) << ffv1_nocopy_fps << ",\n"
                << "    \"mem_packet_reuse_tight_copy\": " << fair_bench::timing_to_json(ffv1_tight) << ",\n"
                << "    \"mem_packet_reuse_raw_avframe\": " << fair_bench::timing_to_json(ffv1_nocopy) << ",\n"

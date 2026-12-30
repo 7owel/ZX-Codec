@@ -15,7 +15,11 @@ This document consolidates the standalone `libzxdec` source audit metrics, scope
 
 ---
 
-## 2. Scope-Separated Crash Safety & Continuous Fuzzing
+## 2. Historical test counts by decoder
+
+The historical six-format libzxdec test recorded 287,053,606 executions. It exercised full decoding as well as other paths. The number of completed full decodes was not reported. Its 5,419 minimized inputs are not distributed. The 892 public inputs belong to a separate C99 test. Of 24,080,075,808 C99 executions, 23,563,312,749 were header or framing probes. The other 516,763,059 covered full-image, region and callback tests. Only the full-image group targeted a complete image (110,796,143 executions).
+
+CI job counts and test executions are different measures. Zero reported crashes applies only to the recorded runs.
 
 | Verification Target | License & Scope | Campaign Summary | Total Executions | Crashes / Sanitizer Alerts |
 | :--- | :--- | :--- | ---: | :---: |
@@ -49,7 +53,7 @@ Large full-resolution sample packs are published as permanent immutable assets u
 ## 简体中文摘要
 
 - **独立源码快照。** `v2.1.1`（`40255a5`）下 `libzxdec/` 共 199 个文件，Git LF 对象合计 3,717,190 字节，内置 Zstd 1.5.7。后续快照 `c4bf3169` 共 200 个文件，合计 3,881,507 字节，含 Zstd 1.6.0 及上下文复用回归测试。`v2.2.0` 正式版保留 ABI 1 的 44 个原接口，新增 3 个带类型的体数据读取接口。Linux 发布配置的静态库和动态库、Windows DLL 均按 47 个公开 C 函数核对。Windows 静态库另含编译器支持和带前缀的内部符号。
-- **历史模糊测试（历史基线实测，非 `v2.2.0` 增量代码重跑）**：开源 6 格式 SIMD `libzxdec` 累计实跑 **2.87 亿次**（`287,053,606` 次，边覆盖 `+90.4%`，`5,419` 份精简输入未随仓库分发，详见 [`docs/libzxdec-fuzz-summary.md`](libzxdec-fuzz-summary.md)），开源标量 C99 参考解码器累计 **240.80 亿次**（含 `5.168 亿次` 深解码 + `235.63 亿次` 帧头探测，详见 [`docs/c99-fuzz-summary.md`](c99-fuzz-summary.md)），内部专有 5 引擎 SIMD 累计 `3,671 万次` + `3,120` 份畸形回归，三者严格分账且均保持 **0 崩溃**。
+- **历史测试分账。** 六格式 libzxdec 历史测试共执行 287,053,606 次，覆盖完整解码等路径，未单列成功完成完整解码的次数。5,419 份精简输入未随仓分发。公开的 892 份属于另一套 C99 测试。C99 的 24,080,075,808 次执行中，23,563,312,749 次为帧头或封装探测。另 516,763,059 次包括全图、局部区域及回调测试，其中全图测试入口执行 110,796,143 次。上述次数不能按 CI 作业数推算。另列的专有引擎测试不计入这两组。零崩溃只限各自的历史记录。详见[六格式记录](libzxdec-fuzz-summary.md)和 [C99 分项](c99-fuzz-summary.md)。
 - **母带样片包双轨说明**：`ZX-Codec-4K-Pro-Samples.zip`（`1.43 GB`）内 `04_The_Lone_Monk_14ch.zxf` 采用无锚单流为 `162.99 MB`（默认含锚基准为 `160.21 MB`，逐位解码一致），`03_Carina_5_Layers_P3.zxil` 总计 `76.08 MB`（含 `36.08 MB` 5 图层净载荷 + `39.99 MB` 合成预览与 4 级金字塔，不含预览页的独立基准为 `36.09 MB`）。完整 `1.912 GB` 电池 CT 样片 [`ZX-Codec-Battery-CT-Full.z3`](https://github.com/7owel/ZX-Codec/releases/download/v2.1.0/ZX-Codec-Battery-CT-Full.z3) 亦可从固定 `v2.1.0` 直链直接下载实测。
 
 ---

@@ -15,7 +15,7 @@ High-speed, multi-core, runtime-SIMD C++20 pure decoder library with a stable C1
 - **Compile-Time Public Whitelist**: Non-public layouts, legacy grouped modes (`ZXIL 20/21/22`, `ZXRAW 0/9/12`), 16-bit low-precision float single-stream channels, and unsupported `ZXV3D` sample/layout combinations return `ZXDEC_ERR_UNSUPPORTED`.
 - **RAW capacity**. Supply at least `width * height * channels` tightly packed **elements** to `zxdec_raw_read_u16`. For padded rows, `zxdec_read_image` takes **bytes**. A zero stride selects `tight = width * channels * 2`. Otherwise supply a stride of at least `tight` and capacity of at least `(height - 1) * stride + tight`.
 - **Runtime SIMD Dispatch**: Supports AVX2, AVX-512, PCLMUL, and ARM64 NEON with automatic runtime detection and `ZX_FORCE_SIMD=scalar` fallback parity.
-- **Stable C11 ABI**. The 47 public functions are declared in [zxdec.h](include/zxdec/zxdec.h) and listed in the Windows [export table](exports/libzxdec.def) and Linux [version script](exports/libzxdec.map). The example adapters demonstrate the OpenImageIO and FFmpeg API contracts.
+- The **frozen C ABI v1 (47 exported symbols)** is declared in [zxdec.h](include/zxdec/zxdec.h) and listed in the Windows [export table](exports/libzxdec.def) and Linux [version script](exports/libzxdec.map). The example adapters demonstrate the OpenImageIO and FFmpeg API contracts.
 - **Windows DLL**. The reader does not require a static PE TLS directory or network imports.
 
 ## Reading signed and unsigned volumes in 2.2.0
@@ -38,6 +38,8 @@ The original `uint16_t*` functions accept only unsigned volumes. A type mismatch
 - **[FFmpeg integration](https://ffmpeg.org/doxygen/trunk/md_LICENSE.html) (`--enable-version3` Required)**: The Apache License 2.0 is **incompatible** with FFmpeg's default `LGPL-2.1` and `GPL-2` configurations. Upstream FFmpeg builds that link `libzxdec` **must** enable `--enable-version3` (selecting `LGPL-3.0` or `GPL-3.0`).
 - **Adobe DNG Technology** (zero Adobe DNG SDK code, see [NOTICE](NOTICE)): This product includes DNG technology under license by Adobe. The [Adobe patent license](https://helpx.adobe.com/camera-raw/digital-negative.html) applies to DNG-compliant reading or writing and excludes implementations of other formats, including `.zxraw` itself.
 
+  Adobe’s public DNG Specification Patent License requires this attribution. It implies no Adobe endorsement, certification or partnership.
+
 ## Build (Standalone)
 
 ```bash
@@ -46,7 +48,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-To use external compression libraries, configure with `-DZXDEC_USE_SYSTEM_ZSTD=ON -DZXDEC_USE_SYSTEM_LZ4=ON`. Without the bundled `third_party/` directory, install the development headers for Zstd, LZ4 and SIMDe. Set `ZXDEC_SIMDE_DIR` to the directory containing `simde/x86/avx2.h` if it is outside standard include paths. System builds use the versions supplied by the platform. The default build includes the 1.6.0 Zstd decompressor.
+To build against system libzstd, liblz4 and SIMDe instead of the vendored `third_party/` copies, configure with `-DZXDEC_USE_SYSTEM_DEPS=ON` (this enables `-DZXDEC_USE_SYSTEM_ZSTD=ON -DZXDEC_USE_SYSTEM_LZ4=ON`, requires external `simde/x86/avx2.h`, `zstd.h`, `lz4.h`, and external `libzstd`/`liblz4` libraries without falling back to `third_party/`, and skips building the vendored entropy object). Individual overrides `-DZXDEC_USE_SYSTEM_ZSTD=ON` and `-DZXDEC_USE_SYSTEM_LZ4=ON` remain available. Set `CMAKE_PREFIX_PATH` or `ZXDEC_SIMDE_DIR` if system headers or libraries are outside standard include/library search paths. System builds use the versions supplied by the platform. The default (`-DZXDEC_USE_SYSTEM_DEPS=OFF`) build includes the vendored 1.6.0 Zstd and 1.12.0 LZ4 decompressors.
 
 ## CLI Benchmark & Verification Tool
 

@@ -18,4 +18,4 @@ chmod +x fuzz_repro_kit/libzxdec/repro_libzxdec_clang.sh
 
 Pass `0` as the second argument for fixture-only strict replay without mutation. Any ASan, LSan, or UBSan violation terminates immediately (`-fno-sanitize-recover=all`, `halt_on_error=1`) with a non-zero exit code.
 
-For full 6-format campaign metrics (287,053,606 executions, 5,419 minimized inputs, 0 crashes), see [`docs/libzxdec-fuzz-summary.md`](../../docs/libzxdec-fuzz-summary.md).
+The historical six-format libzxdec test recorded 287,053,606 executions. It exercised full decoding as well as other paths. The number of completed full decodes was not reported. Its 5,419 minimized inputs are not distributed. The 892 public inputs belong to a separate C99 test. See the [six-format summary](../../docs/libzxdec-fuzz-summary.md) for this run and the [C99 breakdown](../../docs/c99-fuzz-summary.md) for header probe counts.

@@ -4,6 +4,10 @@ Publisher: **ZhenXiang (Wuxi) Technology Co., Ltd.** (`帧象（无锡）科技�
 
 This page documents the reproducible offline fuzzing campaigns, source fingerprints, minimized corpus breakdown, and independent reproduction commands for the open-source **Apache-2.0 C99 ZXI reference decoder** (`reference/zxi_c99/`).
 
+Of 24,080,075,808 C99 executions, 23,563,312,749 were header or framing probes. The other 516,763,059 covered full-image, region and callback tests. Only the full-image group targeted a complete image (110,796,143 executions). This kit contains 892 minimized C99 inputs. The separate libzxdec run recorded 5,419 minimized inputs which are absent from this kit.
+
+C99 的 24,080,075,808 次执行中，23,563,312,749 次为帧头或封装探测。另 516,763,059 次包括全图、局部区域及回调测试，其中全图测试入口执行 110,796,143 次。本包提供 892 份 C99 精简输入，不含另一次 libzxdec 测试的 5,419 份精简输入。
+
 ---
 
 ## 1. Strict Scope Boundary & Source Fingerprints

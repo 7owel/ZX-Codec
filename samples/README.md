@@ -15,9 +15,9 @@ python -B samples/verify_samples.py
 - `vectors/layer-study.zxil` — 640×400 4-layer `ZXIL` document with embedded composite preview
 - `vectors/minimum.zxv1` — 324-byte `ZXV1INT` 1×1 12-bit 4-plane straight-alpha video frame with negative PTS (`SPEC-ZXV1` §6)
 
-## 10-Second Local Lossless Benchmark (`benchmark_quick.py`)
+## Local round trip (`benchmark_quick.py`)
 
-Any developer can verify ZX-Codec locally in under 10 seconds with zero large sample downloads after `pip install zx-codec numpy`:
+This example uses the proprietary `zx-codec` package under [EULA v7](../docs/licenses/LICENSE-FREEWARE-EULA.en.txt). The read-only `pyzxdec` package cannot encode. Run `python -m pip install zx-codec==2.2.2 numpy`, then run the following from the repository root.
 
 ```sh
 python -B samples/benchmark_quick.py

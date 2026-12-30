@@ -72,7 +72,7 @@ def zstd_decompress_exact(frame: bytes, expected_size: int, *, require_declared_
             require(std_zstd.get_frame_info(frame).decompressed_size == expected_size,
                     "ZXIL Zstd frame must declare the exact decoded length")
         dec = std_zstd.ZstdDecompressor()
-        out = dec.decompress(frame)
+        out = dec.decompress(frame, max_length=expected_size + 1)
         require(dec.eof and not dec.unused_data, "Zstd frame incomplete or has trailing bytes")
         require(len(out) == expected_size, f"Zstd decoded {len(out)} B != expected {expected_size} B")
         return out
@@ -94,6 +94,10 @@ def zstd_decompress_exact(frame: bytes, expected_size: int, *, require_declared_
     lib_name = ctypes.util.find_library("zstd")
     if lib_name:
         lib = ctypes.CDLL(lib_name)
+        lib.ZSTD_findFrameCompressedSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        lib.ZSTD_findFrameCompressedSize.restype = ctypes.c_size_t
+        require(lib.ZSTD_findFrameCompressedSize(frame, len(frame)) == len(frame),
+                "Zstd frame incomplete or has trailing bytes")
         if require_declared_size:
             lib.ZSTD_getFrameContentSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
             lib.ZSTD_getFrameContentSize.restype = ctypes.c_ulonglong
@@ -1545,10 +1549,18 @@ def decode_zxi_high_depth_stripe(stripe: bytes, w: int, rows: int, ch: int, dept
         planes_per_comp.append(comp_planes)
     require(pos == len(stripe), "Trailing bytes in ZXI high-depth tag-1 stripe")
 
-    recon: list[list[int]] = []
-    for c in range(ch):
-        lo_p = planes_per_comp[c][0]
-        hi_p = planes_per_comp[c][1] if unit == 2 else None
+    recon = _zxi_restore(planes_per_comp, w, rows, depth)
+    return _zxi_interleave(recon, n, ch, depth)
+
+
+def _zxi_restore(planes, w: int, rows: int, depth: int, *, kind: str = "folded"):
+    """Share the §3 inverse with §4.1 (raw byte innovations) and §5.1 (signed LL)."""
+    n = w * rows
+    mask = (1 << depth) - 1
+    recon = []
+    for component in planes:
+        lo_p = component[0]
+        hi_p = component[1] if len(component) == 2 else None
         vals = [0] * n
         prev_row = [0] * w
         for y in range(rows):
@@ -1558,16 +1570,27 @@ def decode_zxi_high_depth_stripe(stripe: bytes, w: int, rows: int, ch: int, dept
             for x in range(w):
                 idx = row_base + x
                 z = lo_p[idx] | ((hi_p[idx] << 8) if hi_p is not None else 0)
-                require(z <= mask, f"ZXI folded sample {z} > {mask}")
                 north = prev_row[x]
                 pred = north if x == 0 else median_predict(west, north, nw)
-                v = (pred + unfold_u32(z)) & mask
+                if kind == "tile":
+                    v = (z + (pred if x else 0)) & 255
+                elif kind == "ll":
+                    v = pred + z
+                    require(-4095 <= v <= 4095, "TW2 low coefficient out of range")
+                else:
+                    require(z <= mask, f"ZXI folded sample {z} > {mask}")
+                    v = (pred + unfold_u32(z)) & mask
                 vals[idx] = v
                 nw = north
                 west = v
                 prev_row[x] = v
         recon.append(vals)
+    return recon
 
+
+def _zxi_interleave(recon, n: int, ch: int, depth: int) -> bytes:
+    mask = (1 << depth) - 1
+    unit = 1 if depth == 8 else 2
     half_bias = 1 << (depth - 1)
     out = bytearray(n * ch * unit)
     for i in range(n):
@@ -1589,12 +1612,418 @@ def decode_zxi_high_depth_stripe(stripe: bytes, w: int, rows: int, ch: int, dept
     return bytes(out)
 
 
+_ZXI_L = 1 << 23
+
+
+class _ZxiStream:
+    """A bounded cursor shared by the Z8MP and TW2 rANS readers."""
+    def __init__(self, data):
+        self.data = memoryview(data)
+        self.pos = 0
+
+    def take(self, size):
+        p = self.pos
+        require(size <= len(self.data) - p, "Truncated ZXI substream")
+        self.pos += size
+        return self.data[p:self.pos]
+
+    def byte(self):
+        require(self.pos < len(self.data), "Truncated ZXI byte")
+        self.pos += 1
+        return self.data[self.pos - 1]
+
+    def finish(self):
+        require(self.pos == len(self.data), "Trailing bytes in ZXI substream")
+
+    def refill(self, state):
+        while state < _ZXI_L:
+            state = (state << 8) | self.byte()
+        return state
+
+    def symbol(self, model, state):
+        slot = state & 4095
+        value, start, freq = model[slot]
+        return value, self.refill(freq * (state >> 12) + slot - start)
+
+
+def _zxi_model(entries):
+    table = []
+    for value, freq in entries:
+        start = len(table)
+        require(0 < freq <= 4096 - start, "ZXI model frequency out of range")
+        table.extend([(value, start, freq)] * freq)
+    require(len(table) == 4096, "ZXI model frequency sum != 4096")
+    return table
+
+
+def _zxi_tile(stream, w, h):
+    """SPEC-ZXI-ZXIL §4. One matched-context RGB tile, including its header."""
+    magic, tw, th, reserved, profile, size = struct.unpack("<4s5I", stream.take(24))
+    require((magic, tw, th, reserved, profile) == (b"Z8MP", w, h, 0, 84), "Invalid Z8MP header")
+    src = _ZxiStream(stream.take(size))
+    flag, length = struct.unpack("<BI", src.take(5))
+    table = src.take(length)
+    if flag == 1:
+        table = zstd_decompress_exact(bytes(table), 6144)
+    else:
+        require(flag == 0 and length == 6144, "Invalid Z8MP table encoding")
+    models = [_zxi_model((i, f) for i, f in enumerate(freqs) if f)
+              for freqs in struct.iter_unpack("<256H", table)]
+    states = list(struct.unpack("<4I", src.take(16)))
+    require(all(_ZXI_L <= x < 1 << 31 for x in states), "Invalid Z8MP initial state")
+
+    # Contexts see *residuals*. Lane numbers continue across row and plane edges.
+    planes = []
+    area = w * h
+    for c, (a, b, d) in enumerate(((6, 1, 20), (3, 0, 9), (4, 0, 10))):
+        raw = bytearray(area)
+        prev = [0] * (w + 2)
+        for y in range(h):
+            curr = [0] * (w + 2)
+            for x in range(w):
+                l, t, r = prev[x], prev[x + 1], prev[x + 2]
+                total = l + t + r
+                ctx = 2 + (total > d) if total > a else int(max(l, t, r) > b)
+                i = y * w + x
+                j = (c * area + i) & 3
+                v, states[j] = src.symbol(models[4 * c + ctx], states[j])
+                raw[i] = v
+                curr[x + 1] = min(v, 256 - v)
+            prev = curr
+        planes.append((raw,))
+    src.finish()
+    require(states == [_ZXI_L] * 4, "Invalid Z8MP terminal state")
+    green, red_delta, blue_delta = _zxi_restore(planes, w, h, 8, kind="tile")
+    out = bytearray(3 * area)
+    for i, g in enumerate(green):
+        red = (g + red_delta[i] - 128) & 255
+        out[3 * i] = red
+        out[3 * i + 1] = g
+        out[3 * i + 2] = ((red + g) // 2 + blue_delta[i] - 128) & 255
+    return out
+
+
+def _zxi_tile_band(stream, w, rows, lengths=None):
+    out = bytearray(w * rows * 3)
+    for x in range(0, w, 512):
+        tw = min(512, w - x)
+        if lengths is None:
+            tile = _zxi_tile(stream, tw, rows)
+        else:
+            size, = struct.unpack("<I", lengths.take(4))
+            packet = _ZxiStream(stream.take(size))
+            tile = _zxi_tile(packet, tw, rows)
+            packet.finish()
+        for y in range(rows):
+            dst = (y * w + x) * 3
+            out[dst:dst + 3 * tw] = tile[y * tw * 3:(y + 1) * tw * 3]
+    return out
+
+
+def decode_zxi_fam3_tag5(payload: bytes, w: int, rows: int, ch: int) -> bytes:
+    require(ch == 3 and 1 <= rows <= 512, "ZXI tag 5 requires RGB and at most 512 rows")
+    stream = _ZxiStream(payload)
+    out = _zxi_tile_band(stream, w, rows)
+    stream.finish()
+    return bytes(out)
+
+
+def _decode_zxti(data, name):
+    """Legacy §4.2 wrapper for the same tiles, with a separate length directory."""
+    src = _ZxiStream(data)
+    magic, w, h, layout, icc = struct.unpack("<4sII8sI", src.take(24))
+    require(magic == b"ZXTI" and layout == b"\x08\x01\x01" + bytes(5), "Invalid ZXTI header")
+    require(1 <= w <= ZXI_MAX_DIM and 1 <= h <= ZXI_MAX_DIM, "Invalid ZXTI size")
+    src.take(icc)
+    tw, th, count = struct.unpack("<3I", src.take(12))
+    require((tw, th) == (min(w, 512), min(h, 512)), "Invalid ZXTI tile size")
+    require(count == ceil_div(w, tw) * ceil_div(h, th), "Invalid ZXTI tile count")
+    lengths = _ZxiStream(src.take(4 * count))
+    out = bytearray()
+    for y in range(0, h, th):
+        out.extend(_zxi_tile_band(src, w, min(h - y, th), lengths))
+    src.finish()
+    lengths.finish()
+    return {"file": name, "bytes": len(data), "geometry": f"{w}x{h} ch=3 D=8 alpha=0 ZXTI",
+            "icc_bytes": icc, "display_record": None, "stripes": ceil_div(h, th),
+            "stripe_tags": ["ZXTI:Z8MP"], "decoded_bytes": len(out),
+            "decoded_sha256": hashlib.sha256(out).hexdigest()}, bytes(out)
+
+
+def _tw_model(src):
+    used = src.byte()
+    if not used:
+        return None
+    entries = []
+    prev = 0
+    for _ in range(used):
+        key = src.byte()
+        gap, small = (src.byte(), src.byte()) if key == 255 else divmod(key, 8)
+        token = prev + gap
+        require(token < 108 and small <= 7, "Invalid TW2 token or frequency")
+        freq = 1 + small
+        if small == 7:
+            a = src.byte()
+            freq += (a & 127) + (src.byte() * 128 if a & 128 else 0)
+        entries.append((token, freq))
+        prev = token + 1
+    return _zxi_model(entries)
+
+
+def _tw_get(grid, x, y):
+    if not grid or not grid[0]:
+        return 0
+    return grid[clamp(y, 0, len(grid) - 1)][clamp(x, 0, len(grid[0]) - 1)]
+
+
+def _tw_neighbors(grid, x, y, left, right, *, errors=False):
+    w = grid[y][x - 1] if x > left else 0
+    n = grid[y - 1][x] if y else 0
+    nw = grid[y - 1][x - 1] if y and x > left else (n if errors else 0)
+    ne = grid[y - 1][x + 1] if y and x + 1 < right else n
+    ww = grid[y][x - 2] if x > left + 1 else w
+    nn = grid[y - 2][x] if y > 1 else n
+    return w, n, nw, ne, ww, nn
+
+
+def _tw_band(data, w, h, rev, low, direction=0, earlier=(), guide=None, color=None):
+    """§5.2. Detail and error taps are lane-local, low and guide taps are global."""
+    require(w * h or not data, "Nonempty TW2 packet for empty band")
+    grid = [[0] * w for _ in range(h)]
+    if not data:
+        return grid
+    src = _ZxiStream(data)
+    weights = list(struct.iter_unpack("<9h", src.take(72)))
+    require(all(abs(v) <= 256 for row in weights for v in row), "TW2 weight outside range")
+    chroma = guide is not None
+    models = [_tw_model(src) for _ in range(324 if chroma else 108)]
+    if rev == 2 and w >= 32 and w * h >= 256:
+        headers = list(struct.iter_unpack("<II", src.take(128)))
+        require(len(data) - src.pos < (1 << 31) - 5, "TW2 lanes too large")
+    else:
+        state, = struct.unpack("<I", src.take(4))
+        headers = [(len(data) - src.pos, state)]
+    require(sum(size for size, _ in headers) == len(data) - src.pos, "TW2 lane lengths")
+    errors = [[0] * w for _ in range(h)] if chroma else None
+    step, extra = divmod(w, len(headers))
+    left = 0
+    for lane, (size, state) in enumerate(headers):
+        require(_ZXI_L <= state < 1 << 31, "Invalid TW2 initial state")
+        stream = _ZxiStream(src.take(size))
+        right = left + step + (lane < extra)
+        for y in range(h):
+            for x in range(left, right):
+                west, north, nw, ne, ww, nn = _tw_neighbors(grid, x, y, left, right)
+                a = _tw_get(low, x, y)
+                e = _tw_get(low, x + 1, y)
+                s = _tw_get(low, x, y + 1)
+                if direction == 0:
+                    curve = (a + e - _tw_get(low, x - 1, y) - _tw_get(low, x + 2, y)) >> 2
+                elif direction == 1:
+                    curve = (a + s - _tw_get(low, x, y - 1) - _tw_get(low, x, y + 2)) >> 2
+                else:
+                    curve = (a + _tw_get(low, x + 1, y + 1) - e - s) >> 1
+                g, c = _tw_get(guide, x, y), _tw_get(color, x, y)
+                u = _tw_get(earlier[0], x, y) if direction else 0
+                v = _tw_get(earlier[1], x, y) if direction == 2 else 0
+                horiz, vert = abs(a - e), abs(a - s)
+                local = (abs(west) + abs(north) + abs(nw) + abs(ne) + abs(ww) + abs(nn) + 3) // 6
+                level = min(8, local.bit_length())
+                slope = min(3, (horiz + vert).bit_length() // 2)
+                ref = min(2, (abs(g) + abs(c) + abs(u) + abs(v)).bit_length() // 2)
+                index = (4 * level + slope) * 3 + ref
+                if chroma:
+                    err = (sum(_tw_neighbors(errors, x, y, left, right, errors=True)) + 3) // 6
+                    scale = (1 << level) // 2 + 1
+                    index = 3 * index + (0 if 3 * err < 2 * scale else 1 if 2 * err < 3 * scale else 2)
+                model = models[index]
+                require(model is not None, "Selected empty TW2 model")
+                token, state = stream.symbol(model, state)
+                if token >= 64:
+                    bits = (token - 64) // 4 + 4
+                    token = ((4 + (token & 3)) << bits) | (state & ((1 << bits) - 1))
+                    require(token <= 65535, "Invalid TW2 folded innovation")
+                    state = stream.refill(state >> bits)
+                residual = unfold_u32(token)
+                if chroma:
+                    errors[y][x] = abs(residual)
+                regime = int(horiz > vert) + 2 * (west * north > 0)
+                taps = (west, north, curve, g, c, ww, nn, u, v)
+                pred = (64 + sum(k * t for k, t in zip(weights[regime], taps))) >> 7
+                value = clamp(pred, -4095, 4095) + residual
+                require(-32768 <= value <= 32767, "TW2 coefficient out of range")
+                grid[y][x] = value
+        stream.finish()
+        require(state == _ZXI_L, "Invalid TW2 terminal state")
+        left = right
+    src.finish()
+    return grid
+
+
+def _tw_lift(lo, hi, inverse):
+    """Ordinary 5/3 lifting of a single line (§5.1), in place."""
+    if not hi:
+        return
+
+    def predict(sign):
+        for i in range(len(hi)):
+            hi[i] += sign * ((lo[i] + lo[min(i + 1, len(lo) - 1)]) >> 1)
+
+    def update(sign):
+        for i in range(len(lo)):
+            lo[i] += sign * ((hi[max(0, i - 1)] + hi[min(i, len(hi) - 1)] + 2) >> 2)
+
+    if inverse:
+        update(-1)
+        predict(1)
+    else:
+        predict(-1)
+        update(1)
+
+
+def _tw_transpose(rows):
+    return [list(col) for col in zip(*rows)]
+
+
+def _tw_split(rows):
+    lo, hi = [r[::2] for r in rows], [r[1::2] for r in rows]
+    for a, b in zip(lo, hi):
+        _tw_lift(a, b, False)
+    return _tw_transpose(lo), _tw_transpose(hi)
+
+
+def _tw_join(lo, hi):
+    if not hi:
+        return _tw_transpose(lo)
+    lines = []
+    for a, b in zip(lo, hi):
+        a, b = list(a), list(b)
+        _tw_lift(a, b, True)
+        row = [0] * (len(a) + len(b))
+        row[::2], row[1::2] = a, b
+        lines.append(row)
+    return _tw_transpose(lines)
+
+
+def _tw_inverse(low, bands):
+    h, v, d = bands
+    cols = _tw_join(_tw_transpose(low), _tw_transpose(v))
+    other = _tw_join(_tw_transpose(h), _tw_transpose(d))
+    return _tw_transpose(_tw_join(cols, other))
+
+
+def _tw_luma(w, h, low, bands, weights):
+    hor, ver, diag = bands
+    last_x, last_y = (w - 1) & ~1, (h - 1) & ~1
+    result = [[0] * w for _ in range(h)]
+
+    def p(x, y):
+        return _tw_get(result, x, y)
+
+    def put(x, y, value):
+        require(0 <= value <= 255, "TW2 luma out of range")
+        result[y][x] = value
+
+    def cross(a, b, c, d):
+        f, s = abs(a - b) + 1, abs(c - d) + 1
+        return ((a + b) * s + (c + d) * f + f + s) // (2 * (f + s))
+
+    for y in range(0, h, 2):
+        for x in range(0, w, 2):
+            i, j = x // 2, y // 2
+            total = (_tw_get(hor, i - 1, j) + _tw_get(hor, i, j)
+                     + _tw_get(ver, i, j - 1) + _tw_get(ver, i, j))
+            put(x, y, low[j][i] - ((total + 4) >> 3))
+        for x in range(1, w, 2):
+            put(x, y, hor[y // 2][x // 2] + ((p(x - 1, y) + p(min(x + 1, last_x), y)) >> 1))
+    for parity, band in enumerate((ver, diag)):
+        for y in range(1, h, 2):
+            t, b = y - 1, min(y + 1, last_y)
+            for x in range(parity, w, 2):
+                l, r = x - 1, min(x + 1, last_x) if parity else x + 1
+                n, s = p(x, t), p(x, b)
+                nw, ne, sw, se = p(l, t), p(r, t), p(l, b), p(r, b)
+                outer = p(x, t - 2) + p(x, min(b + 2, last_y))
+                if not parity:
+                    axial, fwd, back = abs(n - s), abs(nw - se), abs(ne - sw)
+                    base = (n + s) >> 1
+                    reg = 1 + (1 if fwd < axial and fwd <= back else 2 if back < axial else 0)
+                    taps = (((nw + se + 1) >> 1) - base, ((ne + sw + 1) >> 1) - base,
+                            (n + s - outer + 2) >> 2, (nw + ne - 2*n - sw - se + 2*s + 2) >> 2)
+                else:
+                    a, d = p(l, y), p(r, y)
+                    ax, di = a + d + n + s, nw + ne + sw + se
+                    base, reg = cross(a, d, n, s), 0
+                    taps = (((ax + 2) >> 2) - base, (ax - di + 2) >> 2,
+                            cross(nw, se, ne, sw) - ((di + 2) >> 2),
+                            (ax - p(l - 2, y) - p(min(r + 2, last_x), y) - outer + 2) >> 2)
+                delta = (128 + sum(weights[4 * reg + k] * tap for k, tap in enumerate(taps))) >> 8
+                put(x, y, band[y // 2][x // 2] + clamp(base + delta, 0, 255))
+    return result
+
+
+def _tw_details(parts, w, h, rev, low, guide=None, color=None):
+    out = []
+    for d, payload in enumerate(parts):
+        bw = (w + (d == 1)) // 2
+        bh = (h + (d == 0)) // 2
+        out.append(_tw_band(payload, bw, bh, rev, low, d, out,
+                            guide[d] if guide else None, color[d] if color else None))
+    return out
+
+
+def decode_zxi_tw2(stripe: bytes, w: int, h: int) -> bytes:
+    """§5. Family 1 and the 'T' alternative of family 3 share the full prefix."""
+    src = _ZxiStream(stripe)
+    require(src.take(3) == b"TW2", "Invalid TW2 signature")
+    rev = src.byte()
+    require(rev in (1, 2), "Unsupported TW2 revision")
+    weights = struct.unpack("<16h", src.take(32))
+    require(all(abs(v) <= 512 for v in weights), "Invalid TW2 luma weights")
+    parts = [src.take(n) for n in struct.unpack("<21I", src.take(84))]
+    src.finish()
+    lw, lh = (w + 1) // 2, (h + 1) // 2
+    cw, ch = (lw + 1) // 2, (lh + 1) // 2
+    planes, guide, color = [], None, None
+    for c in range(3):
+        base = 7 * c
+        ll = _tw_band(parts[base], cw, ch, rev, [[0]])
+        flat = [value for row in ll for value in row]
+        restored, = _zxi_restore([(flat,)], cw, ch, 0, kind="ll")
+        ll = [restored[i:i + cw] for i in range(0, len(restored), cw)]
+        coarse = _tw_details(parts[base + 1:base + 4], lw, lh, rev, ll)
+        low = _tw_inverse(ll, coarse)
+        detail = _tw_details(parts[base + 4:base + 7], w, h, rev, low, guide, color)
+        if c == 0:
+            y = _tw_luma(w, h, low, detail, weights)
+            planes.append(y)
+            # Chroma is guided by an ordinary split of the reconstructed Y.
+            lo, hi = _tw_split(y)
+            _, v = _tw_split(lo)
+            hor, diag = _tw_split(hi)
+            guide = hor, v, diag
+        else:
+            if c == 1:
+                color = detail
+            planes.append(_tw_inverse(low, detail))
+    out = bytearray()
+    for rows in zip(*planes):
+        for yval, co, cg in zip(*rows):
+            mid = yval - (cg >> 1)
+            b = mid - (co >> 1)
+            r, g = b + co, mid + cg
+            require(0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255, "TW2 RGB out of range")
+            out.extend((r, g, b))
+    require(len(out) == w * h * 3, "TW2 pixel count mismatch")
+    return bytes(out)
+
+
 def decode_zxi_fam3_tag2(payload: bytes, w: int, rows: int, ch: int) -> bytes:
     require(ch in (3, 4), "ZXI family 3 tag 2 requires RGB or RGBA")
     n = w * rows
     p_bytes = ceil_div(n, 8)
     expected_dec = 24 * p_bytes + (n if ch == 4 else 0)
-    raw = zstd_decompress_exact(payload, expected_dec)
+    raw = zstd_decompress_exact(payload, expected_dec, require_declared_size=True)
     q = [[0] * n for _ in range(3)]
     for c in range(3):
         for b in range(8):
@@ -1667,6 +2096,8 @@ def decode_zxi_fam2_tag2(payload: bytes, w: int, rows: int, ch: int) -> bytes:
 
 
 def decode_zxi_bytes(data: bytes, name: str = "input.zxi") -> tuple[dict, bytes]:
+    if data[:4] == b"ZXTI":
+        return _decode_zxti(data, name)
     total = len(data)
     require(total >= 32 and data[:8] == b"ZXI27S\r\n", "Invalid or truncated ZXI27S header")
     w, h, s, icc_len, ch, depth, alpha, fam, req = struct.unpack_from("<IIIIBBBBI", data, 8)
@@ -1712,6 +2143,10 @@ def decode_zxi_bytes(data: bytes, name: str = "input.zxi") -> tuple[dict, bytes]
                 require(stripe[0] == 0, "ZXI Gray fam=0 requires tag 0")
             pixels.extend(decode_zxi_high_depth_stripe(stripe, w, rows, ch, depth))
             stripe_tags.append(f"f0:t{stripe[0]}")
+        elif fam == 1 or (fam == 3 and stripe[0] == ord("T")):
+            require(depth == 8 and ch == 3, "TW2 requires RGB8")
+            pixels.extend(decode_zxi_tw2(stripe, w, rows))
+            stripe_tags.append(f"f{fam}:TW2")
         elif fam == 2:
             require(depth == 16, "ZXI fam=2 requires D=16")
             tag = stripe[0]
@@ -1732,13 +2167,15 @@ def decode_zxi_bytes(data: bytes, name: str = "input.zxi") -> tuple[dict, bytes]
                 require(len(stripe) == expected_lit, f"ZXI fam=3 tag=0 length {len(stripe)} != {expected_lit}")
                 pixels.extend(stripe[1:])
             elif tag == 1:
-                pixels.extend(zstd_decompress_exact(stripe[1:], w * rows * ch))
+                pixels.extend(zstd_decompress_exact(stripe[1:], w * rows * ch, require_declared_size=True))
             elif tag == 2:
                 pixels.extend(decode_zxi_fam3_tag2(stripe[1:], w, rows, ch))
             elif tag == 4:
                 pixels.extend(decode_zxi_high_depth_stripe(stripe[1:], w, rows, ch, 8))
+            elif tag == 5:
+                pixels.extend(decode_zxi_fam3_tag5(stripe[1:], w, rows, ch))
             else:
-                raise AssertionError(f"ZXI fam=3 tag {tag} not implemented in pure-Python verifier")
+                raise AssertionError(f"Unsupported ZXI fam=3 tag {tag}")
             stripe_tags.append(f"f3:t{tag}")
         else:
             raise AssertionError(f"Unsupported ZXI family {fam}")
@@ -2886,9 +3323,17 @@ def main() -> int:
     require(zxf_res.get("parity_verified") is True, "ZXF SHA-256 parity not verified")
     summary["fixtures"]["sample.zxf"] = zxf_res  # type: ignore[index]
     print(f"  PASS {zxf_res}")
-    if args.extra_zxf is not None and args.extra_zxf.is_file():
-        extra_res = verify_zxf(args.extra_zxf.resolve(), decode_pixels=False)
-        print(f"  PASS (extra) {extra_res}")
+    if args.extra_zxf is not None:
+        extra_path = args.extra_zxf.resolve()
+        require(extra_path.is_file(), f"Requested --extra-zxf file not found or unreadable: {args.extra_zxf}")
+        extra_res = verify_zxf(extra_path, decode_pixels=False)
+        extra_res["structure_only"] = True
+        extra_res["note"] = (
+            "Container/header and packet-kind whitelist structure check only; "
+            "does not substitute for offline ZX-Codec-Exporter full-channel recovery."
+        )
+        summary["extra_zxf"] = extra_res
+        print(f"  PASS (extra, structure-only container/header/packet-whitelist) {extra_res}")
 
     print("=== [4/6] SPEC-ZXV1.md — ZXV1INT Verification (All Frames + ZXV1MSTR Tail + Standard Zstd + SHA-256) ===")
     zxv1_sha, zxv1_bytes = manifest["sample.zxv1"]

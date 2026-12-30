@@ -12,7 +12,9 @@
 #include <atomic>
 #include <bit>
 #include <climits>
+#include <condition_variable>
 #include <cstring>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -22,6 +24,10 @@
 #include <string_view>
 #include <thread>
 #include <vector>
+
+#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
+#  include <immintrin.h>
+#endif
 
 #ifdef _WIN32
 #  ifndef WIN32_LEAN_AND_MEAN
@@ -49,6 +55,14 @@ using View = std::span<const Byte>;
 
 inline void require(bool ok, const char* msg) {
     if (!ok) throw std::runtime_error(msg);
+}
+
+inline void cpu_pause() noexcept {
+#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
+    _mm_pause();
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    std::atomic_signal_fence(std::memory_order_seq_cst);
+#endif
 }
 
 template <class T> inline T load_u(const uint8_t* p) noexcept {
@@ -355,23 +369,35 @@ void decode_ids(Cursor& in, uint8_t* dst, size_t n) {
     }
 }
 
+struct DecodeBounds {
+    int row_lo = 0;
+    int row_hi = 0;
+    int col_hi = 0;
+};
+
 constexpr size_t kMicroBlockSamples = 1024;
 
 template <class T>
-void unpack_micro1024(const uint8_t* src, size_t n, uint8_t* planes) noexcept {
-    size_t in_pos = 0;
-    for (size_t pos = 0; pos < n; pos += kMicroBlockSamples) {
-        const size_t cnt = std::min(kMicroBlockSamples, n - pos);
+void unpack_micro1024_slice(const uint8_t* src, size_t total_n, size_t start_sample,
+                            size_t count, uint8_t* dst_planes) noexcept {
+    size_t done = 0;
+    while (done < count) {
+        const size_t pos = start_sample + done;
+        const size_t bstart = (pos / kMicroBlockSamples) * kMicroBlockSamples;
+        const size_t cnt = std::min(kMicroBlockSamples, total_n - bstart);
+        const size_t boff = pos - bstart;
+        const size_t take = std::min(count - done, cnt - boff);
+        const uint8_t* blk_src = src + bstart * sizeof(T);
         for (size_t b = 0; b < sizeof(T); ++b) {
-            std::memcpy(planes + b * n + pos, src + in_pos, cnt);
-            in_pos += cnt;
+            std::memcpy(dst_planes + b * count + done, blk_src + b * cnt + boff, take);
         }
+        done += take;
     }
 }
 
 template <class T>
 void unpack_fused_planes(Entropy& entropy, Cursor& in, uint8_t* dst, const uint8_t* root,
-                         int w, int h, bool floating, unsigned m) {
+                         int w, int h, bool floating, unsigned m, DecodeBounds bounds) {
     const size_t n = size_t(w) * h;
     require(m <= 3, "Unknown ZXF2 predictor");
     if (floating && m == 0) {
@@ -380,24 +406,37 @@ void unpack_fused_planes(Entropy& entropy, Cursor& in, uint8_t* dst, const uint8
             "Zero-order floating-point ZXF2 coding is not enabled in public libzxdec");
     }
     require(n <= 65536, "Oversized magicless ZXF2 packet");
-    PlaneInput inputs[4]{};
     auto& buf = entropy.planes;
     buf.resize(sizeof(T) * n);
     read_fused(entropy, in, buf);
+    if ((m & 2) == 0 && (bounds.row_lo > 0 || bounds.row_hi < h || bounds.col_hi < w)) {
+        const size_t row_bytes = size_t(w) * sizeof(T);
+        for (int y = bounds.row_lo; y < bounds.row_hi; ++y) {
+            PlaneInput row_inputs[4]{};
+            for (size_t b = 0; b < sizeof(T); ++b) row_inputs[b] = {buf.data() + b * n + size_t(y) * w, 0};
+            inverse_dispatch(sizeof(T), floating, m, row_inputs, dst + size_t(y) * row_bytes,
+                             root ? root + size_t(y) * row_bytes : nullptr, bounds.col_hi, 1, entropy.prev_row);
+        }
+        return;
+    }
+    PlaneInput inputs[4]{};
     for (size_t b = 0; b < sizeof(T); ++b) inputs[b] = {buf.data() + b * n, 0};
-    inverse_dispatch(sizeof(T), floating, m, inputs, dst, root, w, h, entropy.prev_row);
+    inverse_dispatch(sizeof(T), floating, m, inputs, dst, root, w, bounds.row_hi, entropy.prev_row);
 }
 
 template <class T>
 void unpack_single_stream(Entropy& entropy, Cursor& in, uint8_t* dst, const uint8_t* root,
-                          int w, int h, bool floating, unsigned m, unsigned layout) {
+                          int w, int h, bool floating, unsigned m, unsigned layout, DecodeBounds bounds) {
     const size_t n = size_t(w) * h;
     const size_t raw_bytes = sizeof(T) * n;
     require(layout <= 2 && m <= 3, "Unknown ZXF2 single-stream layout");
     if (layout == 2) {
         require(!root, "Literal single-stream packet cannot use root anchor");
         const auto src = in.take(raw_bytes);
-        std::memcpy(dst, src.data(), raw_bytes);
+        const size_t row_bytes = size_t(w) * sizeof(T);
+        std::memcpy(dst + size_t(bounds.row_lo) * row_bytes,
+                    src.data() + size_t(bounds.row_lo) * row_bytes,
+                    size_t(bounds.row_hi - bounds.row_lo) * row_bytes);
         return;
     }
     if (floating && m == 0) {
@@ -413,45 +452,64 @@ void unpack_single_stream(Entropy& entropy, Cursor& in, uint8_t* dst, const uint
         entropy.micro.resize(raw_bytes);
         require(ZSTD_decompressDCtx(entropy.decoder(), entropy.micro.data(), raw_bytes, src.data(), src.size()) == raw_bytes,
                 "Invalid ZXF2 micro-interleaved Zstd payload");
-        if ((m & 2) == 0 && (size_t(w) % kMicroBlockSamples) == 0) {
+        if ((m & 2) == 0) {
             const size_t row_bytes = size_t(w) * sizeof(T);
-            buf.resize(row_bytes);
+            const size_t col_cnt = size_t(bounds.col_hi);
+            buf.resize(col_cnt * sizeof(T));
             PlaneInput row_inputs[4]{};
-            for (size_t b = 0; b < sizeof(T); ++b) row_inputs[b] = {buf.data() + b * size_t(w), 0};
-            for (int y = 0; y < h; ++y) {
-                unpack_micro1024<T>(entropy.micro.data() + size_t(y) * row_bytes, size_t(w), buf.data());
+            for (size_t b = 0; b < sizeof(T); ++b) row_inputs[b] = {buf.data() + b * col_cnt, 0};
+            for (int y = bounds.row_lo; y < bounds.row_hi; ++y) {
+                unpack_micro1024_slice<T>(entropy.micro.data(), n, size_t(y) * w, col_cnt, buf.data());
                 inverse_dispatch(sizeof(T), floating, m, row_inputs, dst + size_t(y) * row_bytes,
-                                 root ? root + size_t(y) * row_bytes : nullptr, w, 1, entropy.prev_row);
+                                 root ? root + size_t(y) * row_bytes : nullptr, bounds.col_hi, 1, entropy.prev_row);
             }
             return;
         }
-        buf.resize(raw_bytes);
-        unpack_micro1024<T>(entropy.micro.data(), n, buf.data());
-    } else {
-        buf.resize(raw_bytes);
-        require(ZSTD_decompressDCtx(entropy.decoder(), buf.data(), raw_bytes, src.data(), src.size()) == raw_bytes,
-                "Invalid ZXF2 single-stream Zstd payload");
+        const size_t need_n = size_t(bounds.row_hi) * size_t(w);
+        buf.resize(need_n * sizeof(T));
+        unpack_micro1024_slice<T>(entropy.micro.data(), n, 0, need_n, buf.data());
+        PlaneInput inputs[4]{};
+        for (size_t b = 0; b < sizeof(T); ++b) inputs[b] = {buf.data() + b * need_n, 0};
+        inverse_dispatch(sizeof(T), floating, m, inputs, dst, root, w, bounds.row_hi, entropy.prev_row);
+        return;
+    }
+    buf.resize(raw_bytes);
+    require(ZSTD_decompressDCtx(entropy.decoder(), buf.data(), raw_bytes, src.data(), src.size()) == raw_bytes,
+            "Invalid ZXF2 single-stream Zstd payload");
+    if ((m & 2) == 0 && (bounds.row_lo > 0 || bounds.row_hi < h || bounds.col_hi < w)) {
+        const size_t row_bytes = size_t(w) * sizeof(T);
+        for (int y = bounds.row_lo; y < bounds.row_hi; ++y) {
+            PlaneInput row_inputs[4]{};
+            for (size_t b = 0; b < sizeof(T); ++b) row_inputs[b] = {buf.data() + b * n + size_t(y) * w, 0};
+            inverse_dispatch(sizeof(T), floating, m, row_inputs, dst + size_t(y) * row_bytes,
+                             root ? root + size_t(y) * row_bytes : nullptr, bounds.col_hi, 1, entropy.prev_row);
+        }
+        return;
     }
     PlaneInput inputs[4]{};
     for (size_t b = 0; b < sizeof(T); ++b) inputs[b] = {buf.data() + b * n, 0};
-    inverse_dispatch(sizeof(T), floating, m, inputs, dst, root, w, h, entropy.prev_row);
+    inverse_dispatch(sizeof(T), floating, m, inputs, dst, root, w, bounds.row_hi, entropy.prev_row);
 }
 
 template <class T>
 void unpack_channel(Entropy& entropy, Cursor& in, uint8_t* dst, int w, int h, uint8_t type,
-                    uint16_t anchor, const uint8_t* root) {
+                    uint16_t anchor, const uint8_t* root, DecodeBounds bounds) {
     const size_t n = size_t(w) * h;
     const bool floating = type != ZXDEC_HDR_UINT;
     const auto kind = in.get<uint8_t>();
     if (kind == 0) {
         const T a = in.get<T>();
-        for (size_t i = 0; i < n; ++i) store_u(dst + sizeof(T) * i, a);
+        for (int y = bounds.row_lo; y < bounds.row_hi; ++y) {
+            uint8_t* row_dst = dst + size_t(y) * size_t(w) * sizeof(T);
+            for (int x = 0; x < bounds.col_hi; ++x) store_u(row_dst + sizeof(T) * size_t(x), a);
+        }
         return;
     }
     if (kind == 1) {
         throw zxdec_internal::StatusError(
             ZXDEC_ERR_UNSUPPORTED,
-            "Per-plane isolated ZXF2 channel coding is not enabled in public libzxdec");
+            "This file uses a legacy v2.0.x isolated per-plane ZXF2 layout outside the v2.1.0+ unified single-stream "
+            "ZXF2 public whitelist; recover all channels bit-exact to OpenEXR offline with ZX-Codec-Exporter (--hdr-format exr)");
     }
     if (kind == 2) {
         require(!floating && sizeof(T) == 4, "ID dictionary on floating channel");
@@ -463,30 +521,35 @@ void unpack_channel(Entropy& entropy, Cursor& in, uint8_t* dst, int w, int h, ui
         const auto ref = in.get<uint16_t>();
         require(root && ref == anchor && submode <= 14, "Invalid ZXF2 anchored packet");
         if (!submode) {
-            std::memcpy(dst, root, n * sizeof(T));
+            const size_t row_bytes = size_t(w) * sizeof(T);
+            std::memcpy(dst + size_t(bounds.row_lo) * row_bytes,
+                        root + size_t(bounds.row_lo) * row_bytes,
+                        size_t(bounds.row_hi - bounds.row_lo) * row_bytes);
             return;
         }
         if (submode <= 4) {
             throw zxdec_internal::StatusError(
                 ZXDEC_ERR_UNSUPPORTED,
-                "Per-plane isolated anchored ZXF2 channel coding is not enabled in public libzxdec");
+                "This file uses a legacy v2.0.x isolated per-plane anchored ZXF2 layout outside the v2.1.0+ unified "
+                "single-stream ZXF2 public whitelist; recover all channels bit-exact to OpenEXR offline with "
+                "ZX-Codec-Exporter (--hdr-format exr)");
         }
         if (submode >= 9) {
             const bool micro = submode >= 12;
             const unsigned pred = submode - (micro ? 11u : 8u);
-            unpack_single_stream<T>(entropy, in, dst, root, w, h, floating, pred, micro ? 1u : 0u);
+            unpack_single_stream<T>(entropy, in, dst, root, w, h, floating, pred, micro ? 1u : 0u, bounds);
             return;
         }
-        unpack_fused_planes<T>(entropy, in, dst, root, w, h, floating, submode - 5u);
+        unpack_fused_planes<T>(entropy, in, dst, root, w, h, floating, submode - 5u, bounds);
         return;
     }
     if (kind == 4) {
-        unpack_fused_planes<T>(entropy, in, dst, nullptr, w, h, floating, in.get<uint8_t>());
+        unpack_fused_planes<T>(entropy, in, dst, nullptr, w, h, floating, in.get<uint8_t>(), bounds);
         return;
     }
     if (kind == 7) {
         const auto flags = in.get<uint8_t>();
-        unpack_single_stream<T>(entropy, in, dst, nullptr, w, h, floating, flags & 0x0Fu, flags >> 4);
+        unpack_single_stream<T>(entropy, in, dst, nullptr, w, h, floating, flags & 0x0Fu, flags >> 4, bounds);
         return;
     }
     if (kind == 6) {
@@ -545,13 +608,210 @@ struct Entry { uint64_t pos; uint32_t size; };
 } // namespace
 
 struct HdrReader::Impl {
+    // A single worker owns these buffers until its batch returns. Retain only
+    // one stripe's packets, one root and one dependent (never a full ROI).
+    struct Target {
+        uint8_t* dst;
+        uint32_t x, top, width, height, dst_stride_px;
+        size_t next;
+    };
+    struct Selection {
+        size_t head = SIZE_MAX, child = SIZE_MAX, sibling = SIZE_MAX;
+    };
+    struct Workspace {
+        Entropy entropy;
+        Bytes scratch, root_plane, crop_plane;
+        std::vector<Entry> packets;
+        std::vector<Selection> channels;
+        std::vector<Target> targets;
+    };
+
+    // Per-reader persistent worker pool (cleanly joined in ~Impl; zero global static threads).
+    struct LocalPool {
+        std::mutex mtx;
+        std::condition_variable work_cv;
+        std::condition_variable done_cv;
+        std::vector<std::thread> helpers;
+        Workspace caller_ws;
+
+        std::atomic<size_t> next{0};
+        std::atomic<size_t> active_done{0};
+        std::atomic<bool> failed{false};
+        std::mutex err_mtx;
+        std::exception_ptr err;
+
+        size_t total_tasks = 0;
+        size_t active_helpers = 0;
+        uint64_t gen = 0;
+        bool stop = false;
+        void (*trampoline)(void*, size_t, Workspace&) = nullptr;
+        void* ctx = nullptr;
+
+        ~LocalPool() noexcept {
+            {
+                std::lock_guard lk(mtx);
+                stop = true;
+            }
+            work_cv.notify_all();
+            for (auto& t : helpers) {
+                if (t.joinable()) t.join();
+            }
+        }
+
+        void run_loop(Workspace& ws) noexcept {
+            try {
+                while (!failed.load(std::memory_order_relaxed)) {
+                    const size_t i = next.fetch_add(1, std::memory_order_relaxed);
+                    if (i >= total_tasks) break;
+                    trampoline(ctx, i, ws);
+                }
+            } catch (...) {
+                failed.store(true, std::memory_order_relaxed);
+                std::lock_guard guard(err_mtx);
+                if (!err) err = std::current_exception();
+            }
+        }
+
+        void ensure_helpers(size_t need) {
+            if (helpers.size() >= need) return;
+            uint64_t init_gen = 0;
+            {
+                std::lock_guard lk(mtx);
+                init_gen = gen;
+            }
+            helpers.reserve(need);
+            while (helpers.size() < need) {
+                const size_t id = helpers.size();
+                helpers.emplace_back([this, id, init_gen] {
+                    Workspace ws;
+                    uint64_t seen = init_gen;
+                    for (;;) {
+                        size_t round_helpers = 0;
+                        {
+                            std::unique_lock lk(mtx);
+                            work_cv.wait(lk, [&] { return stop || (gen != seen && id < active_helpers); });
+                            if (stop) return;
+                            seen = gen;
+                            round_helpers = active_helpers;
+                        }
+                        run_loop(ws);
+                        if (active_done.fetch_add(1, std::memory_order_acq_rel) + 1 == round_helpers) {
+                            std::lock_guard lk(mtx);
+                            done_cv.notify_one();
+                        }
+                    }
+                });
+            }
+        }
+
+        template <class Fn>
+        void dispatch(size_t tasks, size_t n_threads, Fn& fn) {
+            const size_t need_helpers = n_threads - 1;
+            ensure_helpers(need_helpers);
+            {
+                std::lock_guard lk(mtx);
+                total_tasks = tasks;
+                active_helpers = need_helpers;
+                next.store(0, std::memory_order_relaxed);
+                active_done.store(0, std::memory_order_relaxed);
+                failed.store(false, std::memory_order_relaxed);
+                err = nullptr;
+                ctx = &fn;
+                trampoline = [](void* p, size_t idx, Workspace& ws) {
+                    (*static_cast<Fn*>(p))(idx, ws);
+                };
+                ++gen;
+            }
+            work_cv.notify_all();
+            run_loop(caller_ws);
+            for (int spin = 0; spin < 256; ++spin) {
+                if (active_done.load(std::memory_order_acquire) == need_helpers) break;
+                cpu_pause();
+            }
+            if (active_done.load(std::memory_order_acquire) < need_helpers) {
+                std::unique_lock lk(mtx);
+                done_cv.wait(lk, [&] { return active_done.load(std::memory_order_acquire) == need_helpers; });
+            }
+            std::exception_ptr thrown = err;
+            err = nullptr;
+            if (thrown) std::rethrow_exception(thrown);
+        }
+    };
+
     std::unique_ptr<Mapping> mapped_file;
     View wire;
     ReadAt read_at;
     mutable std::mutex callback_mutex;
     uint64_t total_size = 0;
     Spec spec;
+
+    // v2 stripe directory (and wire-only lazy cached channel packet table)
     std::vector<Entry> stripes;
+    mutable std::unique_ptr<std::once_flag[]> v2_stripe_once;
+    mutable std::vector<std::vector<Entry>> v2_stripe_packets;
+
+    // Thread-safe reusable workspace freelist + per-reader persistent LocalPool
+    mutable std::mutex ws_mutex;
+    mutable std::vector<std::unique_ptr<Workspace>> ws_free;
+    mutable std::atomic<bool> pool_busy{false};
+    mutable std::unique_ptr<LocalPool> local_pool;
+
+    std::unique_ptr<Workspace> acquire_ws() const {
+        std::lock_guard lk(ws_mutex);
+        if (!ws_free.empty()) {
+            auto ws = std::move(ws_free.back());
+            ws_free.pop_back();
+            return ws;
+        }
+        return std::make_unique<Workspace>();
+    }
+    void release_ws(std::unique_ptr<Workspace> ws) const noexcept {
+        if (!ws) return;
+        std::lock_guard lk(ws_mutex);
+        if (ws_free.size() < 64) ws_free.push_back(std::move(ws));
+    }
+
+    struct WsLease {
+        const Impl* owner;
+        std::unique_ptr<Workspace> ws;
+        explicit WsLease(const Impl* o) : owner(o), ws(o->acquire_ws()) {}
+        ~WsLease() noexcept { owner->release_ws(std::move(ws)); }
+        Workspace& operator*() noexcept { return *ws; }
+    };
+
+    template <class Fn>
+    void run_tasks(size_t tasks, uint32_t workers, Fn&& fn) const {
+        require(workers >= 1u && workers <= 256u, "ZXF worker count must be 1..256");
+        if (!tasks) return;
+        const size_t n = std::min<size_t>(workers, tasks);
+        if (n <= 1) {
+            WsLease lease(this);
+            for (size_t i = 0; i < tasks; ++i) fn(i, *lease);
+            return;
+        }
+        if (!pool_busy.exchange(true, std::memory_order_acquire)) {
+            struct BusyGuard {
+                std::atomic<bool>& flag;
+                ~BusyGuard() noexcept { flag.store(false, std::memory_order_release); }
+            } guard{pool_busy};
+            if (!local_pool) local_pool = std::make_unique<LocalPool>();
+            local_pool->dispatch(tasks, n, fn);
+            return;
+        }
+        // Concurrent caller on the same HdrReader: fall back cleanly while still reusing workspaces.
+        struct PooledState {
+            const Impl* owner = nullptr;
+            std::unique_ptr<Workspace> ws;
+            ~PooledState() noexcept { if (owner && ws) owner->release_ws(std::move(ws)); }
+            Workspace& get(const Impl* o) {
+                if (!ws) { owner = o; ws = o->acquire_ws(); }
+                return *ws;
+            }
+        };
+        parallel_jobs<PooledState>(tasks, workers, [&](size_t idx, PooledState& st) {
+            fn(idx, st.get(this));
+        });
+    }
 
     void fetch(uint64_t at, std::span<uint8_t> dst) const {
         require(at <= total_size && dst.size() <= total_size - at, "ZXF read out of bounds");
@@ -587,7 +847,8 @@ struct HdrReader::Impl {
         if (std::memcmp(sig.data(), "ZXF1", 4) == 0) {
             throw zxdec_internal::StatusError(
                 ZXDEC_ERR_UNSUPPORTED,
-                "Legacy ZXF1 streams are not supported in public libzxdec");
+                "Legacy ZXF1 streams are not supported in public libzxdec; "
+                "recover bit-exact OpenEXR offline with ZX-Codec Exporter (--hdr-format exr)");
         }
         require(std::memcmp(sig.data(), "ZXF2", 4) == 0 &&
                 head.get<uint16_t>() == 2 && head.get<uint16_t>() == kStripeRows,
@@ -628,30 +889,110 @@ struct HdrReader::Impl {
             expected += n;
         }
         require(expected == total_size, "ZXF2 file length mismatch");
+        if (!wire.empty()) {
+            v2_stripe_once = std::make_unique<std::once_flag[]>(n_stripes);
+            v2_stripe_packets.resize(n_stripes);
+        }
     }
 
-    // A single worker owns these buffers until its batch returns. Retain only
-    // one stripe's packets, one root and one dependent (never a full ROI).
-    struct Target {
-        uint8_t* dst;
-        uint32_t x, top, width, height;
-        size_t next;
-    };
-    struct Selection {
-        size_t head = SIZE_MAX, child = SIZE_MAX, sibling = SIZE_MAX;
-    };
-    struct Workspace {
-        Entropy entropy;
-        Bytes scratch, root_plane, crop_plane;
-        std::vector<Entry> packets;
-        std::vector<Selection> channels;
-        std::vector<Target> targets;
-    };
+    const std::vector<Entry>& resolve_v2_packets(int band, int rows, Workspace& ws) const {
+        const size_t num_ch = spec.names.size();
+        auto scan = [&](std::vector<Entry>& out) {
+            const auto entry = stripes[band];
+            uint64_t pos = entry.pos, end = pos + entry.size;
+            out.resize(num_ch);
+            for (size_t c = 0; c < num_ch; ++c) {
+                std::array<uint8_t, 4> hdr_bytes{};
+                require(hdr_bytes.size() <= end - pos, "Truncated ZXF2 channel packet");
+                fetch(pos, hdr_bytes);
+                pos += hdr_bytes.size();
+                const auto length = load_u<uint32_t>(hdr_bytes.data());
+                require(length && length <= end - pos && length <= mixed_packet_limit(spec, rows, c),
+                        "Invalid ZXF2 channel extent");
+                out[c] = {pos, length};
+                pos += length;
+            }
+            require(pos == end, "Unexpected bytes in ZXF2 stripe");
+        };
+        // Only cache on memory/mmap wire readers so callback readers keep exact per-call I/O semantics.
+        if (!wire.empty()) {
+            std::call_once(v2_stripe_once[size_t(band)], [&] {
+                std::vector<Entry> parsed;
+                scan(parsed);
+                v2_stripe_packets[size_t(band)] = std::move(parsed);
+            });
+            return v2_stripe_packets[size_t(band)];
+        }
+        scan(ws.packets);
+        return ws.packets;
+    }
+
+    void decode_block_channels(int block_w, int rows, Workspace& ws,
+                               const std::function<View(size_t)>& get_packet) const {
+        const size_t samples = size_t(block_w) * size_t(rows);
+        auto& channels = ws.channels;
+        auto decode_one = [&](size_t c, Bytes& storage, const uint8_t* root, bool need_full) {
+            const size_t head = channels[c].head;
+            uint8_t* plane = nullptr;
+            int row_lo = rows, row_hi = 0, col_hi = 0;
+            for (auto i = head; i != SIZE_MAX; i = ws.targets[i].next) {
+                const auto& t = ws.targets[i];
+                if (!plane && t.x == 0 && t.top == 0 &&
+                    t.width == uint32_t(block_w) && t.height == uint32_t(rows) &&
+                    t.dst_stride_px == uint32_t(block_w)) {
+                    plane = t.dst;
+                }
+                row_lo = std::min(row_lo, int(t.top));
+                row_hi = std::max(row_hi, int(t.top + t.height));
+                col_hi = std::max(col_hi, int(t.x + t.width));
+            }
+            DecodeBounds bounds = need_full ? DecodeBounds{0, rows, block_w}
+                                            : DecodeBounds{row_lo, row_hi, col_hi};
+            if (plane) bounds = {0, rows, block_w};
+            const auto unit = spec.unit(c);
+            if (!plane) {
+                storage.resize(samples * unit);
+                plane = storage.data();
+            }
+            View packed = get_packet(c);
+            Cursor pkt{packed};
+            const auto anchor = spec.anchor(c);
+            if (unit == 2) {
+                unpack_channel<uint16_t>(ws.entropy, pkt, plane, block_w, rows, spec.type(c), anchor, root, bounds);
+            } else {
+                unpack_channel<uint32_t>(ws.entropy, pkt, plane, block_w, rows, spec.type(c), anchor, root, bounds);
+            }
+            pkt.end();
+            for (auto i = head; i != SIZE_MAX; i = ws.targets[i].next) {
+                const auto& t = ws.targets[i];
+                if (t.dst == plane) continue;
+                const size_t copy_bytes = size_t(t.width) * unit;
+                const size_t dst_stride = size_t(t.dst_stride_px) * unit;
+                const size_t src_stride = size_t(block_w) * unit;
+                uint8_t* d = t.dst;
+                const uint8_t* s = plane + (size_t(t.top) * size_t(block_w) + size_t(t.x)) * unit;
+                for (uint32_t row = 0; row < t.height; ++row) {
+                    std::memcpy(d, s, copy_bytes);
+                    d += dst_stride;
+                    s += src_stride;
+                }
+            }
+            return plane;
+        };
+
+        for (size_t c = 0; c < channels.size(); ++c) {
+            if (spec.anchor(c) != kNoAnchor) continue;
+            const auto child = channels[c].child;
+            if (channels[c].head == SIZE_MAX && child == SIZE_MAX) continue;
+            const auto* root = decode_one(c, ws.root_plane, nullptr, child != SIZE_MAX);
+            for (auto i = child; i != SIZE_MAX; i = channels[i].sibling)
+                decode_one(i, ws.crop_plane, root, false);
+        }
+    }
 
     void decode_v2_stripe(int band, std::span<const PlaneJob* const> jobs, Workspace& ws) const {
         const uint32_t base = uint32_t(band) * kStripeRows;
         const int rows = std::min(kStripeRows, spec.h - int(base));
-        const size_t samples = size_t(spec.w) * rows;
         auto& channels = ws.channels;
         channels.assign(spec.names.size(), Selection{});
         ws.targets.clear();
@@ -667,71 +1008,15 @@ struct HdrReader::Impl {
                     channels[anchor].child = c;
                 }
                 auto* dst = j->planes[i] + size_t(lo - j->y) * j->w * spec.unit(c);
-                ws.targets.push_back({dst, j->x, lo - base, j->w, hi - lo, list.head});
+                ws.targets.push_back({dst, j->x, lo - base, j->w, hi - lo, j->w, list.head});
                 list.head = ws.targets.size() - 1;
             }
         }
-
-        const auto entry = stripes[band];
-        uint64_t pos = entry.pos, end = pos + entry.size;
-        auto& packets = ws.packets;
-        packets.resize(channels.size());
-        for (size_t c = 0; c < packets.size(); ++c) {
-            std::array<uint8_t, 4> hdr_bytes{};
-            require(hdr_bytes.size() <= end - pos, "Truncated ZXF2 channel packet");
-            fetch(pos, hdr_bytes);
-            pos += hdr_bytes.size();
-            const auto length = load_u<uint32_t>(hdr_bytes.data());
-            require(length && length <= end - pos && length <= mixed_packet_limit(spec, rows, c),
-                    "Invalid ZXF2 channel extent");
-            packets[c] = {pos, length};
-            pos += length;
-        }
-        require(pos == end, "Unexpected bytes in ZXF2 stripe");
-
-        auto decode_one = [&](size_t c, Bytes& storage, const uint8_t* root) {
-            // A tight full-stripe destination can double as the shared plane.
-            uint8_t* plane = nullptr;
-            const size_t head = channels[c].head;
-            for (auto i = head; i != SIZE_MAX; i = ws.targets[i].next) {
-                const auto& t = ws.targets[i];
-                if (t.width == uint32_t(spec.w) && t.height == uint32_t(rows)) {
-                    plane = t.dst;
-                    break;
-                }
-            }
-            if (!plane) {
-                storage.resize(samples * spec.unit(c));
-                plane = storage.data();
-            }
-            auto& entropy = ws.entropy;
+        const auto& packets = resolve_v2_packets(band, rows, ws);
+        decode_block_channels(spec.w, rows, ws, [&](size_t c) -> View {
             const auto [at, length] = packets[c];
-            View packed = slice_or_read(at, length, ws.scratch);
-            Cursor pkt{packed};
-            const auto anchor = spec.anchor(c);
-            const auto unit = spec.unit(c);
-            if (unit == 2) unpack_channel<uint16_t>(entropy, pkt, plane, spec.w, rows, spec.type(c), anchor, root);
-            else unpack_channel<uint32_t>(entropy, pkt, plane, spec.w, rows, spec.type(c), anchor, root);
-            pkt.end();
-            for (auto i = head; i != SIZE_MAX; i = ws.targets[i].next) {
-                const auto& t = ws.targets[i];
-                if (t.dst == plane) continue;
-                for (uint32_t row = 0; row < t.height; ++row)
-                    std::memcpy(t.dst + size_t(row) * t.width * unit,
-                                plane + (size_t(t.top + row) * spec.w + t.x) * unit,
-                                size_t(t.width) * unit);
-            }
-            return plane;
-        };
-
-        for (size_t c = 0; c < channels.size(); ++c) {
-            if (spec.anchor(c) != kNoAnchor) continue;
-            const auto child = channels[c].child;
-            if (channels[c].head == SIZE_MAX && child == SIZE_MAX) continue;
-            const auto* root = decode_one(c, ws.root_plane, nullptr);
-            for (auto i = child; i != SIZE_MAX; i = channels[i].sibling)
-                decode_one(i, ws.crop_plane, root);
-        }
+            return slice_or_read(at, length, ws.scratch);
+        });
     }
 
     void validate_job(const PlaneJob& j) const {
@@ -764,7 +1049,7 @@ struct HdrReader::Impl {
         const int first = int(j.y) / kStripeRows;
         const int last = int(j.y + j.h - 1) / kStripeRows;
         const PlaneJob* one = &j;
-        parallel_jobs<Workspace>(size_t(last - first + 1), workers, [&](size_t job, Workspace& ws) {
+        run_tasks(size_t(last - first + 1), workers, [&](size_t job, Workspace& ws) {
             decode_v2_stripe(first + int(job), {&one, 1}, ws);
         });
     }

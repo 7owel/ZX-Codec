@@ -107,9 +107,113 @@ void check(zxdec_reader* a, zxdec_reader* b, unsigned threads) {
         for (uint32_t x = 1; x < 6; ++x) put(expected, sample(0, x, y, 1), 2);
     CHECK(std::memcmp(crop.data(), expected.data(), len) == 0);
 }
+
+// Regression for LocalPool thread-count alternation (1->8->2->16->1->4->3->12) and concurrent reuse (TSan-verified).
+void run_pool_threads_regression() {
+    constexpr uint32_t pw = 64u;
+    constexpr uint32_t ph = 512u; // 16 stripes so up to 16 workers participate in LocalPool
+    auto val_fn = [](uint32_t c, uint32_t x, uint32_t y) -> uint32_t {
+        const uint32_t p = y * pw + x;
+        if (c == 0u || c == 1u) {
+            static constexpr uint16_t kHalf[] = {0x3c00u, 0x4000u, 0xbc00u, 0x7bffu, 0x0001u, 0x8000u, 0x7e55u};
+            return kHalf[(p * 3u + c * 5u) % 7u];
+        }
+        static constexpr uint32_t kFp[] = {0x3f800000u, 0xbf800000u, 0x40490fdbu, 0x80000000u, 0x7fc12345u};
+        return kFp[(p + c * 7u) % 5u];
+    };
+    auto put64_fn = [](Bytes& b, uint64_t v) {
+        for (unsigned i = 0; i < 8u; ++i) b.push_back(uint8_t(v >> (8u * i)));
+    };
+
+    Bytes attrs;
+    for (char c : std::string_view{"__zx_"}) attrs.push_back(uint8_t(c));
+    for (char c : "anchor_v1") attrs.push_back(uint8_t(c));
+    for (char c : "bytes") attrs.push_back(uint8_t(c));
+    put(attrs, 6u);
+    put(attrs, 1u, 2u);      // ch 0 (R) -> anchored to ch 1 (G)
+    put(attrs, 0xFFFFu, 2u); // ch 1 (G) -> root
+    put(attrs, 0xFFFFu, 2u); // ch 2 (Z) -> root
+
+    Bytes wire{'Z', 'X', 'F', '2'};
+    put(wire, 2u, 2u);
+    put(wire, 32u, 2u);
+    for (uint32_t v : {pw, ph, 0u, 0u, 0u, 0u, pw, ph, 3u, uint32_t(attrs.size())}) put(wire, v);
+    wire.insert(wire.end(), {1u, 0u, 1u, 'R', 1u, 0u, 1u, 'G', 1u, 0u, 2u, 'Z'});
+    wire.insert(wire.end(), attrs.begin(), attrs.end());
+
+    const uint32_t n_stripes = (ph + 31u) / 32u;
+    std::vector<Bytes> stripes;
+    stripes.reserve(n_stripes);
+    for (uint32_t s = 0; s < n_stripes; ++s) {
+        const uint32_t y0 = s * 32u;
+        const uint32_t rows = (y0 + 32u <= ph) ? 32u : (ph - y0);
+        Bytes st;
+        const uint8_t anchor_copy[4] = {3u, 0u, 1u, 0u};
+        put(st, 4u);
+        st.insert(st.end(), anchor_copy, anchor_copy + 4);
+        Bytes pg{7u, 0x20u};
+        pg.reserve(2u + size_t(pw) * rows * 2u);
+        for (uint32_t y = y0; y < y0 + rows; ++y)
+            for (uint32_t x = 0; x < pw; ++x) put(pg, val_fn(1u, x, y), 2u);
+        put(st, uint32_t(pg.size()));
+        st.insert(st.end(), pg.begin(), pg.end());
+        Bytes pz{7u, 0x20u};
+        pz.reserve(2u + size_t(pw) * rows * 4u);
+        for (uint32_t y = y0; y < y0 + rows; ++y)
+            for (uint32_t x = 0; x < pw; ++x) put(pz, val_fn(2u, x, y), 4u);
+        put(st, uint32_t(pz.size()));
+        st.insert(st.end(), pz.begin(), pz.end());
+        stripes.push_back(std::move(st));
+    }
+    uint64_t off = wire.size() + uint64_t(n_stripes) * 12u;
+    for (const auto& st : stripes) { put64_fn(wire, off); put(wire, uint32_t(st.size())); off += st.size(); }
+    for (const auto& st : stripes) wire.insert(wire.end(), st.begin(), st.end());
+
+    Bytes expected;
+    expected.reserve(size_t(pw) * ph * 8u);
+    for (uint32_t y = 0; y < ph; ++y) for (uint32_t x = 0; x < pw; ++x) put(expected, val_fn(1u, x, y), 2u);
+    for (uint32_t y = 0; y < ph; ++y) for (uint32_t x = 0; x < pw; ++x) put(expected, val_fn(1u, x, y), 2u);
+    for (uint32_t y = 0; y < ph; ++y) for (uint32_t x = 0; x < pw; ++x) put(expected, val_fn(2u, x, y), 4u);
+
+    zxdec_reader* r = nullptr;
+    CHECK(zxdec_open_memory(wire.data(), wire.size(), &r) == ZXDEC_OK && r != nullptr);
+
+    static constexpr uint32_t kSchedule[] = {1u, 8u, 2u, 16u, 1u, 4u, 3u, 12u};
+    Bytes buf(expected.size());
+    for (int cycle = 0; cycle < 30; ++cycle) {
+        for (uint32_t t : kSchedule) {
+            std::memset(buf.data(), 0xA5, buf.size());
+            CHECK(zxdec_hdr_read_channels(r, nullptr, 0, nullptr, buf.data(), buf.size(), t) == ZXDEC_OK);
+            CHECK(std::memcmp(buf.data(), expected.data(), expected.size()) == 0);
+        }
+    }
+
+    std::atomic<int> done{0};
+    std::vector<std::thread> callers;
+    for (int tid = 0; tid < 4; ++tid) {
+        callers.emplace_back([&, tid] {
+            Bytes local(expected.size());
+            for (int iter = 0; iter < 16; ++iter) {
+                const uint32_t t = kSchedule[(iter + tid * 3) % 8];
+                std::memset(local.data(), 0x5A, local.size());
+                CHECK(zxdec_hdr_read_channels(r, nullptr, 0, nullptr, local.data(), local.size(), t) == ZXDEC_OK);
+                CHECK(std::memcmp(local.data(), expected.data(), expected.size()) == 0);
+            }
+            done.fetch_add(1, std::memory_order_relaxed);
+        });
+    }
+    for (auto& th : callers) th.join();
+    CHECK(done.load() == 4);
+    zxdec_close(r);
+    std::printf("libzxdec_hdr_pool_threads: ALL PASS (240 alternating + 64 concurrent rounds, diff=0)\n");
+}
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc >= 2 && std::strcmp(argv[1], "--pool-threads") == 0) {
+        run_pool_threads_regression();
+        return 0;
+    }
     Source s{fixture(0)}, t{fixture(1)};
     zxdec_reader *a = nullptr, *b = nullptr;
     CHECK(zxdec_open_callbacks(s.b.size(), Source::read, &s, &a) == ZXDEC_OK);
